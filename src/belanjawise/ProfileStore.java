@@ -1,0 +1,65 @@
+package belanjawise;
+
+/** Every user's optional profile, kept in a plain Profile[] array with a counter. (Person A) */
+public class ProfileStore {
+
+    private Profile[] profiles = new Profile[100];
+    private int count = 0;
+
+    /** Sets a user's monthly income in sen, replacing an earlier value. */
+    public void setIncome(String username, long monthlyIncomeSen) {
+        int index = indexOf(username);
+        if (index >= 0) {
+            profiles[index].setMonthlyIncomeSen(monthlyIncomeSen);
+            return;
+        }
+        if (count == profiles.length) {
+            Profile[] bigger = new Profile[profiles.length * 2];
+            for (int i = 0; i < count; i++) {
+                bigger[i] = profiles[i];
+            }
+            profiles = bigger;
+        }
+        profiles[count] = new Profile(username, monthlyIncomeSen);
+        count++;
+    }
+
+    /** The user's monthly income in sen, or 0 if they have not entered one. */
+    public long getIncome(String username) {
+        int index = indexOf(username);
+        return index < 0 ? 0 : profiles[index].getMonthlyIncomeSen();
+    }
+
+    /** Removes a user's profile. Returns false if they had none. */
+    public boolean deleteForUser(String username) {
+        int index = indexOf(username);
+        if (index < 0) {
+            return false;
+        }
+        for (int i = index; i < count - 1; i++) {
+            profiles[i] = profiles[i + 1];
+        }
+        count--;
+        profiles[count] = null;
+        return true;
+    }
+
+    /** Number of profiles. */
+    public int size() {
+        return count;
+    }
+
+    /** The profile at position index (0 to size()-1). */
+    public Profile get(int index) {
+        return profiles[index];
+    }
+
+    private int indexOf(String username) {
+        for (int i = 0; i < count; i++) {
+            if (profiles[i].getUsername().equalsIgnoreCase(username)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+}

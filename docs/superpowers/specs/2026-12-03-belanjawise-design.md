@@ -6,6 +6,14 @@ BelanjaWise ("spend wisely") is a Java console expense tracker for Malaysian e-w
 
 It is the Java hackathon version of an earlier Telegram-bot design (`财报/docs/superpowers/specs/2026-11-18-tng-telegram-bot-design.md`). The categories, the Malaysian keyword table, the merchant-name normalisation and the layered classification carry over; the code is new.
 
+## 0. Problem statement (updated 2026-12-06)
+
+Malaysia's e-payment ecosystem is booming. Besides e-wallets like Touch 'n Go, banks (Maybank MAE, CIMB, RHB…) compete for QR payments through DuitNow, and even ShopeePay and GrabPay now pay by QR. Each app shows its own spending analysis, but none can see the others, so a user with five payment apps has five partial pictures and no complete one.
+
+**BelanjaWise reads payment notifications from every app, consolidates them into one ledger, categorises each payment automatically, and gives monthly improvement points. Users can optionally enter their income to receive savings and investment-education guidance.**
+
+On a phone, notifications would be forwarded automatically (Android notification forwarding, or a future app or Telegram bot). The hackathon deliverable is the Java core: the member pastes one notification, or imports a file of notifications collected from real phones (§5.9).
+
 ## 1. Why — SDG
 
 - **SDG 8, target 8.10:** expand access to financial services. Many students and B40 households live on e-wallets but have no simple way to see where the money goes. BelanjaWise gives them a free tool and plain-language AI advice.
@@ -122,6 +130,19 @@ Text without an amount → `InvalidInputException` and a clear message. **The ex
 - Lines that cannot be read are skipped, and the program prints how many were skipped.
 - A missing file means empty data. A missing `keywords.txt` is seeded with the Malaysian table.
 - Arrays start at 100 slots and double (copied in a loop) when full.
+
+Added 2026-12-06: `profiles.txt` = `username|monthlyIncomeSen` (optional income). The transaction `source` field is a `PaymentApp` code: `MANUAL`, `TNG`, `SHOPEEPAY`, `GRABPAY`, `BOOST`, `MAE`, `CIMB`, `OTHER_BANK`. `inbox.txt` holds notifications to import, separated by blank lines.
+
+### 5.9 Multi-app notifications, income and advice (added 2026-12-06)
+
+- `NotificationParser` (abstract) → `TngNotificationParser`, `ShopeePayParser`, `GrabPayParser`, `BankParser` (MAE, CIMB and other DuitNow banks). Each overrides `getApp()`, `canParse(text)` and `parse(text)`. `NotificationReader` keeps them in a `NotificationParser[]` array and uses the first parser whose `canParse` is true; none → `InvalidInputException("Unknown app …")`.
+- Each parsed notification carries its app; the transaction's `source` records it.
+- **Double counting:** moving money between the user's own accounts (a bank transfer to TNG, a reload, "transfer to own account") is `TRANSFER` / `INTERNAL` on both sides, so it is never counted as spending twice.
+- **Import:** the member menu imports every notification in `data/inbox.txt`, shows a one-line result for each (or why it was skipped), then empties the file so nothing is imported twice.
+- **Spending by app:** the monthly report adds a "Spending by app" section with `#` bars.
+- **Income (optional):** asked at registration (blank = skip) and changeable from the member menu.
+- **Advice:** with an income, AI advice also covers the savings rate and general investment education (emergency fund, EPF, ASB, fixed deposits) — never specific products — and ends with "This is general information, not financial advice." When the AI is unavailable, `AdviceRules.basicAdvice` gives rule-based tips (50/30/20 split, emergency fund) instead of only an error message.
+- **Exact notification wording must come from real phones** of the team; the parsers are written against those samples.
 
 ### 5.8 Error handling
 

@@ -30,4 +30,17 @@ public class AIAdvisor {
     public String monthlyAdvice(String username, String monthSummary) throws AIServiceException {
         throw new UnsupportedOperationException("TODO Task 5");
     }
+
+    /**
+     * Like monthlyAdvice, but when monthlyIncomeSen is more than 0 the prompt also gives the income
+     * and asks for a short savings and investment-education section (general information only,
+     * ending with "This is general information, not financial advice.").
+     *
+     * @param monthlyIncomeSen the user's monthly income, or 0 if they did not enter one
+     * @throws AIServiceException if the AI is unavailable
+     */
+    public String monthlyAdvice(String username, String monthSummary, long monthlyIncomeSen)
+            throws AIServiceException {
+        throw new UnsupportedOperationException("TODO Multi-app (Person D)");
+    }
 }

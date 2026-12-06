@@ -46,6 +46,14 @@ public class ReportGenerator {
         return out.toString();
     }
 
+    /**
+     * "Spending by app:" followed by one line per PaymentApp with spending this month:
+     * label, amount, a '#' bar (at most 20) and the share. Shows the user's spending across all apps in one place.
+     */
+    public String spendingByApp(String username, String month) {
+        throw new UnsupportedOperationException("TODO Multi-app (Person C)");
+    }
+
     /** "Warning: Food RM25.00 of RM30.00 used (83%)", or null below 80% or with no budget. */
     public String budgetWarning(String username, String category, String month) {
         long limit = budgets.getLimit(username, category);

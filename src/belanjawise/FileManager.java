@@ -19,11 +19,14 @@ import java.time.format.DateTimeParseException;
  * File formats (one record per line, fields separated by '|'):
  * <pre>
  * users.txt           username|sha256PasswordHex|ADMIN or MEMBER
- * transactions.txt    id|username|EXPENSE/INCOME/TRANSFER|yyyy-MM-dd|amountSen|CATEGORY|description|MANUAL or TNG
+ * transactions.txt    id|username|EXPENSE/INCOME/TRANSFER|yyyy-MM-dd|amountSen|CATEGORY|description|SOURCE
+ *                     (SOURCE is a PaymentApp code: MANUAL, TNG, SHOPEEPAY, GRABPAY, BOOST, MAE, CIMB, OTHER_BANK)
  * budgets.txt         username|CATEGORY|limitSen
  * keywords.txt        KEYWORD|CATEGORY
  * merchant_rules.txt  username|MERCHANT_NORM|CATEGORY
+ * profiles.txt        username|monthlyIncomeSen
  * ai_log.txt          yyyy-MM-dd HH:mm:ss|username|feature|reply with newlines written as \n
+ * inbox.txt           pasted payment notifications, separated by a blank line (read by "Import notifications")
  * </pre>
  * (Task 2, Person A)
  */
@@ -34,7 +37,9 @@ public class FileManager {
     private static final String BUDGETS = "budgets.txt";
     private static final String KEYWORDS = "keywords.txt";
     private static final String MERCHANT_RULES = "merchant_rules.txt";
+    private static final String PROFILES = "profiles.txt";
     private static final String AI_LOG = "ai_log.txt";
+    private static final String INBOX = "inbox.txt";
     private static final DateTimeFormatter LOG_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final String dataDir;
@@ -109,7 +114,40 @@ public class FileManager {
         return skipped;
     }
 
-    /** Writes every store to its file, replacing the old contents. */
+    /**
+     * Same as the 4-argument loadAll, and also loads profiles.txt.
+     *
+     * @return how many lines were skipped in all files
+     */
+    public int loadAll(UserStore users, TransactionStore transactions, BudgetStore budgets, RuleStore rules,
+                       ProfileStore profiles) {
+        int skipped = loadAll(users, transactions, budgets, rules);
+        String[] lines = readLines(PROFILES);
+        for (int i = 0; i < lines.length; i++) {
+            String[] f = lines[i].split("\\|", -1);
+            long income = f.length == 2 ? parseLongOrZero(f[1]) : 0;
+            if (f.length == 2 && !f[0].isEmpty() && income > 0) {
+                profiles.setIncome(f[0], income);
+            } else {
+                skipped++;
+            }
+        }
+        return skipped;
+    }
+
+    /** Same as the 4-argument saveAll, and also writes profiles.txt. */
+    public void saveAll(UserStore users, TransactionStore transactions, BudgetStore budgets, RuleStore rules,
+                        ProfileStore profiles) {
+        saveAll(users, transactions, budgets, rules);
+        String[] lines = new String[profiles.size()];
+        for (int i = 0; i < profiles.size(); i++) {
+            Profile p = profiles.get(i);
+            lines[i] = p.getUsername() + "|" + p.getMonthlyIncomeSen();
+        }
+        writeLines(PROFILES, lines);
+    }
+
+    /** Writes every store to its file, replacing the old contents. profiles.txt is left as it is. */
     public void saveAll(UserStore users, TransactionStore transactions, BudgetStore budgets, RuleStore rules) {
         String[] lines = new String[users.size()];
         for (int i = 0; i < users.size(); i++) {
@@ -168,7 +206,7 @@ public class FileManager {
         if (id <= 0 || amount <= 0 || f[1].isEmpty() || !Category.isKnown(f[5])) {
             throw new InvalidInputException("Bad id, amount, user or category in: " + line);
         }
-        if (!f[7].equals("MANUAL") && !f[7].equals("TNG")) {
+        if (!PaymentApp.isKnown(f[7])) {
             throw new InvalidInputException("Unknown source: " + f[7]);
         }
         if (f[2].equals("EXPENSE")) {
@@ -220,6 +258,43 @@ public class FileManager {
         return all.toString();
     }
 
+    /**
+     * The notifications waiting in dataDir/inbox.txt, one string per notification.
+     * Notifications are separated by one or more blank lines; one notification may span several
+     * lines, which are trimmed and joined with a newline. Returns an empty array if there is no file.
+     */
+    public String[] readInbox() {
+        String[] lines = readAllLines(INBOX);
+        String[] blocks = new String[lines.length];
+        int count = 0;
+        StringBuilder current = new StringBuilder();
+        for (int i = 0; i <= lines.length; i++) {
+            boolean blank = i == lines.length || lines[i].trim().isEmpty();
+            if (blank) {
+                if (current.length() > 0) {
+                    blocks[count] = current.toString();
+                    count++;
+                    current = new StringBuilder();
+                }
+            } else {
+                if (current.length() > 0) {
+                    current.append('\n');
+                }
+                current.append(lines[i].trim());
+            }
+        }
+        String[] result = new String[count];
+        for (int i = 0; i < count; i++) {
+            result[i] = blocks[i];
+        }
+        return result;
+    }
+
+    /** Empties inbox.txt after its notifications were imported, so they are not imported twice. */
+    public void clearInbox() {
+        writeLines(INBOX, new String[0]);
+    }
+
     /** Reads one users.txt line. */
     private static User parseUser(String line) throws InvalidInputException {
         String[] f = line.split("\\|", -1);
@@ -242,11 +317,31 @@ public class FileManager {
         }
     }
 
-    /**
-     * Returns the non-blank lines of a data file; an empty array if it does not exist.
-     * A byte-order mark (added by some editors such as Notepad) is removed.
-     */
+    /** Returns the non-blank lines of a data file; an empty array if it does not exist. */
     private String[] readLines(String fileName) {
+        String[] all = readAllLines(fileName);
+        int count = 0;
+        for (int i = 0; i < all.length; i++) {
+            if (!all[i].trim().isEmpty()) {
+                count++;
+            }
+        }
+        String[] result = new String[count];
+        int next = 0;
+        for (int i = 0; i < all.length; i++) {
+            if (!all[i].trim().isEmpty()) {
+                result[next] = all[i];
+                next++;
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Returns every line of a data file, blank ones included; an empty array if it does not exist.
+     * A byte-order mark at the start (added by some editors such as Notepad) is removed.
+     */
+    private String[] readAllLines(String fileName) {
         File file = new File(dataDir, fileName);
         if (!file.exists()) {
             return new String[0];
@@ -257,20 +352,18 @@ public class FileManager {
                 new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
             String line = in.readLine();
             while (line != null) {
-                if (count == 0 && line.startsWith("﻿")) {
+                if (count == 0 && line.length() > 0 && line.charAt(0) == '﻿') {
                     line = line.substring(1);
                 }
-                if (!line.trim().isEmpty()) {
-                    if (count == lines.length) {
-                        String[] bigger = new String[lines.length * 2];
-                        for (int i = 0; i < count; i++) {
-                            bigger[i] = lines[i];
-                        }
-                        lines = bigger;
+                if (count == lines.length) {
+                    String[] bigger = new String[lines.length * 2];
+                    for (int i = 0; i < count; i++) {
+                        bigger[i] = lines[i];
                     }
-                    lines[count] = line;
-                    count++;
+                    lines = bigger;
                 }
+                lines[count] = line;
+                count++;
                 line = in.readLine();
             }
         } catch (IOException e) {

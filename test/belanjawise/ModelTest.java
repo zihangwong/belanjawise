@@ -10,6 +10,18 @@ public class ModelTest {
         transactionFileLine();
         transactionPolymorphism();
         categories();
+        paymentApps();
+    }
+
+    private static void paymentApps() {
+        Check.equal("app label SHOPEEPAY", "ShopeePay", PaymentApp.label("SHOPEEPAY"));
+        Check.isTrue("TNG is a known source", PaymentApp.isKnown("TNG"));
+        Check.isTrue("MANUAL is a known source", PaymentApp.isKnown("MANUAL"));
+        Check.isTrue("PAYPAL is not a known source", !PaymentApp.isKnown("PAYPAL"));
+        ParsedNotification n = new ParsedNotification("GRABPAY", "EXPENSE", 990, "KFC", null);
+        Check.equal("parsed notification app", "GRABPAY", n.getApp());
+        Check.equal("old constructor means TNG", "TNG",
+                new ParsedNotification("EXPENSE", 990, "KFC", null).getApp());
     }
 
     private static void moneyParsing() throws Exception {

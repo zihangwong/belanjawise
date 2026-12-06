@@ -13,6 +13,20 @@ public class StoresTest {
         budgetStore();
         keywordRules();
         merchantRules();
+        profileStore();
+    }
+
+    private static void profileStore() {
+        ProfileStore profiles = new ProfileStore();
+        Check.equal("income unset is 0", 0L, profiles.getIncome("ali"));
+        profiles.setIncome("ali", 300000);
+        profiles.setIncome("ALI", 350000);
+        profiles.setIncome("bob", 200000);
+        Check.equal("setIncome replaces (case-insensitive)", 2, profiles.size());
+        Check.equal("getIncome newest", 350000L, profiles.getIncome("ali"));
+        Check.isTrue("deleteForUser ali", profiles.deleteForUser("ali"));
+        Check.equal("ali income gone", 0L, profiles.getIncome("ali"));
+        Check.equal("bob kept", "bob", profiles.get(0).getUsername());
     }
 
     private static void passwordHash() {

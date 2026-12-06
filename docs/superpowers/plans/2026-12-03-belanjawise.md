@@ -19,6 +19,7 @@
 | 3 Menus & roles | **Person B** | `InputHelper`, `App`, `Main`, `AdminUser`, `MemberUser` | Thu 4 – Sun 7 Dec (flow tests pass once A and C have merged) |
 | 4 Smart features | **Person C** | `MerchantClassifier`, `TngNotificationParser`, `ReportGenerator` | Thu 4 – Sun 7 Dec |
 | 5 AI | **Person D** | `AIHelper`, `AIAdvisor`, `config.example.txt`, README AI/SDG/file-format sections | Thu 4 – Sun 7 Dec |
+| 7 Multi-app, income, advice | **B, C, D** (A's part done) | see Task 7 | Sun 6 – Mon 8 Dec |
 | 6 Integration & demo | **Everyone** | bug fixes in their own files, `docs/DEMO.md` | Mon 8 – Tue 9 Dec |
 | Submit | Lead | — | by Wed 10 Dec, 11:00 pm |
 
@@ -348,6 +349,52 @@ model=YOUR-MODEL-NAME
   - **File formats:** spec §5.7 table
   - **SDG 8.10 and SDG 12.8:** one short user story each
 - [ ] **Step 8:** Commit `feat: AI helper with fallback, advisor, setup docs`, push `feat/ai`, open a PR.
+
+---
+
+### Task 7: Multi-app notifications, income and advice (added 2026-12-06; spec §0 and §5.9)
+
+**Already on `main` (Lead/Person A, commit "feat: multi-app foundation"):** `PaymentApp` (codes and labels), `ParsedNotification.getApp()` plus a 5-argument constructor (the 4-argument one still works and means TNG), the abstract `NotificationParser`, `Profile` and `ProfileStore`, `FileManager.loadAll/saveAll` overloads with a 5th `ProfileStore` argument (`profiles.txt`), `FileManager.readInbox()` and `clearInbox()`, transaction `source` = any `PaymentApp` code. Stubs that throw `TODO Multi-app`: `NotificationReader`, `ShopeePayParser`, `GrabPayParser`, `BankParser`, `TngNotificationParser.canParse`, `ReportGenerator.spendingByApp`, `AIAdvisor.monthlyAdvice(username, summary, incomeSen)`, `AdviceRules.basicAdvice`. Empty test classes: `NotificationReaderTest` (C), `AdviceRulesTest` (D).
+
+**Interfaces (exact):**
+```java
+// PaymentApp: MANUAL TNG SHOPEEPAY GRABPAY BOOST MAE CIMB OTHER_BANK; String[] ALL; label(code); isKnown(code)
+// abstract NotificationParser: String getApp(); boolean canParse(String text); ParsedNotification parse(String text) throws InvalidInputException
+// NotificationReader(): ParsedNotification read(String text) throws InvalidInputException   // first parser whose canParse is true
+// ParsedNotification(String app, String type, long amountSen, String merchant, String fixedCategory); getApp()
+// ProfileStore: setIncome(user, sen); long getIncome(user) /*0 = not set*/; boolean deleteForUser(user); size(); get(i)
+// FileManager: loadAll(u,t,b,r,profiles); saveAll(u,t,b,r,profiles); String[] readInbox(); void clearInbox()
+// ReportGenerator: String spendingByApp(String username, String month)
+// AIAdvisor: String monthlyAdvice(String username, String summary, long monthlyIncomeSen) throws AIServiceException
+// AdviceRules: static String basicAdvice(Transaction[] monthTransactions, long monthlyIncomeSen)
+```
+
+#### Person C — parsers and app report
+- [ ] Collect real notifications from the team's phones: for TNG, ShopeePay, GrabPay and at least one bank (MAE or CIMB, DuitNow QR): one payment and one money-received each, plus **both sides of a bank → TNG reload**. Save them in `docs/samples/notifications.txt` (blank line between notifications; mask names and account numbers).
+- [ ] Fix from review: `findMerchant` must use the **earliest** marker in the text, not the longest one (`"Payment to SHOP from wallet"` → `"SHOP"`).
+- [ ] Fix from review: an `RM` amount only counts when `RM` is not preceded by a letter (`"confirm 2 items RM5.00"` → 500, not 200). `"RM12.5"` → 1250.
+- [ ] `TngNotificationParser.canParse`, then `ShopeePayParser`, `GrabPayParser`, `BankParser` (sets `MAE`/`CIMB`/`OTHER_BANK` in the result from the text), each extending `NotificationParser`. Move shared code (amount, merchant) into `protected` helpers of `NotificationParser` instead of copying it.
+- [ ] Transfers between own accounts (reload, top-up, "to own account", bank → TNG) → `TRANSFER` / `INTERNAL`.
+- [ ] `NotificationReader` with a `NotificationParser[]` array; unknown text → `InvalidInputException` whose message starts `Unknown app`.
+- [ ] `ReportGenerator.spendingByApp`, and add it to `monthlyReport` after "Spending by category".
+- [ ] `NotificationReaderTest`: every sample in `docs/samples/notifications.txt` → the expected app, type, amount, merchant; one unknown text throws; the reload pair gives two `INTERNAL` transfers. `ReportTest`: a month with TNG + ShopeePay expenses shows both apps and 20 `#` for the larger.
+
+#### Person B — menus
+- [ ] Fix from review: Register refuses usernames containing `|` or whitespace (re-prompt with a clear message).
+- [ ] Fix from review: in `askForCategory`, also catch `RuntimeException` from the AI and treat it like `AIServiceException`, so nothing in the AI path can crash the app.
+- [ ] `App`: add `ProfileStore profiles()` and `NotificationReader notifications()`; use the 5-argument `loadAll`/`saveAll`; Admin "Delete user" also calls `profiles().deleteForUser`.
+- [ ] Register: after the password, ask `Monthly income in RM (optional, press Enter to skip): ` — blank skips, otherwise `Money.parseSen` with re-prompt.
+- [ ] Menu item 3 (Paste notification) uses `notifications().read(text)` and stores the transaction with `source = n.getApp()`.
+- [ ] New member menu items, appended before `0` Logout: `12` Import notifications from data/inbox.txt (one line per notification: `"#id ..."` from `describe()` or `"Skipped: <reason>"`, then `"Imported X, skipped Y"`, then `files().clearInbox()`); `13` Set monthly income.
+- [ ] Item 10 AI advice: pass `profiles().getIncome(user)` to the 3-argument `monthlyAdvice`; on `AIServiceException` print the spec fallback line **and then** `AdviceRules.basicAdvice(...)`.
+- [ ] `AppFlowTest`: import flow with a 2-notification inbox (one known, one `"hello"`) → output contains `Imported 1, skipped 1` and `inbox.txt` is empty after; register with income `3000` → `profiles.txt` contains `|300000`.
+
+#### Person D — AI (Task 5) plus advice
+- [ ] Task 5 exactly as written above (still not started; this is now the blocker for `AppFlowTest`).
+- [ ] `AIAdvisor.monthlyAdvice(username, summary, incomeSen)`: with income > 0 the prompt adds the income and asks for a short "Savings and investing" section — general education only (emergency fund, EPF, ASB, fixed deposits; no specific products) ending with `This is general information, not financial advice.` With income 0 it behaves like the 2-argument version. Logs with feature `advice`.
+- [ ] `AdviceRules.basicAdvice`: spending total and top category; with income: savings rate, a 50/30/20 comparison and "build an emergency fund of 3-6 months of expenses" first; without income: a line inviting the user to set it (menu 13). Always ends with the same not-financial-advice line when income is known.
+- [ ] `AdviceRulesTest`: income 300000 with 240000 spent → mentions `20%` savings rate; income 0 → mentions setting your income; no transactions → no exception.
+- [ ] README: replace the intro with the problem statement from spec §0; SDG section mentions consolidating all apps.
 
 ---
 

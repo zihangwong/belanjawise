@@ -15,6 +15,49 @@ public class FileManagerTest {
         parseTransactionRejectsUnknownType();
         reportsAreSavedToFiles();
         aiLogKeepsEachReplyOnOneLine();
+        sourceCanBeAnyPaymentApp();
+        profilesAreSavedAndLoaded();
+        inboxIsReadAsBlocks();
+    }
+
+    private static void sourceCanBeAnyPaymentApp() throws Exception {
+        Check.equal("SHOPEEPAY source accepted", "SHOPEEPAY",
+                FileManager.parseTransaction("1|ali|EXPENSE|2026-12-03|100|FOOD|x|SHOPEEPAY").getSource());
+        Check.throwsType("unknown source rejected", InvalidInputException.class,
+                () -> FileManager.parseTransaction("1|ali|EXPENSE|2026-12-03|100|FOOD|x|PAYPAL"));
+    }
+
+    private static void profilesAreSavedAndLoaded() throws Exception {
+        File dir = new File(Files.createTempDirectory("bw-profile").toFile(), "data");
+        FileManager files = new FileManager(dir.getPath());
+        ProfileStore profiles = new ProfileStore();
+        profiles.setIncome("ali", 350000);
+        files.saveAll(new UserStore(), new TransactionStore(), new BudgetStore(), new RuleStore(), profiles);
+
+        // The old 4-argument save must not wipe profiles.txt.
+        files.saveAll(new UserStore(), new TransactionStore(), new BudgetStore(), new RuleStore());
+
+        ProfileStore loaded = new ProfileStore();
+        write(new File(dir, "profiles.txt"), read(new File(dir, "profiles.txt")) + "bob|lots\n");
+        int skipped = files.loadAll(new UserStore(), new TransactionStore(), new BudgetStore(), new RuleStore(), loaded);
+        Check.equal("profile income reloaded", 350000L, loaded.getIncome("ali"));
+        Check.equal("bad profile line skipped", 1, skipped);
+    }
+
+    private static void inboxIsReadAsBlocks() throws Exception {
+        File dir = Files.createTempDirectory("bw-inbox").toFile();
+        FileManager files = new FileManager(dir.getPath());
+        Check.equal("no inbox file means no notifications", 0, files.readInbox().length);
+        write(new File(dir, "inbox.txt"),
+                "﻿Touch 'n Go eWallet\r\nYou have paid RM12.50 to KFC.\r\n\r\n\r\n"
+                + "ShopeePay: Payment of RM8.00 to 99 SPEEDMART successful\n\n");
+        String[] blocks = files.readInbox();
+        Check.equal("two notifications", 2, blocks.length);
+        Check.equal("multi-line notification kept together",
+                "Touch 'n Go eWallet\nYou have paid RM12.50 to KFC.", blocks[0]);
+        Check.equal("second notification", "ShopeePay: Payment of RM8.00 to 99 SPEEDMART successful", blocks[1]);
+        files.clearInbox();
+        Check.equal("inbox empty after clearInbox", 0, files.readInbox().length);
     }
 
     private static void saveThenLoadKeepsEverything() throws Exception {

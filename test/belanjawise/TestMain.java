@@ -15,8 +15,10 @@ public class TestMain {
         runSuite("ClassifierTest", ClassifierTest::run);
         runSuite("ParserTest", ParserTest::run);
         runSuite("ReportTest", ReportTest::run);
+        runSuite("NotificationReaderTest", NotificationReaderTest::run);
         runSuite("AIHelperTest", AIHelperTest::run);
         runSuite("AIAdvisorTest", AIAdvisorTest::run);
+        runSuite("AdviceRulesTest", AdviceRulesTest::run);
         runSuite("AppFlowTest", AppFlowTest::run);
 
         System.out.println("PASSED " + Check.passed + ", FAILED " + Check.failed);

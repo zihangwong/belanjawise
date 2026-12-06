@@ -1,13 +1,24 @@
 package belanjawise;
 
 /** Reads the text of a Touch 'n Go eWallet notification the user pasted. (Task 4, Person C) */
-public class TngNotificationParser {
+public class TngNotificationParser extends NotificationParser {
+
+    @Override
+    public String getApp() {
+        return PaymentApp.TNG;
+    }
+
+    @Override
+    public boolean canParse(String text) {
+        throw new UnsupportedOperationException("TODO Multi-app (Person C)");
+    }
 
     /**
      * Finds the amount, the type (expense, income, transfer) and the merchant.
      *
      * @throws InvalidInputException if the text has no RM amount
      */
+    @Override
     public ParsedNotification parse(String text) throws InvalidInputException {
         if (text == null) {
             throw new InvalidInputException("The notification text is empty.");
