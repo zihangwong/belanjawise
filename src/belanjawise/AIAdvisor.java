@@ -19,7 +19,19 @@ public class AIAdvisor {
      * @throws AIServiceException if the AI is unavailable
      */
     public String suggestCategory(String username, String merchant, long amountSen) throws AIServiceException {
-        throw new UnsupportedOperationException("TODO Task 5");
+        StringBuilder codes = new StringBuilder();
+        for (int i = 0; i < Category.EXPENSE.length; i++) {
+            codes.append("- ").append(Category.EXPENSE[i])
+                    .append(" (").append(Category.label(Category.EXPENSE[i])).append(")\n");
+        }
+        String prompt = "You sort payments into categories for a Malaysian expense tracker.\n"
+                + "Merchant name (it may be in Malay, English or Chinese): " + (merchant == null ? "" : merchant) + "\n"
+                + "Amount: " + Money.format(amountSen) + "\n"
+                + "Choose exactly one of these category codes:\n" + codes
+                + "Reply with the code only, nothing else.";
+        String reply = ai.ask(prompt);
+        files.appendAiLog(username, "category", reply);
+        return findExpenseCode(reply);
     }
 
     /**
@@ -28,7 +40,47 @@ public class AIAdvisor {
      * @throws AIServiceException if the AI is unavailable
      */
     public String monthlyAdvice(String username, String monthSummary) throws AIServiceException {
-        throw new UnsupportedOperationException("TODO Task 5");
+        String prompt = "Here is one month of spending from a Malaysian student's e-wallet expense tracker "
+                + "(amounts in Malaysian ringgit):\n" + (monthSummary == null ? "" : monthSummary) + "\n\n"
+                + "Give 3-5 short, practical tips in plain English, no markdown, to help them spend wisely next month. "
+                + "Number the tips 1. 2. 3. and keep each one to a single sentence.";
+        String advice = ai.ask(prompt).trim();
+        files.appendAiLog(username, "advice", advice);
+        return advice;
+    }
+
+    /** The first code from Category.EXPENSE found in the reply as a whole word (any case), or null. */
+    static String findExpenseCode(String reply) {
+        if (reply == null) {
+            return null;
+        }
+        String upper = reply.toUpperCase();
+        for (int i = 0; i < Category.EXPENSE.length; i++) {
+            if (containsWord(upper, Category.EXPENSE[i])) {
+                return Category.EXPENSE[i];
+            }
+        }
+        return null;
+    }
+
+    /** True when word appears in text with no letter, digit or underscore right before or after it. */
+    private static boolean containsWord(String text, String word) {
+        int at = text.indexOf(word);
+        while (at >= 0) {
+            int after = at + word.length();
+            boolean startOk = at == 0 || !isWordChar(text.charAt(at - 1));
+            boolean endOk = after >= text.length() || !isWordChar(text.charAt(after));
+            if (startOk && endOk) {
+                return true;
+            }
+            at = text.indexOf(word, at + 1);
+        }
+        return false;
+    }
+
+    /** Letters, digits and underscore count as part of a word. */
+    private static boolean isWordChar(char c) {
+        return Character.isLetterOrDigit(c) || c == '_';
     }
 
     /**

@@ -1,0 +1,14 @@
+# Copy this file to config.txt and fill in your key. Never commit config.txt.
+# api_format: openai (OpenAI-compatible chat completions, e.g. ILMU if it is compatible) or anthropic
+api_format=openai
+api_url=https://YOUR-PROVIDER/v1/chat/completions
+api_key=PUT-YOUR-KEY-HERE
+model=YOUR-MODEL-NAME
+
+# For Anthropic instead, use:
+# api_format=anthropic
+# api_url=https://api.anthropic.com/v1/messages
+# api_key=PUT-YOUR-ANTHROPIC-KEY-HERE
+# model=claude-haiku-5-5
+# Optional: the anthropic-version header (default 2026-10-21)
+# anthropic_version=2026-10-21

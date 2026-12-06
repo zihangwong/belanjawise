@@ -8,19 +8,90 @@ BelanjaWise ("spend wisely") is a Java console expense tracker for Malaysian e-w
 
 ## SDG
 
-<!-- Task 5 (Person D): SDG 8.10 and SDG 12.8, one user story each -->
+BelanjaWise supports two United Nations Sustainable Development Goal targets.
+
+**SDG 8, target 8.10: access to financial services.** Many students and B40 households pay for almost everything with an e-wallet but have no simple way to see where the money goes. BelanjaWise is free, runs on any laptop, sorts Malaysian merchants automatically and explains spending in plain language.
+
+> *User story:* Aisyah is a first-year student who pays for everything with Touch 'n Go. She pastes her TNG notifications into BelanjaWise each evening. At the end of the month the report shows that RM180 of her RM600 allowance went to food delivery, and the AI suggests three cheaper habits. For the first time she knows where her money goes, without paying for an app or a financial planner.
+
+**SDG 12, target 12.8: awareness for sustainable lifestyles.** Category breakdowns, ASCII bar charts and budget warnings make over-consumption visible while there is still time to change it.
+
+> *User story:* Wei Jie sets a RM150 monthly budget for Shopping & Daily. In the third week, adding another online order prints `Warning: Shopping & Daily RM126.00 of RM150.00 used (84%)`. He decides to skip the next impulse purchase and buys only what he needs for the rest of the month.
 
 ## Setup
 
-<!-- Task 5 (Person D): JDK 17+, config.txt, running in NetBeans or with scripts/run.sh / scripts/run.ps1 -->
+These steps are for the evaluator. Nothing needs to be installed except a JDK.
+
+1. Install **JDK 17 or newer** (for example Eclipse Temurin 17). Check with `java -version` and `javac -version`.
+2. Get the project folder (unzip it, or `git clone` the repository).
+3. **AI key (optional):** in the project folder, copy `config.example.txt` to `config.txt` and fill in your API details (see *AI configuration* below). Without `config.txt` the program still works: the AI features show a fallback message and you choose the category yourself.
+4. Run the program:
+   - **NetBeans:** File > New Project > Java with Ant > *Java Project with Existing Sources*. Set the source folder to `src` and the test folder to `test`, then run `belanjawise.Main`. The working directory must be the project folder, so that `config.txt` and `data/` are found.
+   - **Git Bash / macOS / Linux:** `./scripts/run.sh`
+   - **PowerShell:** `./scripts/run.ps1`
+5. On the first run an admin account is created: username `admin`, password `admin123`. Register a member account from the start menu to try the member features.
+6. Optional: run the automated tests with `./scripts/test.sh` or `./scripts/test.ps1`. They must print `FAILED 0`. The tests never call the real AI.
+
+All data is saved in the `data/` folder, which is created automatically. Delete it to start fresh.
 
 ## AI configuration
 
-<!-- Task 5 (Person D): config.txt keys and both api_format values -->
+Every AI request goes through `AIHelper.ask(String prompt)`, which sends one HTTPS request with `java.net.HttpURLConnection`. The JSON is built and read with plain `String` methods, with no JSON library. The settings are read from `config.txt` in the project folder. It is git-ignored and must **never** be committed. `config.example.txt` is the committed template.
+
+`config.txt` holds one `key=value` per line. Lines starting with `#` are ignored.
+
+| Key | Meaning |
+|---|---|
+| `api_format` | `openai` or `anthropic` (see below) |
+| `api_url` | the full endpoint URL |
+| `api_key` | your secret API key |
+| `model` | the model name your provider expects |
+| `anthropic_version` | optional, `anthropic` format only. Default `2026-10-21`. |
+
+**`api_format=openai`**: any OpenAI-compatible *chat completions* endpoint (for example ILMU, if its endpoint is OpenAI-compatible).
+
+```
+api_format=openai
+api_url=https://YOUR-PROVIDER/v1/chat/completions
+api_key=YOUR-KEY
+model=YOUR-MODEL-NAME
+```
+
+It sends `Authorization: Bearer <key>` and the body `{"model":"...","max_tokens":1024,"messages":[{"role":"user","content":"..."}]}`, and reads the reply from `choices[0].message.content`.
+
+**`api_format=anthropic`**: the Anthropic Messages API.
+
+```
+api_format=anthropic
+api_url=https://api.anthropic.com/v1/messages
+api_key=YOUR-ANTHROPIC-KEY
+model=claude-haiku-5-5
+```
+
+It sends the headers `x-api-key: <key>`, `anthropic-version: 2026-10-21` and `content-type: application/json` with the same body shape, and reads the reply from the first `text` inside `content`.
+
+Timeouts are 20 seconds for connecting and 20 seconds for reading. When anything goes wrong (no `config.txt`, a blank key or URL, an unknown `api_format`, no internet, an HTTP status outside 200-299, or a reply with no text), `AIHelper` throws `AIServiceException` with a short reason, such as `HTTP 401: invalid x-api-key`. The program then shows a fallback message and keeps working. Every AI reply shown to a user is first appended to `data/ai_log.txt`.
+
+**Troubleshooting `PKIX path building failed`:** some antivirus programs (for example Norton Web/Mail Shield) scan HTTPS traffic with their own certificate. Windows trusts that certificate, but Java does not. Either turn off the antivirus's SSL/TLS scanning, or tell Java to use the Windows certificate store, for example `java -Djavax.net.ssl.trustStoreType=Windows-ROOT -cp out/classes belanjawise.Main` (in NetBeans: Project Properties > Run > VM Options).
 
 ## File formats
 
-<!-- Task 5 (Person D): the table from docs/superpowers/specs/2026-12-03-belanjawise-design.md section 5.7 -->
+All files are in `data/`, UTF-8, one record per line, with fields separated by `|`.
+
+| File | Line format |
+|---|---|
+| `users.txt` | `username\|sha256PasswordHex\|ADMIN or MEMBER` |
+| `transactions.txt` | `id\|username\|EXPENSE/INCOME/TRANSFER\|yyyy-MM-dd\|amountSen\|CATEGORY\|description\|MANUAL or TNG` |
+| `budgets.txt` | `username\|CATEGORY\|limitSen` |
+| `keywords.txt` | `KEYWORD\|CATEGORY` |
+| `merchant_rules.txt` | `username\|MERCHANT_NORM\|CATEGORY` |
+| `ai_log.txt` | `yyyy-MM-dd HH:mm:ss\|username\|feature\|reply with newlines written as \n` |
+
+- Amounts are whole sen (RM12.50 is stored as `1250`).
+- `|` and line breaks inside user text are replaced with `/` and a space when saving.
+- Lines that cannot be read are skipped, and the program prints how many were skipped.
+- A missing file means empty data. A missing `keywords.txt` is seeded with the Malaysian keyword table.
+- Reports are saved to `data/reports/<username>_<yyyy-MM>.txt` and `data/reports/system_<yyyy-MM>.txt`.
 
 ## For developers
 
