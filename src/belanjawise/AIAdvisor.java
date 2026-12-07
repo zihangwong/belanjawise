@@ -40,13 +40,7 @@ public class AIAdvisor {
      * @throws AIServiceException if the AI is unavailable
      */
     public String monthlyAdvice(String username, String monthSummary) throws AIServiceException {
-        String prompt = "Here is one month of spending from a Malaysian student's e-wallet expense tracker "
-                + "(amounts in Malaysian ringgit):\n" + (monthSummary == null ? "" : monthSummary) + "\n\n"
-                + "Give 3-5 short, practical tips in plain English, no markdown, to help them spend wisely next month. "
-                + "Number the tips 1. 2. 3. and keep each one to a single sentence.";
-        String advice = ai.ask(prompt).trim();
-        files.appendAiLog(username, "advice", advice);
-        return advice;
+        return monthlyAdvice(username, monthSummary, 0);
     }
 
     /** The first code from Category.EXPENSE found in the reply as a whole word (any case), or null. */
@@ -93,6 +87,26 @@ public class AIAdvisor {
      */
     public String monthlyAdvice(String username, String monthSummary, long monthlyIncomeSen)
             throws AIServiceException {
-        throw new UnsupportedOperationException("TODO Multi-app (Person D)");
+        String prompt = "Here is one month of spending from a Malaysian user's expense tracker, which combines "
+                + "all their payment apps (amounts in Malaysian ringgit):\n"
+                + (monthSummary == null ? "" : monthSummary) + "\n\n";
+        if (monthlyIncomeSen > 0) {
+            prompt += "Their monthly income is " + Money.format(monthlyIncomeSen) + ".\n\n";
+        }
+        prompt += "Give 3-5 short, practical tips in plain English, no markdown, to help them spend wisely next month. "
+                + "Number the tips 1. 2. 3. and keep each one to a single sentence.";
+        if (monthlyIncomeSen > 0) {
+            prompt += "\n\nThen add a short section titled \"Savings and investing\" with general education only: "
+                    + "their savings rate this month, building an emergency fund of 3-6 months of expenses first, "
+                    + "and then general options such as EPF, ASB and fixed deposits. "
+                    + "Do not recommend any specific product, fund, bank or company. "
+                    + "End with exactly this sentence: " + AdviceRules.DISCLAIMER;
+        }
+        String advice = ai.ask(prompt).trim();
+        if (monthlyIncomeSen > 0 && !advice.endsWith(AdviceRules.DISCLAIMER)) {
+            advice = advice + "\n\n" + AdviceRules.DISCLAIMER;
+        }
+        files.appendAiLog(username, "advice", advice);
+        return advice;
     }
 }

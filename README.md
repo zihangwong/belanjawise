@@ -1,6 +1,10 @@
 # BelanjaWise
 
-BelanjaWise ("spend wisely") is a Java console expense tracker for Malaysian e-wallet users. It records spending and income, sorts each payment into a category automatically (including Malaysian merchant names and pasted Touch 'n Go notifications), warns when a budget is nearly used up, and uses AI to classify unfamiliar merchants and give monthly spending advice.
+Malaysia's e-payment ecosystem is booming. Besides e-wallets like Touch 'n Go, banks (Maybank MAE, CIMB, RHB and others) compete for QR payments through DuitNow, and even ShopeePay and GrabPay now take QR payments. Each app shows its own spending analysis, but none of them can see the others. A user with five payment apps gets five partial pictures and no complete one.
+
+**BelanjaWise ("spend wisely") reads payment notifications from every app, consolidates them into one ledger, categorises each payment automatically, and gives monthly improvement points. Users can optionally enter their income to receive savings and investment-education guidance.**
+
+On a phone, notifications would be forwarded automatically (for example by Android notification forwarding, or a future app or Telegram bot). This hackathon deliverable is the Java console core. A member pastes one notification, or imports a file of notifications collected from real phones (`data/inbox.txt`). BelanjaWise also warns when a budget is nearly used up, saves monthly reports, and uses AI to classify unfamiliar merchants and give advice. When the AI is unavailable, it falls back to rule-based tips.
 
 ## Team
 
@@ -10,13 +14,13 @@ BelanjaWise ("spend wisely") is a Java console expense tracker for Malaysian e-w
 
 BelanjaWise supports two United Nations Sustainable Development Goal targets.
 
-**SDG 8, target 8.10: access to financial services.** Many students and B40 households pay for almost everything with an e-wallet but have no simple way to see where the money goes. BelanjaWise is free, runs on any laptop, sorts Malaysian merchants automatically and explains spending in plain language.
+**SDG 8, target 8.10: access to financial services.** Many students and B40 households pay for almost everything with e-wallets and bank QR, spread over several apps, and have no simple way to see where the money goes. BelanjaWise is free and runs on any laptop. It combines every payment app into one ledger, sorts Malaysian merchants automatically, and explains spending and saving in plain language. Users who enter their income also get general savings and investment education (emergency fund, EPF, ASB, fixed deposits).
 
-> *User story:* Aisyah is a first-year student who pays for everything with Touch 'n Go. She pastes her TNG notifications into BelanjaWise each evening. At the end of the month the report shows that RM180 of her RM600 allowance went to food delivery, and the AI suggests three cheaper habits. For the first time she knows where her money goes, without paying for an app or a financial planner.
+> *User story:* Aisyah is a first-year student. She pays at the cafeteria with Touch 'n Go, orders food with ShopeePay and pays her phone bill from MAE. She imports all her notifications into BelanjaWise. For the first time she sees one complete picture: RM180 of her RM600 allowance went to food delivery, split across two apps that each showed only part of it. The advice section tells her to build a small emergency fund before anything else.
 
-**SDG 12, target 12.8: awareness for sustainable lifestyles.** Category breakdowns, ASCII bar charts and budget warnings make over-consumption visible while there is still time to change it.
+**SDG 12, target 12.8: awareness for sustainable lifestyles.** Because all apps are combined, category breakdowns, "spending by app" bars and budget warnings show the user's real total consumption, not one app's share of it. Over-consumption becomes visible while there is still time to change it.
 
-> *User story:* Wei Jie sets a RM150 monthly budget for Shopping & Daily. In the third week, adding another online order prints `Warning: Shopping & Daily RM126.00 of RM150.00 used (84%)`. He decides to skip the next impulse purchase and buys only what he needs for the rest of the month.
+> *User story:* Wei Jie shops online with both ShopeePay and GrabPay. Each app on its own looked harmless. He sets a RM150 monthly budget for Shopping & Daily in BelanjaWise, which counts both. In the third week it prints `Warning: Shopping & Daily RM126.00 of RM150.00 used (84%)`. He skips the next impulse purchase and buys only what he needs for the rest of the month.
 
 ## Setup
 
@@ -24,7 +28,7 @@ These steps are for the evaluator. Nothing needs to be installed except a JDK.
 
 1. Install **JDK 17 or newer** (for example Eclipse Temurin 17). Check with `java -version` and `javac -version`.
 2. Get the project folder (unzip it, or `git clone` the repository).
-3. **AI key (optional):** in the project folder, copy `config.example.txt` to `config.txt` and fill in your API details (see *AI configuration* below). Without `config.txt` the program still works: the AI features show a fallback message and you choose the category yourself.
+3. **AI key (optional):** in the project folder, copy `config.example.txt` to `config.txt` and fill in your API details (see *AI configuration* below). Without `config.txt` the program still works: the AI features show a fallback message, you choose the category yourself, and monthly advice shows rule-based tips instead.
 4. Run the program:
    - **NetBeans:** File > New Project > Java with Ant > *Java Project with Existing Sources*. Set the source folder to `src` and the test folder to `test`, then run `belanjawise.Main`. The working directory must be the project folder, so that `config.txt` and `data/` are found.
    - **Git Bash / macOS / Linux:** `./scripts/run.sh`
@@ -81,13 +85,17 @@ All files are in `data/`, UTF-8, one record per line, with fields separated by `
 | File | Line format |
 |---|---|
 | `users.txt` | `username\|sha256PasswordHex\|ADMIN or MEMBER` |
-| `transactions.txt` | `id\|username\|EXPENSE/INCOME/TRANSFER\|yyyy-MM-dd\|amountSen\|CATEGORY\|description\|MANUAL or TNG` |
+| `transactions.txt` | `id\|username\|EXPENSE/INCOME/TRANSFER\|yyyy-MM-dd\|amountSen\|CATEGORY\|description\|source` |
 | `budgets.txt` | `username\|CATEGORY\|limitSen` |
 | `keywords.txt` | `KEYWORD\|CATEGORY` |
 | `merchant_rules.txt` | `username\|MERCHANT_NORM\|CATEGORY` |
+| `profiles.txt` | `username\|monthlyIncomeSen` (optional income) |
 | `ai_log.txt` | `yyyy-MM-dd HH:mm:ss\|username\|feature\|reply with newlines written as \n` |
+| `inbox.txt` | notifications to import, as pasted from the phone, separated by blank lines. It is emptied after each import. |
 
 - Amounts are whole sen (RM12.50 is stored as `1250`).
+- `source` is the payment app: `MANUAL`, `TNG`, `SHOPEEPAY`, `GRABPAY`, `BOOST`, `MAE`, `CIMB` or `OTHER_BANK`.
+- Money moved between the user's own accounts (a reload, a bank transfer to TNG) is stored as `TRANSFER` / `INTERNAL`, so it is never counted as spending twice.
 - `|` and line breaks inside user text are replaced with `/` and a space when saving.
 - Lines that cannot be read are skipped, and the program prints how many were skipped.
 - A missing file means empty data. A missing `keywords.txt` is seeded with the Malaysian keyword table.

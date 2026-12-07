@@ -36,7 +36,41 @@ public class AIAdvisorTest {
         suggestCategoryReadsTheCode();
         suggestCategoryLogsTheReply();
         monthlyAdviceTrimsAndLogs();
+        adviceWithIncomeAddsSavingsSection();
+        adviceWithoutIncomeIsUnchanged();
         failuresArePassedOn();
+    }
+
+    private static void adviceWithIncomeAddsSavingsSection() throws Exception {
+        FileManager files = tempFiles();
+        FakeAIHelper fake = new FakeAIHelper("1. Cook at home.\nSavings and investing: keep an emergency fund.");
+        String advice = new AIAdvisor(fake, files).monthlyAdvice("ali", "Food RM320.00", 300000);
+        Check.isTrue("income prompt has the income", fake.lastPrompt.contains("RM3,000.00"));
+        Check.isTrue("income prompt asks for the savings section", fake.lastPrompt.contains("Savings and investing"));
+        Check.isTrue("income prompt names the topics",
+                fake.lastPrompt.contains("emergency fund") && fake.lastPrompt.contains("EPF")
+                        && fake.lastPrompt.contains("ASB") && fake.lastPrompt.contains("fixed deposit"));
+        Check.isTrue("income prompt forbids specific products", fake.lastPrompt.contains("specific"));
+        Check.isTrue("income prompt asks for the disclaimer",
+                fake.lastPrompt.contains("This is general information, not financial advice."));
+        Check.isTrue("disclaimer added when the AI left it out",
+                advice.endsWith("This is general information, not financial advice."));
+        Check.isTrue("logged reply has the disclaimer", files.readAiLog().contains("not financial advice."));
+        Check.isTrue("income advice logged as advice", files.readAiLog().contains("|ali|advice|"));
+
+        FakeAIHelper polite = new FakeAIHelper("Tips.\nThis is general information, not financial advice.");
+        String once = new AIAdvisor(polite, files).monthlyAdvice("ali", "x", 300000);
+        Check.isTrue("disclaimer not repeated",
+                once.indexOf("not financial advice") == once.lastIndexOf("not financial advice"));
+    }
+
+    private static void adviceWithoutIncomeIsUnchanged() throws Exception {
+        FileManager files = tempFiles();
+        FakeAIHelper fake = new FakeAIHelper("  1. Cook at home.  ");
+        String advice = new AIAdvisor(fake, files).monthlyAdvice("ali", "Food RM320.00", 0);
+        Check.equal("income 0 returns the trimmed reply", "1. Cook at home.", advice);
+        Check.isTrue("income 0 has no savings section", !fake.lastPrompt.contains("Savings and investing"));
+        Check.isTrue("income 0 advice is logged", files.readAiLog().contains("|ali|advice|"));
     }
 
     private static FileManager tempFiles() throws Exception {
