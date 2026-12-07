@@ -53,7 +53,8 @@ public class AdminUser extends User {
         }
     }
 
-    /** Deletes a user and all their data; the logged-in admin cannot delete itself. */
+    /** Deletes a user and all their data (transactions, budgets, rules, profile);
+     *  the logged-in admin cannot delete itself. */
     private void deleteUser(App app) {
         String username = app.input().readNonEmpty("Username to delete: ");
         if (username.equalsIgnoreCase(getUsername())) {
@@ -67,6 +68,7 @@ public class AdminUser extends User {
         app.transactions().deleteAllForUser(username);
         app.budgets().deleteAllForUser(username);
         app.rules().deleteAllForUser(username);
+        app.profiles().deleteForUser(username);
         app.users().delete(username);
         app.save();
         System.out.println("Deleted " + username + " and all their data.");

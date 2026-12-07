@@ -117,6 +117,45 @@ public class InputHelper {
     }
 
     /**
+     * Reads a username. '|' and whitespace are refused with a clear message, because
+     * they would break the users.txt file format and lose the account on restart.
+     */
+    public String readUsername(String prompt) {
+        while (true) {
+            String line = readNonEmpty(prompt);
+            boolean bad = line.indexOf('|') >= 0;
+            for (int i = 0; !bad && i < line.length(); i++) {
+                if (Character.isWhitespace(line.charAt(i))) {
+                    bad = true;
+                }
+            }
+            if (!bad) {
+                return line;
+            }
+            System.out.println("A username cannot contain '|' or spaces. Please try again.");
+        }
+    }
+
+    /**
+     * Reads an optional monthly income in sen. A blank line skips it (returns 0);
+     * anything else is read as money and re-prompted until it parses.
+     */
+    public long readIncomeSen(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String line = nextLine().trim();
+            if (line.isEmpty()) {
+                return 0;
+            }
+            try {
+                return Money.parseSen(line);
+            } catch (InvalidInputException e) {
+                System.out.println(e.getMessage());
+            }
+        }
+    }
+
+    /**
      * Reads one line. When the input has ended (scripted tests, closed console) this lets
      * NoSuchElementException propagate, so App.run() can save and finish quietly.
      */
