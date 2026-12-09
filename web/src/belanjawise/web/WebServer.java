@@ -168,8 +168,6 @@ public class WebServer implements HttpHandler {
             saveEdit(ex, user, token, form);
         } else if (path.equals("/transactions/edit")) {
             editPage(ex, user, query);
-        } else if (path.equals("/settings/demo") && post) {
-            loadDemo(ex, user, token);
         } else if (path.equals("/expense") && post) {
             addExpense(ex, user, token, form);
         } else if (path.equals("/expense/confirm") && post) {
@@ -298,8 +296,7 @@ public class WebServer implements HttpHandler {
             b.append("<p class=\"notice\"><strong>").append(esc(t("Public demo."))).append("</strong> ")
                     .append(esc(t("Don't reuse a password from another site and don't enter bank card or account numbers.")))
                     .append(ledger.usesCloud() ? "" : " " + esc(t("Everything is deleted when the server restarts.")))
-                    .append(" ").append(esc(t("Tip: after you register, open Settings and press Load demo data to see the "
-                            + "charts with sample payments."))).append("</p>");
+                    .append("</p>");
         }
         b.append(Html.MICRO).append("</div>");
 
@@ -611,14 +608,8 @@ public class WebServer implements HttpHandler {
         b.append("</section>");
 
         if (mtd == 0 && in.lastMonthTotal() == 0) {
-            boolean hasAny = mine.length > 0;
-            b.append("<div class=\"card\"><h2>").append(esc(t("Get started in three steps"))).append("</h2><ol class=\"steps\">")
-                    .append("<li").append(hasAny ? " class=\"done\"" : "").append("><div><b>").append(esc(t("See it with demo data")))
-                    .append("</b><span>").append(esc(t("Four months of sample payments from six apps, so every chart fills in.")))
-                    .append("</span></div>")
-                    .append(hasAny ? "<span>" + esc(t("Done")) + "</span>" : "<form method=\"post\" action=\"/settings/demo\"><button>"
-                            + esc(t("Load demo data")) + "</button></form>")
-                    .append("</li><li><div><b>").append(esc(t("Paste your own notifications"))).append("</b><span>")
+            b.append("<div class=\"card\"><h2>").append(esc(t("Get started"))).append("</h2><ol class=\"steps\">")
+                    .append("<li><div><b>").append(esc(t("Paste your own notifications"))).append("</b><span>")
                     .append(esc(t("From Touch 'n Go, ShopeePay, GrabPay, Boost or your bank. You see what will be saved before you "
                             + "import."))).append("</span></div><a class=\"button secondary\" href=\"/add#paste\">")
                     .append(esc(t("Paste"))).append("</a></li>")
@@ -1306,13 +1297,6 @@ public class WebServer implements HttpHandler {
         redirect(ex, "/transactions?month=" + validMonth(form.get("month")));
     }
 
-    private void loadDemo(HttpExchange ex, User user, String token) throws IOException {
-        int added = ledger.addDemoData(user.getUsername(), LocalDate.now());
-        sessions.flash(token, added == 0 ? t("Demo data is only added to an account with no transactions yet.")
-                : t("Added {0} demo transactions from the last four months.", added));
-        redirect(ex, added == 0 ? "/settings" : "/home");
-    }
-
     private void deleteTransaction(HttpExchange ex, User user, String token, Form form) throws IOException {
         if (ledger.delete(user.getUsername(), form.getInt("id", -1))) {
             sessions.flash(token, t("Transaction deleted."));
@@ -1427,12 +1411,7 @@ public class WebServer implements HttpHandler {
                 + "<div class=\"card\"><h2>" + esc(t("AI")) + "</h2><p>" + esc(ledger.aiConfigured()
                 ? t("AI is set up.")
                 : t("AI is not set up. BelanjaWise still works: you choose categories yourself and advice uses built-in rules."))
-                + "</p></div>"
-                + "<div class=\"card\"><h2>" + esc(t("Demo data")) + "</h2><p class=\"muted\">" + esc(t("Fills an empty "
-                + "account with four months of realistic Malaysian payments (TNG, ShopeePay, GrabPay, MAE, CIMB), "
-                + "subscriptions and reloads, so you can see the charts. Only works while this account has no transactions."))
-                + "</p><form method=\"post\" action=\"/settings/demo\"><button class=\"secondary\">" + esc(t("Load demo data"))
-                + "</button></form></div>";
+                + "</p></div>";
         return page(t("Settings"), user.getUsername(), false, sessions.takeFlash(token), body);
     }
 

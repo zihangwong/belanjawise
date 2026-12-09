@@ -347,29 +347,6 @@ public class WebLedger {
         return transfer;
     }
 
-    /**
-     * Adds four months of demo transactions to an account that has none yet.
-     *
-     * @return how many were added (0 when the account already has transactions)
-     */
-    public synchronized int addDemoData(String username, java.time.LocalDate today) {
-        if (transactions.forUser(username).length > 0) {
-            return 0;
-        }
-        Transaction[] demo = DemoData.generate(username, today, transactions.nextId());
-        for (int i = 0; i < demo.length; i++) {
-            transactions.add(demo[i]);
-            if ("EXPENSE".equals(demo[i].getType())) {
-                classifier.learn(username, demo[i].getDescription(), demo[i].getCategory());
-            }
-        }
-        if (profiles.getIncome(username) == 0) {
-            profiles.setIncome(username, 350000);
-        }
-        save();
-        return demo.length;
-    }
-
     /** Deletes one of the user's transactions and saves. */
     public synchronized boolean delete(String username, int id) {
         boolean deleted = transactions.delete(id, username);

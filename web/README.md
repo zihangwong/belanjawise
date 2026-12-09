@@ -62,7 +62,7 @@ Good to know about the free plans:
 | Subscriptions | Every service that keeps charging, with its monthly and yearly cost, last and next expected charge, the app it is paid with, and whether it is still charging. |
 | Report | The monthly report with `#` bars, also saved to `data/reports/`. |
 | Advice | AI advice for the month. With an income, it adds a savings and investing section. When the AI is unavailable, it shows the rule-based tips from `AdviceRules`. |
-| Settings | Language, how to install the app on a phone, monthly income, whether the AI is set up, and **Load demo data** (four months of sample payments for an empty account, for presentations). |
+| Settings | Language, how to install the app on a phone, monthly income, and whether the AI is set up. |
 
 **Budget alerts.** Set a monthly limit per category on the Add page. When a category reaches **80%** you get a warning right after adding, importing or editing a payment, and another at **100%**. The dashboard shows every budget as a bar and lists the ones that need attention at the top.
 
@@ -94,7 +94,6 @@ All of it is in `Insights.java` and tested in `web/test/belanjawise/web/Insights
 | `web/src/belanjawise/web/Insights.java` | Forecast, daily and weekly comparisons, categories, payment apps, subscriptions, rising habits |
 | `web/src/belanjawise/web/Charts.java` | The charts, drawn on the server as SVG (no JavaScript); hover a bar or slice for its value |
 | `web/src/belanjawise/web/SupabaseSync.java` | Downloads the data files from Supabase at startup and uploads the changed ones after every save |
-| `web/src/belanjawise/web/DemoData.java` | The demo data behind "Load demo data" |
 | `web/src/belanjawise/web/Form.java`, `Html.java` | Form parsing, HTML escaping, the page layout and styles (light and dark) |
 
 Notes:
