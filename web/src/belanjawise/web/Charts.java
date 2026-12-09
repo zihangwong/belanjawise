@@ -55,7 +55,7 @@ public final class Charts {
             }
             int h = (int) Math.max(2, days[i] * plot / max);
             int x = i * slot + (slot - barWidth) / 2;
-            svg.append("<path class=\"").append(i == todayIndex ? "mark today" : "mark").append("\" d=\"")
+            svg.append("<path class=\"").append(i == todayIndex ? "mark today" : "mark").append("\" style=\"--i:").append(frac(i, n)).append("\" d=\"")
                     .append(roundedTop(x, base - h, barWidth, h, 3)).append("\"><title>").append(i + 1).append(' ')
                     .append(monthLabel).append(": ").append(Money.format(days[i])).append("</title></path>");
         }
@@ -64,7 +64,7 @@ public final class Charts {
             int h = (int) Math.max(2, averagePerDay * plot / max);
             for (int i = todayIndex + 1; i < n; i++) {
                 int x = i * slot + (slot - barWidth) / 2;
-                svg.append("<path class=\"mark ahead\" d=\"").append(roundedTop(x, base - h, barWidth, h, 3))
+                svg.append("<path class=\"mark ahead\" style=\"--i:").append(frac(i, n)).append("\" d=\"").append(roundedTop(x, base - h, barWidth, h, 3))
                         .append("\"><title>").append(i + 1).append(' ').append(monthLabel).append(": about ")
                         .append(Money.format(averagePerDay)).append(" at your current pace</title></path>");
             }
@@ -114,7 +114,7 @@ public final class Charts {
             boolean current = i == n - 1;
             if (totals[i] > 0 && max > 0) {
                 int h = (int) Math.max(2, totals[i] * plot / max);
-                svg.append("<path class=\"").append(current ? "mark today" : "mark").append("\" d=\"")
+                svg.append("<path class=\"").append(current ? "mark today" : "mark").append("\" style=\"--i:").append(frac(i, n)).append("\" d=\"")
                         .append(roundedTop(x, base - h, barWidth, h, 4)).append("\"><title>Week of ")
                         .append(labels[i]).append(current ? " (so far)" : "").append(": ")
                         .append(Money.format(totals[i])).append("</title></path>");
@@ -167,6 +167,8 @@ public final class Charts {
                     .append(" (").append(percent(perCategory[i], total)).append("%)</title></circle>");
             offset += length;
         }
+        // a cover that the scroll sweeps away, so the ring is drawn round as it comes into view
+        svg.append("<circle class=\"sweep\" cx=\"100\" cy=\"100\" r=\"70\" pathLength=\"1\" transform=\"rotate(-90 100 100)\"/>");
         svg.append("<text class=\"donut-total\" x=\"100\" y=\"98\" text-anchor=\"middle\">").append(Money.format(total))
                 .append("</text><text class=\"lbl\" x=\"100\" y=\"120\" text-anchor=\"middle\">spent</text></svg>");
 
@@ -191,6 +193,11 @@ public final class Charts {
                 + Money.format(value) + "</span></div><div class=\"hbar-track\"><div class=\"hbar-fill\" style=\"width:"
                 + width + "%\" title=\"" + Html.esc(label) + ": " + Money.format(value) + "\"></div></div>"
                 + (sublabel == null ? "" : "<div class=\"muted small\">" + Html.esc(sublabel) + "</div>") + "</div>";
+    }
+
+    /** i / n with three decimals, the order of a bar along its chart (used to stagger it). */
+    private static String frac(int i, int n) {
+        return String.format(java.util.Locale.ROOT, "%.3f", n <= 1 ? 0 : (double) i / (n - 1));
     }
 
     /** part as a rounded whole percentage of total. */

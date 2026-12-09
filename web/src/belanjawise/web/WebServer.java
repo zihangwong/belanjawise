@@ -339,7 +339,7 @@ public class WebServer implements HttpHandler {
                     .append("</span><b>").append(Money.format(spent)).append(" \u00b7 ").append(Charts.percent(spent, mtd))
                     .append("%</b></div>");
         }
-        b.append("<section class=\"dash-note\" aria-labelledby=\"m-title\"><div><h1 id=\"m-title\">Spent in ")
+        b.append("<section class=\"dash-note\" id=\"c-month\" aria-labelledby=\"m-title\"><div><h1 id=\"m-title\">Spent in ")
                 .append(Html.esc(monthName(month))).append("</h1><div class=\"rm\"><small>RM</small><span data-count=\"")
                 .append(mtd).append("\">").append(Money.format(mtd).replaceFirst("^RM", "")).append("</span></div>")
                 .append(delta(mtd, in.lastMonthSameDay(), "last month by this day"))
@@ -352,7 +352,29 @@ public class WebServer implements HttpHandler {
                 .append(appsUsed == 0 ? "<p class=\"muted\">Each app you pay with becomes one strand of this rosette.</p>" : key)
                 .append("</div></section>");
 
-        // headline numbers
+        // the dashboard reads as chapters, each opened by one sentence from the user's own numbers
+        String monthWord = monthName(month).split(" ")[0];
+        String shortMonth = monthName(month).substring(0, 3);
+        long[] daily = in.dailyThisMonth();
+        long[] categories = in.categoryMonthToDate();
+        String topAmount = in.topAppByAmount();
+        String topCount = in.topAppByCount();
+
+        // 02 pace: headline numbers
+        String paceLine;
+        boolean overIncome = income > 0 && forecast > income;
+        if (mtd == 0) {
+            paceLine = "Nothing spent yet this month. Paste a notification to begin.";
+        } else {
+            paceLine = "At this pace, " + Html.esc(monthWord) + " ends at <b>" + Money.format(forecast) + "</b>.";
+            if (overIncome) {
+                paceLine += " That is <b>" + Money.format(forecast - income) + " over</b> your income.";
+            } else if (income > 0) {
+                paceLine += " You keep about " + Charts.percent(income - forecast, income) + "% of your income.";
+            }
+        }
+        b.append("<section class=\"chap\" id=\"c-pace\"").append(overIncome ? " data-tone=\"warn\"" : "").append(">")
+                .append(Chapters.head(2, 6, paceLine));
         b.append("<div class=\"tiles\">");
         b.append(tile("Forecast for " + monthName(month).split(" ")[0], Money.format(forecast),
                 in.lastMonthTotal() > 0 ? delta(forecast, in.lastMonthTotal(), "all of last month")
@@ -370,7 +392,7 @@ public class WebServer implements HttpHandler {
             b.append(tile("Received", Money.format(in.receivedMonthToDate()),
                     "<span class=\"d\"><a href=\"/settings\">Set your income</a> to see savings</span>"));
         }
-        b.append("</div>");
+        b.append("</div></section>");
 
         if (mtd == 0 && in.lastMonthTotal() == 0) {
             boolean hasAny = ledger.transactions().forUser(name).length > 0;
@@ -387,15 +409,35 @@ public class WebServer implements HttpHandler {
                     .append("</li></ol></div>");
         }
 
-        // daily chart
-        String shortMonth = monthName(month).substring(0, 3);
+        // 03 days: daily chart
+        int biggest = -1;
+        for (int i = 0; i < daily.length && i < now.getDayOfMonth(); i++) {
+            if (daily[i] > 0 && (biggest < 0 || daily[i] > daily[biggest])) {
+                biggest = i;
+            }
+        }
+        b.append("<section class=\"chap\" id=\"c-days\">").append(Chapters.head(3, 6, biggest < 0
+                ? "No spending recorded yet this month."
+                : "Your biggest day so far: <b>" + (biggest + 1) + " " + Html.esc(shortMonth) + ", "
+                        + Money.format(daily[biggest]) + "</b>."));
         b.append("<div class=\"card section\"><h2>Spending per day <span class=\"muted\">- ")
                 .append(Money.format(in.averagePerDay())).append(" a day on average</span></h2>")
-                .append("<div class=\"chart-scroll\">").append(Charts.dailyBars(in.dailyThisMonth(), now.getDayOfMonth() - 1, in.averagePerDay(), shortMonth)).append("</div>")
-                .append("</div>");
+                .append("<div class=\"chart-scroll\">").append(Charts.dailyBars(daily, now.getDayOfMonth() - 1, in.averagePerDay(), shortMonth)).append("</div>")
+                .append("</div></section>");
 
-        // categories and apps
-        long[] categories = in.categoryMonthToDate();
+        // 04 where: categories and apps
+        int topCategory = -1;
+        for (int i = 0; i < categories.length; i++) {
+            if (categories[i] > 0 && (topCategory < 0 || categories[i] > categories[topCategory])) {
+                topCategory = i;
+            }
+        }
+        String whereLine = topCategory < 0 ? "Nothing to sort yet."
+                : "<b>" + Html.esc(Category.label(Category.EXPENSE[topCategory])) + "</b> took "
+                        + Charts.percent(categories[topCategory], mtd) + "% of it"
+                        + (topAmount == null ? "." : ", and most of it went through <b>"
+                        + Html.esc(PaymentApp.label(topAmount)) + "</b>.");
+        b.append("<section class=\"chap\" id=\"c-where\">").append(Chapters.head(4, 6, whereLine));
         b.append("<div class=\"grid2 section\"><div class=\"card\"><h2>Where the money went</h2>");
         if (mtd == 0) {
             b.append("<p class=\"muted\">No spending this month yet.</p>");
@@ -403,8 +445,6 @@ public class WebServer implements HttpHandler {
             b.append(Charts.categoryDonut(categories));
         }
         b.append("</div><div class=\"card\"><h2>Payment apps</h2>");
-        String topAmount = in.topAppByAmount();
-        String topCount = in.topAppByCount();
         if (topAmount == null) {
             b.append("<p class=\"muted\">No payments this month yet.</p>");
         } else {
@@ -429,15 +469,28 @@ public class WebServer implements HttpHandler {
             b.append("<p class=\"muted small\">").append(Money.format(in.internalMonthToDate()))
                     .append(" moved between your own accounts (reloads, bank to e-wallet) is not counted as spending.</p>");
         }
-        b.append("</div></div>");
+        b.append("</div></div></section>");
 
-        // weekly comparison
+        // 05 weeks: weekly comparison
         int weeks = 8;
+        long thisWeek = in.thisWeekToDate();
+        long lastWeekSoFar = in.lastWeekSamePeriod();
+        String weekLine = "This week so far: <b>" + Money.format(thisWeek) + "</b>";
+        if (lastWeekSoFar > 0 && thisWeek != lastWeekSoFar) {
+            long pct = Math.abs((thisWeek - lastWeekSoFar) * 100 / lastWeekSoFar);
+            weekLine += ", " + pct + "% " + (thisWeek > lastWeekSoFar ? "more" : "less") + " than last week by this day.";
+        } else {
+            weekLine += ".";
+        }
+        b.append("<section class=\"chap\" id=\"c-weeks\">").append(Chapters.head(5, 6, weekLine));
         b.append("<div class=\"card section\"><h2>Week by week <span class=\"muted\">- last week ")
                 .append(Money.format(in.lastWeekTotal())).append("</span></h2>")
-                .append("<div class=\"chart-scroll\">").append(Charts.weeklyBars(in.weeklyTotals(weeks), in.weekLabels(weeks))).append("</div>").append("</div>");
+                .append("<div class=\"chart-scroll\">").append(Charts.weeklyBars(in.weeklyTotals(weeks), in.weekLabels(weeks))).append("</div>").append("</div></section>");
 
-        // watch-outs and subscriptions
+        // 06 look: watch-outs and subscriptions (built first, so the headline can count them)
+        StringBuilder look = new StringBuilder();
+        StringBuilder all = b;
+        b = look;
         b.append("<div class=\"grid2 section\"><div class=\"card\"><h2>Worth a look</h2>");
         int notes = 0;
         if (income > 0 && forecast > income) {
@@ -479,6 +532,13 @@ public class WebServer implements HttpHandler {
                     .append("the same amount every month will show up here.</p>");
         }
         b.append("<a class=\"button secondary\" href=\"/subscriptions\">All subscriptions</a></div></div>");
+        b = all;
+        String lookLine = (notes == 0 ? "Nothing unusual this month." : "<b>" + notes + (notes == 1 ? " thing" : " things")
+                + "</b> worth a look.") + " Subscriptions cost <b>" + Money.format(in.activeSubscriptionsMonthly()) + "</b> a month.";
+        b.append("<section class=\"chap\" id=\"c-look\"").append(notes > 0 ? " data-tone=\"warn\"" : "").append(">")
+                .append(Chapters.head(6, 6, lookLine)).append(look).append("</section>");
+        b.append(Chapters.rail(new String[][] {{"c-month", "The month"}, {"c-pace", "Pace"}, {"c-days", "Day by day"},
+            {"c-where", "Where it went"}, {"c-weeks", "Week by week"}, {"c-look", "Worth a look"}}));
 
         return Html.page("Dashboard", name, false, sessions.takeFlash(token), b.toString());
     }

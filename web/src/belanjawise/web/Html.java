@@ -56,7 +56,7 @@ public final class Html {
                 + "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
                 + "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>"
                 + "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap\">"
-                + "<style>" + CSS + CHART_CSS + LANDING_CSS + UX_CSS + Story.CSS + "</style></head>";
+                + "<style>" + CSS + CHART_CSS + LANDING_CSS + UX_CSS + Story.CSS + Chapters.CSS + "</style></head>";
     }
 
     /** The BelanjaWise mark and wordmark. */
@@ -96,7 +96,7 @@ public final class Html {
             html.append("<div class=\"flash\" role=\"status\"><span class=\"stamp\">BELANJAWISE \u00b7 NOTED</span>")
                     .append(nl2br(esc(flash))).append("</div>");
         }
-        html.append(body).append("</main>").append(footer()).append("<script>").append(SCRIPT).append("</script></body></html>");
+        html.append(body).append("</main>").append(footer()).append("<script>").append(SCRIPT).append(Chapters.SCRIPT).append("</script></body></html>");
         return html.toString();
     }
 
@@ -595,10 +595,7 @@ public final class Html {
             .dash-note .strand{animation:grow 1.4s cubic-bezier(.16,1,.3,1) both}
             .dash-note .s1{animation-delay:.08s}.dash-note .s2{animation-delay:.16s}.dash-note .s3{animation-delay:.24s}.dash-note .s4{animation-delay:.32s}.dash-note .s5{animation-delay:.4s}
             @keyframes grow{from{--w:0}}
-            .hbar-fill,.bar{transform-origin:left;animation:fill .9s cubic-bezier(.16,1,.3,1) both}
-            @keyframes fill{from{transform:scaleX(0)}}
-            svg.chart .mark:not(.ahead){transform-box:fill-box;transform-origin:bottom;animation:up .6s cubic-bezier(.16,1,.3,1) both}
-            @keyframes up{from{transform:scaleY(0)}}}
+            }
             """;
 
 }
