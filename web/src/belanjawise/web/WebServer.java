@@ -1417,7 +1417,7 @@ public class WebServer implements HttpHandler {
             String sign = "EXPENSE".equals(type) ? "-" : "INCOME".equals(type) ? "+" : "";
             String amountClass = "EXPENSE".equals(type) ? "tx-amt" : "INCOME".equals(type) ? "tx-amt in" : "tx-amt own";
             String search = (t.getDescription() + " " + PaymentApp.label(t.getSource()) + " " + categoryLabel).toLowerCase();
-            b.append("<div class=\"tx\" data-app=\"").append(esc(t.getSource())).append("\" data-cat=\"")
+            b.append("<div class=\"tx tx-row\" data-app=\"").append(esc(t.getSource())).append("\" data-cat=\"")
                     .append(esc(t.getCategory() == null ? "" : t.getCategory())).append("\" data-text=\"").append(esc(search)).append("\">")
                     .append("<i style=\"background:").append(Html.appInk(t.getSource())).append("\"></i>")
                     .append("<div class=\"tx-info\"><div>").append(esc(t.getDescription())).append("</div><div class=\"muted small\">")

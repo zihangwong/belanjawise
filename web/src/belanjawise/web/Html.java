@@ -615,14 +615,14 @@ public final class Html {
             .chips i{width:9px;height:9px;border-radius:50%}
             .tx-count{color:var(--muted);font-size:14px;margin:0 0 6px}
             .tx[hidden]{display:none}
-            .tx{grid-template-columns:12px minmax(0,1fr) auto auto}
+            .tx.tx-row{grid-template-columns:12px minmax(0,1fr) auto auto}
             .tx>i{width:12px;height:12px;border-radius:50%;align-self:start;margin-top:6px}
             .tx-amt{font-weight:800;font-stretch:112%;font-size:18px;text-align:right;white-space:nowrap}
             .tx-amt.in{color:var(--good)}.tx-amt.own{color:var(--muted)}
             .tx .linkish{background:none;border:0;color:var(--bad);padding:8px 6px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
             .tx .linkish:hover{background:var(--bad-bg);box-shadow:none}
             .empty-filter{display:none;color:var(--muted);padding:14px 0}.none-shown .empty-filter{display:block}
-            @media (max-width:820px){.tx{grid-template-columns:12px minmax(0,1fr) auto}.tx-actions{grid-column:2/-1}}
+            @media (max-width:820px){.tx.tx-row{grid-template-columns:12px minmax(0,1fr) auto}.tx-actions{grid-column:2/-1}}
             @media (max-width:560px){.filters{grid-template-columns:1fr}}
 
             /* chart hover: the legend row and its donut segment light up together */
