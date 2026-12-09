@@ -121,7 +121,7 @@ public final class Html {
         if (inApp && username != null && !isAdmin) {
             html.append(Glass.tabBar(lang, here));
         }
-        html.append(footer(lang, here)).append("<script>").append(SCRIPT).append(Chapters.SCRIPT)
+        html.append(footer(lang, here, inApp)).append("<script>").append(SCRIPT).append(Chapters.SCRIPT)
                 .append("</script></body></html>");
         return html.toString();
     }
@@ -130,7 +130,7 @@ public final class Html {
     public static String landing(String lang, String here, String title, String body) {
         return head(lang, title) + "<body class=\"landing\"><a class=\"skip\" href=\"#main\">"
                 + esc(I18n.t(lang, "Skip to content")) + "</a>"
-                + "<main id=\"main\">" + body + "</main>" + footer(lang, here) + "<script>" + SCRIPT + Story.SCRIPT
+                + "<main id=\"main\">" + body + "</main>" + footer(lang, here, false) + "<script>" + SCRIPT + Story.SCRIPT
                 + "</script></body></html>";
     }
 
@@ -138,11 +138,16 @@ public final class Html {
     public static String appLanding(String lang, String here, String title, String body) {
         return head(lang, title) + "<body class=\"app\">" + Glass.SPRITE + Glass.BACKDROP + "<a class=\"skip\" href=\"#main\">"
                 + esc(I18n.t(lang, "Skip to content")) + "</a>"
-                + "<main id=\"main\">" + body + "</main>" + footer(lang, here) + "<script>" + SCRIPT + "</script></body></html>";
+                + "<main id=\"main\">" + body + "</main>" + footer(lang, here, true) + "<script>" + SCRIPT + "</script></body></html>";
     }
 
-    /** The footer: what BelanjaWise is, the language switcher, and the service worker that makes it installable. */
-    private static String footer(String lang, String here) {
+    /**
+     * The footer: what BelanjaWise is, the language switcher, and the service worker that makes the website
+     * installable. Inside the Android app there is no service worker, and an old one is removed: the
+     * WebView sends a service worker's requests without the app's user agent, so pages fetched through
+     * it would come back with the website's look instead of the app's.
+     */
+    private static String footer(String lang, String here, boolean inApp) {
         StringBuilder f = new StringBuilder("<footer><div class=\"foot-in\"><span class=\"serial\">BW · 2026</span><span>")
                 .append(esc(I18n.t(lang, "BelanjaWise: all your payment apps in one ledger. A student project for a Java "
                         + "hackathon."))).append("</span><nav class=\"langs\" aria-label=\"")
@@ -158,7 +163,10 @@ public final class Html {
             }
         }
         return f.append("</nav></div></footer>")
-                .append("<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}</script>")
+                .append(inApp
+                        ? "<script>if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations()"
+                                + ".then(function(r){r.forEach(function(w){w.unregister()})});}</script>"
+                        : "<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}</script>")
                 .toString();
     }
 
