@@ -216,33 +216,96 @@ public class WebServer implements HttpHandler {
         return "https".equalsIgnoreCase(ex.getRequestHeaders().getFirst("X-Forwarded-Proto")) ? "; Secure" : "";
     }
 
+    /** The six apps on the login page, with the note ink each one is printed in. */
+    private static final String[][] NOTE_APPS = {
+        {"Touch 'n Go", "--ink-tng"}, {"ShopeePay", "--ink-shopee"}, {"GrabPay", "--ink-grab"},
+        {"Boost", "--ink-boost"}, {"Maybank MAE", "--ink-mae"}, {"CIMB", "--ink-cimb"}
+    };
+
     private String loginPage(String problem) {
-        String body = (!PUBLIC_DEMO ? ""
-                : "<div class=\"warn\">" + esc(t("This is a student project on the public internet. Don't reuse a "
-                + "password from another site and don't enter bank card or account numbers."))
-                + (ledger.usesCloud() ? "" : " " + esc(t("Everything is deleted when the server restarts."))) + "</div>")
-                + "<div class=\"card\"><h1>" + esc(t("Spend wisely")) + "</h1>"
-                + "<p class=\"muted\">" + esc(t("BelanjaWise combines your Touch 'n Go, ShopeePay, GrabPay, Boost and bank "
-                + "payments in one ledger, sorts every payment into a category, and gives you monthly tips.")) + "</p>"
-                + (problem == null ? "" : "<div class=\"warn\">" + esc(t(problem)) + "</div>")
-                + "<form method=\"post\" action=\"/login\">"
-                + "<label for=\"u\">" + esc(t("Username")) + "</label>"
-                + "<input id=\"u\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" required>"
-                + "<label for=\"p\">" + esc(t("Password")) + "</label><input id=\"p\" name=\"password\" type=\"password\" "
-                + "autocomplete=\"current-password\" required>"
-                + "<button>" + esc(t("Log in")) + "</button></form></div>"
-                + "<div class=\"card\"><h2>" + esc(t("New here? Register")) + "</h2><form method=\"post\" action=\"/register\">"
-                + "<label for=\"ru\">" + esc(t("Username (no spaces)")) + "</label>"
-                + "<input id=\"ru\" name=\"username\" autocapitalize=\"none\" required>"
-                + "<label for=\"rp\">" + esc(t("Password")) + "</label><input id=\"rp\" name=\"password\" type=\"password\" "
-                + "autocomplete=\"new-password\" required>"
-                + "<label for=\"ri\">" + esc(t("Monthly income in RM (optional)")) + "</label>"
-                + "<input id=\"ri\" name=\"income\" inputmode=\"decimal\" placeholder=\"" + esc(t("e.g. 3000")) + "\">"
-                + "<p class=\"muted\">" + esc(t("With your income you also get your savings rate and savings tips.")) + "</p>"
-                + "<button>" + esc(t("Create account")) + "</button></form>"
-                + "<p class=\"muted small\">" + esc(t("Tip: after you register, open Settings and press Load demo data "
-                + "to see the charts with sample payments.")) + "</p></div>";
-        return page(t("Log in"), null, false, null, body);
+        StringBuilder b = new StringBuilder();
+        b.append("<div class=\"note\">").append(Html.MICRO)
+                .append("<div class=\"note-head\"><a class=\"brand\" href=\"/\">").append(Note.mark())
+                .append("<span>BelanjaWise</span></a><span class=\"tag-line\">").append(esc(t("Spend wisely · a student project")))
+                .append("</span></div>")
+                .append("<section class=\"face\" aria-labelledby=\"hero-title\"><div class=\"thread\" aria-hidden=\"true\"></div>");
+
+        // the value numeral, headline and promise
+        b.append("<div class=\"value\"><div class=\"rm\" aria-label=\"").append(esc(t("RM1,284, a sample month")))
+                .append("\"><small>RM</small>1,284</div>")
+                .append("<span class=\"denom\">").append(esc(t("A sample month: six apps, one total"))).append("</span>")
+                .append("<h1 id=\"hero-title\">").append(esc(t("Every payment app in one ledger."))).append("</h1>")
+                .append("<p>").append(esc(t("Paste the payment notifications from Touch 'n Go, ShopeePay, GrabPay, Boost and "
+                        + "your bank. BelanjaWise sorts every payment into a category and shows where the month went.")))
+                .append("</p></div>");
+
+        // the rosette: one strand per app
+        b.append("<div class=\"art\">").append(Note.rosette(true))
+                .append("<span class=\"serial serial-no\" aria-hidden=\"true\">BW ")
+                .append(LocalDate.now().toString().replace("-", "")).append("</span></div>");
+
+        // the clear window: log in, or open the register form
+        b.append("<div class=\"window\"><h2>").append(esc(t("Log in"))).append("</h2>")
+                .append(problem == null ? "" : "<div class=\"warn\" role=\"alert\">" + esc(t(problem)) + "</div>")
+                .append("<form method=\"post\" action=\"/login\">")
+                .append("<label for=\"u\">").append(esc(t("Username"))).append("</label>")
+                .append("<input id=\"u\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" required>")
+                .append("<label for=\"p\">").append(esc(t("Password"))).append("</label>")
+                .append("<input id=\"p\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required>")
+                .append("<button>").append(esc(t("Log in"))).append("</button></form>")
+                .append("<details").append(problem != null && !"Wrong username or password.".equals(problem) ? " open" : "")
+                .append("><summary>").append(esc(t("New here? Create an account"))).append("</summary>")
+                .append("<form method=\"post\" action=\"/register\">")
+                .append("<label for=\"ru\">").append(esc(t("Username (no spaces)"))).append("</label>")
+                .append("<input id=\"ru\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" required>")
+                .append("<label for=\"rp\">").append(esc(t("Password"))).append("</label>")
+                .append("<input id=\"rp\" name=\"password\" type=\"password\" autocomplete=\"new-password\" required>")
+                .append("<label for=\"ri\">").append(esc(t("Monthly income in RM (optional)"))).append("</label>")
+                .append("<input id=\"ri\" name=\"income\" inputmode=\"decimal\" placeholder=\"").append(esc(t("e.g. 3000")))
+                .append("\"><p class=\"hint\">").append(esc(t("With your income you also get your savings rate and savings tips.")))
+                .append("</p><button class=\"secondary\">").append(esc(t("Create account"))).append("</button></form></details></div>");
+        b.append("</section>");
+
+        // the billing block: the six apps and the one rule that matters
+        b.append("<div class=\"billing\">");
+        for (int i = 0; i < NOTE_APPS.length; i++) {
+            b.append("<div data-s=\"").append(i).append("\"><i style=\"background:var(").append(NOTE_APPS[i][1])
+                    .append(")\"></i>").append(esc(NOTE_APPS[i][0])).append("</div>");
+        }
+        b.append("<div>").append(esc(t("Reloads between your own accounts are not counted as spending"))).append("</div></div>");
+        if (PUBLIC_DEMO) {
+            b.append("<p class=\"notice\"><strong>").append(esc(t("Public demo."))).append("</strong> ")
+                    .append(esc(t("Don't reuse a password from another site and don't enter bank card or account numbers.")))
+                    .append(ledger.usesCloud() ? "" : " " + esc(t("Everything is deleted when the server restarts.")))
+                    .append(" ").append(esc(t("Tip: after you register, open Settings and press Load demo data to see the "
+                            + "charts with sample payments."))).append("</p>");
+        }
+        b.append(Html.MICRO).append("</div>");
+
+        // how it works
+        b.append("<section class=\"how\" aria-labelledby=\"how-title\"><h2 id=\"how-title\">")
+                .append(esc(t("From notification to one picture"))).append("</h2>")
+                .append("<article><div class=\"slip\">You have paid <b>RM12.50</b> to RESTORAN ALI MAJU via Touch 'n Go eWallet.</div>")
+                .append("<h3>").append(esc(t("Paste notifications"))).append("</h3><p>")
+                .append(esc(t("Copy one or many notifications from any app, with a blank line between them, and paste them "
+                        + "in. BelanjaWise reads the app, the amount and the shop."))).append("</p></article>")
+                .append("<article><div class=\"chain\"><span>").append(esc(t("Your earlier choices"))).append("</span><span>")
+                .append(esc(t("Malaysian keywords"))).append("</span><span>AI</span></div>")
+                .append("<h3>").append(esc(t("Sorted for you"))).append("</h3><p>")
+                .append(esc(t("Each payment gets a category: food, shopping, transport, bills and more. If none of the "
+                        + "three knows the shop, you pick once and it remembers."))).append("</p></article>")
+                .append("<article><div class=\"mini\" aria-hidden=\"true\"><span class=\"muted\">")
+                .append(esc(t("Sample month"))).append("</span>")
+                .append("<div><span>").append(esc(I18n.category(lang, Category.FOOD)))
+                .append("</span><i style=\"background:var(--c1);width:100%\"></i><span>RM412</span></div>")
+                .append("<div><span>").append(esc(I18n.category(lang, Category.SHOPPING)))
+                .append("</span><i style=\"background:var(--c2);width:62%\"></i><span>RM255</span></div>")
+                .append("<div><span>").append(esc(I18n.category(lang, Category.TRANSPORT)))
+                .append("</span><i style=\"background:var(--c3);width:40%\"></i><span>RM166</span></div></div>")
+                .append("<h3>").append(esc(t("See the whole month"))).append("</h3><p>")
+                .append(esc(t("Totals by category and by app, a daily chart, budget warnings, subscriptions and monthly "
+                        + "tips, all in one place."))).append("</p></article></section>");
+        return Html.landing(lang, here, t("Log in"), b.toString());
     }
 
     private void login(HttpExchange ex, Form form) throws IOException {
@@ -813,8 +876,9 @@ public class WebServer implements HttpHandler {
         }
         for (int i = 0; i < rows.length; i++) {
             Transaction t = rows[i];
-            b.append("<div class=\"tx\"><div>").append(esc(describe(t))).append("</div><div class=\"muted\">")
-                    .append(esc(PaymentApp.label(t.getSource()))).append("</div><div class=\"tx-actions\">")
+            b.append("<div class=\"tx\"><div class=\"tx-info\"><div>").append(esc(describe(t)))
+                    .append("</div><div class=\"muted small\">").append(esc(PaymentApp.label(t.getSource())))
+                    .append("</div></div><div class=\"tx-actions\">")
                     .append("<a class=\"button secondary\" href=\"/transactions/edit?id=").append(t.getId()).append("\">")
                     .append(esc(t("Edit"))).append("</a>");
             String[] codes = "EXPENSE".equals(t.getType()) ? Category.EXPENSE

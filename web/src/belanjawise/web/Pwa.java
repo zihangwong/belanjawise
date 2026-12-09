@@ -15,12 +15,13 @@ import java.util.zip.Deflater;
  */
 public final class Pwa {
 
-    /** The brand green, also the theme color. */
-    public static final String THEME_COLOR = "#1b7f5a";
+    /** The note ground: the installed app's title bar and splash screen color (as the pages' light theme-color). */
+    public static final String THEME_COLOR = "#eef2ee";
 
-    private static final int BRAND_R = 0x1b;
-    private static final int BRAND_G = 0x7f;
-    private static final int BRAND_B = 0x5a;
+    // the icon's background: the Touch 'n Go note ink (--ink-tng), the design's main accent
+    private static final int BRAND_R = 0x2b;
+    private static final int BRAND_G = 0x5a;
+    private static final int BRAND_B = 0xa8;
 
     private static byte[] icon192;
     private static byte[] icon512;
@@ -33,7 +34,7 @@ public final class Pwa {
         return "{\"name\":\"BelanjaWise\",\"short_name\":\"BelanjaWise\","
                 + "\"description\":\"" + jsonText(I18n.t(lang, "All your payment apps in one ledger.")) + "\","
                 + "\"lang\":\"" + I18n.htmlLang(lang) + "\",\"start_url\":\"/home?source=pwa\",\"scope\":\"/\","
-                + "\"display\":\"standalone\",\"background_color\":\"#f6f8f7\",\"theme_color\":\"" + THEME_COLOR + "\","
+                + "\"display\":\"standalone\",\"background_color\":\"" + THEME_COLOR + "\",\"theme_color\":\"" + THEME_COLOR + "\","
                 + "\"icons\":["
                 + "{\"src\":\"/icon-192.png\",\"sizes\":\"192x192\",\"type\":\"image/png\",\"purpose\":\"any\"},"
                 + "{\"src\":\"/icon-512.png\",\"sizes\":\"512x512\",\"type\":\"image/png\",\"purpose\":\"any\"},"
@@ -75,7 +76,7 @@ public final class Pwa {
     }
 
     /**
-     * A square icon: the brand green with three white rounded bars of rising height (a small bar
+     * A square icon: the ink blue with three white rounded bars of rising height (a small bar
      * chart), kept inside the middle 60% so it also works as a maskable (cut to a circle) icon.
      */
     static byte[] icon(int size) {
