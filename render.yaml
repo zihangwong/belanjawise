@@ -12,7 +12,7 @@ services:
       - key: ADMIN_PASSWORD
         generateValue: true
       - key: PUBLIC_DEMO
-        value: "true"
+        value: "false" # "true" shows a "student project, don't reuse passwords" notice on the login page
       # Keep the data in Supabase (web/supabase.sql). Render asks for these when the Blueprint is
       # created; they are secrets and never go in git.
       - key: SUPABASE_URL

@@ -46,7 +46,7 @@ Good to know about the free plans:
 - Render sleeps after about 15 minutes without visitors. The next visit takes about a minute to wake it.
 - Supabase pauses a free project after a week without any use. The data stays; press **Restore** in the Supabase dashboard.
 - One server only: don't run two copies against the same Supabase table, or they overwrite each other.
-- `PUBLIC_DEMO=true` shows a notice on the login page not to reuse passwords or enter card numbers. Passwords are stored as unsalted SHA-256 (the team's `PasswordUtil`), which is fine for a student project but not for real banking data.
+- The login page notice (not to reuse passwords or enter card numbers) is off on Render (`PUBLIC_DEMO=false`); set `PUBLIC_DEMO=true` to show it. Passwords are stored as unsalted SHA-256 (the team's `PasswordUtil`), which is fine for a student project but not for real banking data.
 - No `config.txt` is uploaded, so the AI is off and the rule-based categories and tips are used. Don't put an AI key on a public server: anyone could use it up.
 - Settings for any host: `PORT` (set by the host), `ADMIN_PASSWORD`, `PUBLIC_DEMO`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`.
 
