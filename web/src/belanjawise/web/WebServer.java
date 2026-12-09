@@ -151,30 +151,79 @@ public class WebServer implements HttpHandler {
         return "https".equalsIgnoreCase(ex.getRequestHeaders().getFirst("X-Forwarded-Proto")) ? "; Secure" : "";
     }
 
+    /** The six apps on the login page, with the note ink each one is printed in. */
+    private static final String[][] NOTE_APPS = {
+        {"Touch 'n Go", "--ink-tng"}, {"ShopeePay", "--ink-shopee"}, {"GrabPay", "--ink-grab"},
+        {"Boost", "--ink-boost"}, {"Maybank MAE", "--ink-mae"}, {"CIMB", "--ink-cimb"}
+    };
+
     private String loginPage(String problem) {
-        String body = (!PUBLIC_DEMO ? ""
-                : "<div class=\"warn\">This is a student project on the public internet. Don't reuse a password "
-                + "from another site and don't enter bank card or account numbers."
-                + (ledger.usesCloud() ? "" : " Everything is deleted when the server restarts.")
-                + " Tip: after you register, open Settings and press <strong>Load demo data</strong>.</div>")
-                + "<div class=\"card\"><h1>Spend wisely</h1>"
-                + "<p class=\"muted\">BelanjaWise combines your Touch 'n Go, ShopeePay, GrabPay, Boost and bank "
-                + "payments in one ledger, sorts every payment into a category, and gives you monthly tips.</p>"
-                + (problem == null ? "" : "<div class=\"warn\">" + Html.esc(problem) + "</div>")
-                + "<form method=\"post\" action=\"/login\">"
-                + "<label for=\"u\">Username</label><input id=\"u\" name=\"username\" autocomplete=\"username\" required>"
-                + "<label for=\"p\">Password</label><input id=\"p\" name=\"password\" type=\"password\" "
-                + "autocomplete=\"current-password\" required>"
-                + "<button>Log in</button></form></div>"
-                + "<div class=\"card\"><h2>New here? Register</h2><form method=\"post\" action=\"/register\">"
-                + "<label for=\"ru\">Username (no spaces)</label><input id=\"ru\" name=\"username\" required>"
-                + "<label for=\"rp\">Password</label><input id=\"rp\" name=\"password\" type=\"password\" "
-                + "autocomplete=\"new-password\" required>"
-                + "<label for=\"ri\">Monthly income in RM (optional)</label>"
-                + "<input id=\"ri\" name=\"income\" inputmode=\"decimal\" placeholder=\"e.g. 3000\">"
-                + "<p class=\"muted\">With your income you also get your savings rate and savings tips.</p>"
-                + "<button>Create account</button></form></div>";
-        return Html.page("Log in", null, false, null, body);
+        StringBuilder b = new StringBuilder();
+        b.append("<div class=\"note\">").append(Html.MICRO)
+                .append("<div class=\"note-head\"><a class=\"brand\" href=\"/\">").append(Note.mark())
+                .append("<span>BelanjaWise</span></a><span class=\"tag-line\">Spend wisely · a student project</span></div>")
+                .append("<section class=\"face\" aria-labelledby=\"hero-title\"><div class=\"thread\" aria-hidden=\"true\"></div>");
+
+        // the value numeral, headline and promise
+        b.append("<div class=\"value\"><div class=\"rm\" aria-label=\"RM1,284, a sample month\"><small>RM</small>1,284</div>")
+                .append("<span class=\"denom\">A sample month: six apps, one total</span>")
+                .append("<h1 id=\"hero-title\">Every payment app in one ledger.</h1>")
+                .append("<p>Paste the payment notifications from Touch 'n Go, ShopeePay, GrabPay, Boost and your bank. ")
+                .append("BelanjaWise sorts every payment into a category and shows where the month went.</p></div>");
+
+        // the rosette: one strand per app
+        b.append("<div class=\"art\">").append(Note.rosette(true))
+                .append("<span class=\"serial serial-no\" aria-hidden=\"true\">BW ")
+                .append(LocalDate.now().toString().replace("-", "")).append("</span></div>");
+
+        // the clear window: log in, or open the register form
+        b.append("<div class=\"window\"><h2>Log in</h2>")
+                .append(problem == null ? "" : "<div class=\"warn\" role=\"alert\">" + Html.esc(problem) + "</div>")
+                .append("<form method=\"post\" action=\"/login\">")
+                .append("<label for=\"u\">Username</label><input id=\"u\" name=\"username\" autocomplete=\"username\" required>")
+                .append("<label for=\"p\">Password</label><input id=\"p\" name=\"password\" type=\"password\" ")
+                .append("autocomplete=\"current-password\" required>")
+                .append("<button>Log in</button></form>")
+                .append("<details><summary>New here? Create an account</summary><form method=\"post\" action=\"/register\">")
+                .append("<label for=\"ru\">Username (no spaces)</label><input id=\"ru\" name=\"username\" autocomplete=\"username\" required>")
+                .append("<label for=\"rp\">Password</label><input id=\"rp\" name=\"password\" type=\"password\" ")
+                .append("autocomplete=\"new-password\" required>")
+                .append("<label for=\"ri\">Monthly income in RM (optional)</label>")
+                .append("<input id=\"ri\" name=\"income\" inputmode=\"decimal\" placeholder=\"e.g. 3000\">")
+                .append("<p class=\"hint\">With your income you also get your savings rate and savings tips.</p>")
+                .append("<button class=\"secondary\">Create account</button></form></details></div>");
+        b.append("</section>");
+
+        // the billing block: the six apps and the one rule that matters
+        b.append("<div class=\"billing\">");
+        for (int i = 0; i < NOTE_APPS.length; i++) {
+            b.append("<div data-s=\"").append(i).append("\"><i style=\"background:var(").append(NOTE_APPS[i][1])
+                    .append(")\"></i>").append(Html.esc(NOTE_APPS[i][0])).append("</div>");
+        }
+        b.append("<div>Reloads between your own accounts are not counted as spending</div></div>");
+        if (PUBLIC_DEMO) {
+            b.append("<p class=\"notice\"><strong>Public demo.</strong> Don't reuse a password from another site and don't ")
+                    .append("enter bank card or account numbers.")
+                    .append(ledger.usesCloud() ? "" : " Everything is deleted when the server restarts.")
+                    .append(" After you register, open Settings and press <strong>Load demo data</strong>.</p>");
+        }
+        b.append(Html.MICRO).append("</div>");
+
+        // how it works
+        b.append("<section class=\"how\" aria-labelledby=\"how-title\"><h2 id=\"how-title\">From notification to one picture</h2>")
+                .append("<article><div class=\"slip\">You have paid <b>RM12.50</b> to RESTORAN ALI MAJU via Touch 'n Go eWallet.</div>")
+                .append("<h3>Paste notifications</h3><p>Copy one or many notifications from any app, with a blank line between them, ")
+                .append("and paste them in. BelanjaWise reads the app, the amount and the shop.</p></article>")
+                .append("<article><div class=\"chain\"><span>Your earlier choices</span><span>Malaysian keywords</span><span>AI</span></div>")
+                .append("<h3>Sorted for you</h3><p>Each payment gets a category: food, shopping, transport, bills and more. ")
+                .append("If none of the three knows the shop, you pick once and it remembers.</p></article>")
+                .append("<article><div class=\"mini\" aria-hidden=\"true\"><span class=\"muted\">Sample month</span>")
+                .append("<div><span>Food &amp; Drinks</span><i style=\"background:var(--c1);width:100%\"></i><span>RM412</span></div>")
+                .append("<div><span>Shopping</span><i style=\"background:var(--c2);width:62%\"></i><span>RM255</span></div>")
+                .append("<div><span>Transport</span><i style=\"background:var(--c3);width:40%\"></i><span>RM166</span></div></div>")
+                .append("<h3>See the whole month</h3><p>Totals by category and by app, a daily chart, budget warnings, ")
+                .append("subscriptions and monthly tips, all in one place.</p></article></section>");
+        return Html.landing("Log in", b.toString());
     }
 
     private void login(HttpExchange ex, Form form) throws IOException {
@@ -586,8 +635,8 @@ public class WebServer implements HttpHandler {
         }
         for (int i = rows.length - 1; i >= 0; i--) {
             Transaction t = rows[i];
-            b.append("<div class=\"tx\"><div>").append(Html.esc(t.describe())).append("</div><div class=\"muted\">")
-                    .append(Html.esc(PaymentApp.label(t.getSource()))).append("</div>");
+            b.append("<div class=\"tx\"><div class=\"tx-info\"><div>").append(Html.esc(t.describe())).append("</div><div class=\"muted small\">")
+                    .append(Html.esc(PaymentApp.label(t.getSource()))).append("</div></div><div class=\"tx-actions\">");
             String[] codes = "EXPENSE".equals(t.getType()) ? Category.EXPENSE
                     : "INCOME".equals(t.getType()) ? Category.INCOME : null;
             b.append("<form method=\"post\" action=\"/transactions/category\">").append(Html.hidden("id", "" + t.getId()))
@@ -606,7 +655,7 @@ public class WebServer implements HttpHandler {
             b.append("<form method=\"post\" action=\"/transactions/delete\" ")
                     .append("onsubmit=\"return confirm('Delete this transaction? This cannot be undone.')\">")
                     .append(Html.hidden("id", "" + t.getId())).append(Html.hidden("month", month))
-                    .append("<button class=\"danger\">Delete</button></form></div>");
+                    .append("<button class=\"danger\">Delete</button></form></div></div>");
         }
         b.append("</div>");
         return Html.page("Transactions", user.getUsername(), false, sessions.takeFlash(token), b.toString());
