@@ -152,10 +152,11 @@ public class WebServer implements HttpHandler {
     }
 
     private String loginPage(String problem) {
-        String body = (PUBLIC_DEMO ? "<div class=\"warn\">This is a public demo. Use a made-up username and "
-                + "password and don't enter real personal or bank data. Everything is deleted when the server "
-                + "restarts. Tip: after you register, open Settings and press <strong>Load demo data</strong>.</div>"
-                : "")
+        String body = (!PUBLIC_DEMO ? ""
+                : "<div class=\"warn\">This is a student project on the public internet. Don't reuse a password "
+                + "from another site and don't enter bank card or account numbers."
+                + (ledger.usesCloud() ? "" : " Everything is deleted when the server restarts.")
+                + " Tip: after you register, open Settings and press <strong>Load demo data</strong>.</div>")
                 + "<div class=\"card\"><h1>Spend wisely</h1>"
                 + "<p class=\"muted\">BelanjaWise combines your Touch 'n Go, ShopeePay, GrabPay, Boost and bank "
                 + "payments in one ledger, sorts every payment into a category, and gives you monthly tips.</p>"
