@@ -28,7 +28,7 @@ public final class Charts {
      * at the average per day.
      *
      * @param days       amount per day, index 0 = the 1st
-     * @param todayIndex index of today (bars after it are not drawn)
+     * @param todayIndex index of today (days after it are drawn as faint outlines at the average)
      * @param monthLabel e.g. "Dec", used in the tooltips
      */
     public static String dailyBars(long[] days, int todayIndex, long averagePerDay, String monthLabel) {
@@ -58,6 +58,16 @@ public final class Charts {
             svg.append("<path class=\"").append(i == todayIndex ? "mark today" : "mark").append("\" d=\"")
                     .append(roundedTop(x, base - h, barWidth, h, 3)).append("\"><title>").append(i + 1).append(' ')
                     .append(monthLabel).append(": ").append(Money.format(days[i])).append("</title></path>");
+        }
+        // the rest of the month printed faintly ahead at the average pace: the forecast before it lands
+        if (averagePerDay > 0 && max > 0) {
+            int h = (int) Math.max(2, averagePerDay * plot / max);
+            for (int i = todayIndex + 1; i < n; i++) {
+                int x = i * slot + (slot - barWidth) / 2;
+                svg.append("<path class=\"mark ahead\" d=\"").append(roundedTop(x, base - h, barWidth, h, 3))
+                        .append("\"><title>").append(i + 1).append(' ').append(monthLabel).append(": about ")
+                        .append(Money.format(averagePerDay)).append(" at your current pace</title></path>");
+            }
         }
         if (averagePerDay > 0 && max > 0) {
             int y = (int) (base - averagePerDay * plot / max);

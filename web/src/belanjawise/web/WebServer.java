@@ -217,7 +217,7 @@ public class WebServer implements HttpHandler {
                 .append("<article><div class=\"chain\"><span>Your earlier choices</span><span>Malaysian keywords</span><span>AI</span></div>")
                 .append("<h3>Sorted for you</h3><p>Each payment gets a category: food, shopping, transport, bills and more. ")
                 .append("If none of the three knows the shop, you pick once and it remembers.</p></article>")
-                .append("<article><div class=\"mini\" aria-hidden=\"true\">")
+                .append("<article><div class=\"mini\" aria-hidden=\"true\"><span class=\"muted\">Sample month</span>")
                 .append("<div><span>Food &amp; Drinks</span><i style=\"background:var(--c1);width:100%\"></i><span>RM412</span></div>")
                 .append("<div><span>Shopping</span><i style=\"background:var(--c2);width:62%\"></i><span>RM255</span></div>")
                 .append("<div><span>Transport</span><i style=\"background:var(--c3);width:40%\"></i><span>RM166</span></div></div>")

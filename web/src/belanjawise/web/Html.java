@@ -286,7 +286,7 @@ public final class Html {
             svg.chart{width:100%;height:auto;display:block;overflow:visible}.chart-scroll{overflow-x:auto}
             @media (max-width:600px){svg.chart.daily{min-width:560px}svg.chart.weekly{min-width:480px}}
             svg .axis{stroke:var(--ink);stroke-width:1}svg .avg{stroke:var(--serial);stroke-width:1.2;stroke-dasharray:3 4}
-            svg .mark{fill:var(--mark-soft);transition:fill .15s ease-out}svg .mark.today{fill:var(--mark)}svg .mark:hover{fill:var(--mark)}
+            svg .mark{fill:var(--mark-soft);transition:fill .15s ease-out}svg .mark.ahead{fill:none;stroke:var(--mark-soft);stroke-width:1.5;stroke-dasharray:2 3}svg .mark.ahead:hover{fill:none}svg .mark.today{fill:var(--mark)}svg .mark:hover{fill:var(--mark)}
             svg .lbl{fill:var(--muted);font-size:11px;font-family:var(--font)}svg .lbl.strong{fill:var(--ink);font-weight:700}
             .donut-wrap{display:grid;grid-template-columns:minmax(150px,200px) 1fr;gap:20px;align-items:center}
             @media (max-width:480px){.donut-wrap{grid-template-columns:1fr}.donut{max-width:200px;margin:0 auto}}
@@ -314,27 +314,27 @@ public final class Html {
     private static final String LANDING_CSS = """
             body.landing{background:var(--paper)}
             .note{position:relative;max-width:1360px;margin:16px auto 0;background:var(--note);border:1px solid var(--rule);
-            border-radius:10px;overflow:hidden}
+            border-radius:var(--r);overflow:hidden}
             .note>.micro{border:0;padding:8px 20px}
             .note-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 28px 0}
             .note-head .tag-line{color:var(--muted);font-size:14px}
-            .face{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(320px,370px);
-            gap:24px;align-items:center;padding:20px 28px 28px;min-height:560px}
+            .face{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(320px,360px);
+            gap:24px;align-items:center;padding:16px 28px 24px;min-height:540px}
             .thread{position:absolute;top:0;bottom:0;left:40%;width:9px;opacity:.55;
             background:repeating-linear-gradient(180deg,var(--rule-2) 0 16px,transparent 16px 21px)}
             .value{position:relative;z-index:1}
-            .value .rm{font-size:clamp(64px,9vw,128px);line-height:.9;font-weight:800;font-stretch:var(--wide);letter-spacing:-.03em}
+            .value .rm{font-size:clamp(64px,7.4vw,108px);line-height:.9;font-weight:800;font-stretch:var(--wide);letter-spacing:-.03em}
             .value .rm small{font-size:.34em;vertical-align:.95em;margin-right:.12em;letter-spacing:0}
             .value .denom{display:block;margin-top:12px;color:var(--ink-2);font-weight:600;font-size:15px}
-            .value h1{font-size:clamp(32px,3.6vw,48px);line-height:1.04;margin:30px 0 14px;max-width:13em}
+            .value h1{font-size:clamp(32px,3.3vw,46px);line-height:1.04;margin:26px 0 14px;max-width:13em}
             .value p{font-size:18px;color:var(--ink-2);max-width:34em}
             .art{position:relative;align-self:stretch;display:flex;align-items:center;justify-content:center;min-height:300px}
-            svg.rosette{width:min(118%,600px);height:auto;overflow:visible;margin:0 -9%}
-            svg.rosette polyline{fill:none;stroke:var(--strand);stroke-width:3.8;opacity:.9;transition:stroke-width .2s ease-out,opacity .2s ease-out}
+            svg.rosette{width:min(112%,540px);height:auto;overflow:visible;margin:0 -6%}
+            svg.rosette polyline{fill:none;stroke:var(--strand);stroke-width:7;opacity:1;transition:stroke-width .2s ease-out,opacity .2s ease-out}
             svg.rosette .ring{fill:none;stroke:var(--ink);stroke-width:3}svg.rosette .ring.thin{stroke-width:2;stroke-dasharray:3 9}
             .serial-no{position:absolute;right:8px;bottom:8px;font-size:22px}
             .window{position:relative;z-index:1;background:color-mix(in srgb,var(--field) 62%,transparent);border:1px solid var(--rule-2);
-            border-radius:14px;padding:26px;box-shadow:inset 0 0 0 6px color-mix(in srgb,var(--field) 45%,transparent),0 6px 24px rgba(23,32,43,.08);
+            border-radius:var(--r);padding:26px;box-shadow:inset 0 0 0 6px color-mix(in srgb,var(--field) 45%,transparent),0 6px 24px rgba(23,32,43,.08);
             backdrop-filter:blur(2px)}
             .window h2{font-size:22px;letter-spacing:.02em;text-transform:none;margin:0 0 4px}
             .window form button{width:100%}
@@ -352,17 +352,17 @@ public final class Html {
             .billing i{width:12px;height:12px;border-radius:50%;flex:none;background:var(--ink)}
             .billing [data-s]{cursor:default;transition:background-color .15s ease-out}.billing [data-s]:hover{background:var(--sheet)}
             .note:has(.billing [data-s="0"]:hover) svg.rosette .strand:not(.s0) polyline{opacity:.12}
-            .note:has(.billing [data-s="0"]:hover) svg.rosette .s0 polyline{stroke-width:5;opacity:1}
+            .note:has(.billing [data-s="0"]:hover) svg.rosette .s0 polyline{stroke-width:9;opacity:1}
             .note:has(.billing [data-s="1"]:hover) svg.rosette .strand:not(.s1) polyline{opacity:.12}
-            .note:has(.billing [data-s="1"]:hover) svg.rosette .s1 polyline{stroke-width:5;opacity:1}
+            .note:has(.billing [data-s="1"]:hover) svg.rosette .s1 polyline{stroke-width:9;opacity:1}
             .note:has(.billing [data-s="2"]:hover) svg.rosette .strand:not(.s2) polyline{opacity:.12}
-            .note:has(.billing [data-s="2"]:hover) svg.rosette .s2 polyline{stroke-width:5;opacity:1}
+            .note:has(.billing [data-s="2"]:hover) svg.rosette .s2 polyline{stroke-width:9;opacity:1}
             .note:has(.billing [data-s="3"]:hover) svg.rosette .strand:not(.s3) polyline{opacity:.12}
-            .note:has(.billing [data-s="3"]:hover) svg.rosette .s3 polyline{stroke-width:5;opacity:1}
+            .note:has(.billing [data-s="3"]:hover) svg.rosette .s3 polyline{stroke-width:9;opacity:1}
             .note:has(.billing [data-s="4"]:hover) svg.rosette .strand:not(.s4) polyline{opacity:.12}
-            .note:has(.billing [data-s="4"]:hover) svg.rosette .s4 polyline{stroke-width:5;opacity:1}
+            .note:has(.billing [data-s="4"]:hover) svg.rosette .s4 polyline{stroke-width:9;opacity:1}
             .note:has(.billing [data-s="5"]:hover) svg.rosette .strand:not(.s5) polyline{opacity:.12}
-            .note:has(.billing [data-s="5"]:hover) svg.rosette .s5 polyline{stroke-width:5;opacity:1}
+            .note:has(.billing [data-s="5"]:hover) svg.rosette .s5 polyline{stroke-width:9;opacity:1}
             .notice{margin:14px 28px 0;color:var(--ink-2);font-size:14px}
             .notice strong{color:var(--ink)}
             .note>.micro:last-child{margin-top:18px}
