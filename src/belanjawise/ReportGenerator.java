@@ -41,6 +41,7 @@ public class ReportGenerator {
         out.append("Total income:   ").append(Money.format(income)).append("\n");
         out.append("Spending by category:\n");
         appendCategoryBars(out, amounts, spending);
+        out.append(spendingByApp(username, month));
         out.append("Budgets:\n");
         appendBudgetLines(out, username, amounts);
         return out.toString();
@@ -51,7 +52,28 @@ public class ReportGenerator {
      * label, amount, a '#' bar (at most 20) and the share. Shows the user's spending across all apps in one place.
      */
     public String spendingByApp(String username, String month) {
-        throw new UnsupportedOperationException("TODO Multi-app (Person C)");
+        Transaction[] inMonth = transactions.forUserInMonth(username, month);
+        String[] apps = PaymentApp.ALL;
+        long[] amounts = new long[apps.length];
+        long spending = 0;
+        for (int i = 0; i < inMonth.length; i++) {
+            Transaction t = inMonth[i];
+            if (t instanceof Expense) {
+                spending += t.getAmountSen();
+                int index = indexOfCode(apps, t.getSource());
+                if (index < 0) {
+                    index = indexOfCode(apps, PaymentApp.MANUAL);
+                }
+                amounts[index] += t.getAmountSen();
+            }
+        }
+        String[] labels = new String[apps.length];
+        for (int i = 0; i < apps.length; i++) {
+            labels[i] = PaymentApp.label(apps[i]);
+        }
+        StringBuilder out = new StringBuilder("Spending by app:\n");
+        appendBars(out, labels, amounts, spending);
+        return out.toString();
     }
 
     /** "Warning: Food RM25.00 of RM30.00 used (83%)", or null below 80% or with no budget. */
@@ -142,6 +164,15 @@ public class ReportGenerator {
 
     /** One line per category with spending: label, amount, a '#' bar and the share. */
     private void appendCategoryBars(StringBuilder out, long[] amounts, long total) {
+        String[] labels = new String[EXPENSE_CODES.length];
+        for (int i = 0; i < EXPENSE_CODES.length; i++) {
+            labels[i] = Category.label(EXPENSE_CODES[i]);
+        }
+        appendBars(out, labels, amounts, total);
+    }
+
+    /** One line per non-zero amount: label, amount, a '#' bar (the largest gets 20) and the share of total. */
+    private void appendBars(StringBuilder out, String[] labels, long[] amounts, long total) {
         long largest = 0;
         for (int i = 0; i < amounts.length; i++) {
             if (amounts[i] > largest) {
@@ -152,8 +183,7 @@ public class ReportGenerator {
             if (amounts[i] <= 0) {
                 continue;
             }
-            String label = Category.label(EXPENSE_CODES[i]);
-            out.append("  ").append(pad(label, 20)).append(Money.format(amounts[i])).append("  ");
+            out.append("  ").append(pad(labels[i], 20)).append(Money.format(amounts[i])).append("  ");
             int bars = largest == 0 ? 0 : (int) Math.round((double) BAR_WIDTH * amounts[i] / largest);
             for (int b = 0; b < bars; b++) {
                 out.append('#');

@@ -22,12 +22,18 @@ public class AIAdvisor {
         StringBuilder codes = new StringBuilder();
         for (int i = 0; i < Category.EXPENSE.length; i++) {
             codes.append("- ").append(Category.EXPENSE[i])
-                    .append(" (").append(Category.label(Category.EXPENSE[i])).append(")\n");
+                    .append(" (").append(Category.label(Category.EXPENSE[i])).append("): ")
+                    .append(categoryHint(Category.EXPENSE[i])).append("\n");
         }
         String prompt = "You sort payments into categories for a Malaysian expense tracker.\n"
                 + "Merchant name (it may be in Malay, English or Chinese): " + (merchant == null ? "" : merchant) + "\n"
                 + "Amount: " + Money.format(amountSen) + "\n"
                 + "Choose exactly one of these category codes:\n" + codes
+                + "Common Malay words: kedai = shop, runcit = sundries, makan = eat, minum = drink, "
+                + "gunting rambut = haircut, dobi = laundry, klinik = clinic, farmasi = pharmacy, "
+                + "bengkel = car workshop, tol = toll, sewa = rent, yuran = fees.\n"
+                + "If the merchant is a person's name (for example a DuitNow transfer to TAN AH KOW), reply TRANSFER_OUT.\n"
+                + "If unsure, reply OTHER.\n"
                 + "Reply with the code only, nothing else.";
         String reply = ai.ask(prompt);
         files.appendAiLog(username, "category", reply);
@@ -44,6 +50,32 @@ public class AIAdvisor {
     }
 
     /** The first code from Category.EXPENSE found in the reply as a whole word (any case), or null. */
+    /**
+     * What belongs in each expense category, so the AI sorts the same way as the keyword rules
+     * (for example groceries and pharmacies are Shopping & Daily, clinics are Other).
+     */
+    static String categoryHint(String code) {
+        switch (code) {
+            case Category.FOOD:
+                return "restaurants, kedai makan, mamak, kopitiam, cafes, bakeries, fast food, bubble tea, "
+                        + "hawker and pasar malam stalls, food delivery";
+            case Category.SHOPPING:
+                return "supermarkets, kedai runcit (sundry shops), convenience stores, pharmacies, clothing, "
+                        + "electronics, household items, online shopping";
+            case Category.TRANSPORT:
+                return "petrol, parking, tolls, e-hailing rides, taxis, buses, LRT and MRT, car workshops";
+            case Category.BILLS:
+                return "electricity, water, internet, mobile plans, insurance, rent, loan repayments, school fees";
+            case Category.ENTERTAINMENT:
+                return "cinemas, streaming and music subscriptions, games, karaoke, sports, hobbies, travel and hotels";
+            case Category.TRANSFER_OUT:
+                return "money sent to another person";
+            default:
+                return "everything else, including clinics, hospitals, dentists, barbers, hair salons, "
+                        + "laundry, donations and government fees";
+        }
+    }
+
     static String findExpenseCode(String reply) {
         if (reply == null) {
             return null;

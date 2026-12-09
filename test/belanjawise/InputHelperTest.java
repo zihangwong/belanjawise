@@ -38,5 +38,14 @@ public class InputHelperTest {
         InputHelper j = new InputHelper(new Scanner("\n"));
         Check.equal("readMonth blank means this month",
                 LocalDate.now().toString().substring(0, 7), j.readMonth("Month: "));
+
+        InputHelper k = new InputHelper(new Scanner("bad|name\nhas space\nali\n"));
+        Check.equal("readUsername refuses | and whitespace", "ali", k.readUsername("Username: "));
+
+        InputHelper l = new InputHelper(new Scanner("3000\nx\n12.50\n"));
+        Check.equal("readIncomeSen parses money", 300000, l.readIncomeSen("Income: "));
+
+        InputHelper m = new InputHelper(new Scanner("\n"));
+        Check.equal("readIncomeSen blank skips (returns 0)", 0, m.readIncomeSen("Income: "));
     }
 }

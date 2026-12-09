@@ -6,7 +6,7 @@ services:
     dockerfilePath: ./web/Dockerfile
     dockerContext: .
     plan: free
-    branch: feat/app
+    branch: main
     healthCheckPath: /
     envVars:
       - key: ADMIN_PASSWORD

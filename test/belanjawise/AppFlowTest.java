@@ -19,12 +19,14 @@ public class AppFlowTest {
         adminFlow();
         garbageInputFlow();
         inputEndsMidMenu();
+        importInboxFlow();
+        registerIncomeFlow();
     }
 
     /** Register ali, log in, add an expense classified by the keyword table, then logout twice. */
     private static void keywordExpenseFlow() throws Exception {
         Path dir = Files.createTempDirectory("belanjawise-test");
-        String input = "2\nali\npw123\n1\nali\npw123\n1\nRestoran Ah Seng\n12.50\n2026-12-03\n0\n0\n";
+        String input = "2\nali\npw123\n\n1\nali\npw123\n1\nRestoran Ah Seng\n12.50\n2026-12-03\n0\n0\n";
         String out = capture(input, dir);
         String transactions = new String(Files.readAllBytes(dir.resolve("transactions.txt")), "UTF-8");
         Check.isTrue("keyword expense saved",
@@ -35,7 +37,7 @@ public class AppFlowTest {
     /** An unknown merchant with no config.txt falls back to asking the user, and the choice is learned. */
     private static void aiFallbackFlow() throws Exception {
         Path dir = Files.createTempDirectory("belanjawise-test");
-        String input = "2\nali\npw123\n1\nali\npw123\n1\nWarung Pak Abu\n9\n2026-12-03\n1\n0\n0\n";
+        String input = "2\nali\npw123\n\n1\nali\npw123\n1\nWarung Pak Abu\n9\n2026-12-03\n1\n0\n0\n";
         String out = capture(input, dir);
         Check.isTrue("AI fallback message shown", out.contains("AI is unavailable right now"));
         String transactions = new String(Files.readAllBytes(dir.resolve("transactions.txt")), "UTF-8");
@@ -64,6 +66,28 @@ public class AppFlowTest {
         Path dir = Files.createTempDirectory("belanjawise-test");
         capture("1\nadmin\nadmin123\n", dir);
         Check.isTrue("users.txt exists after input ends", Files.exists(dir.resolve("users.txt")));
+    }
+
+    /** Menu 12 imports every notification in inbox.txt: one known, one unreadable. */
+    private static void importInboxFlow() throws Exception {
+        Path dir = Files.createTempDirectory("belanjawise-test");
+        String inbox = "You have paid RM12.50 to RESTORAN AH SENG.\n\nhello\n";
+        Files.write(dir.resolve("inbox.txt"), inbox.getBytes("UTF-8"));
+        String input = "2\nali\npw123\n\n1\nali\npw123\n12\n2026-12-03\n0\n0\n";
+        String out = capture(input, dir);
+        Check.isTrue("import counts one imported one skipped", out.contains("Imported 1, skipped 1"));
+        String transactions = new String(Files.readAllBytes(dir.resolve("transactions.txt")), "UTF-8");
+        Check.isTrue("imported notification saved", transactions.contains("|ali|EXPENSE|2026-12-03|1250|FOOD|"));
+        Check.isTrue("inbox emptied after import", new String(Files.readAllBytes(dir.resolve("inbox.txt")), "UTF-8").trim().isEmpty());
+    }
+
+    /** Registering with a monthly income stores it in profiles.txt in sen. */
+    private static void registerIncomeFlow() throws Exception {
+        Path dir = Files.createTempDirectory("belanjawise-test");
+        String input = "2\nbob\npw123\n3000\n0\n";
+        capture(input, dir);
+        String profiles = new String(Files.readAllBytes(dir.resolve("profiles.txt")), "UTF-8");
+        Check.isTrue("income saved in profiles.txt", profiles.contains("|300000"));
     }
 
     /** Runs one App against a temp directory, capturing System.out (restored afterwards). */

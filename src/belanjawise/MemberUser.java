@@ -13,17 +13,20 @@ public class MemberUser extends User {
         return "MEMBER";
     }
 
-    /** Member menu: 1 Add expense, 2 Add income, 3 Paste TNG notification, 4 View a month, 5 Search,
-     *  6 Delete, 7 Change category, 8 Set budget, 9 Monthly report, 10 AI advice, 11 Change password, 0 Logout. */
+    /** Member menu: 1 Add expense, 2 Add income, 3 Paste notification, 4 View a month, 5 Search,
+     *  6 Delete, 7 Change category, 8 Set budget, 9 Monthly report, 10 AI advice, 11 Change password,
+     *  12 Import notifications from inbox.txt, 13 Set monthly income, 0 Logout. */
     @Override
     public void runMenu(App app) {
         while (true) {
             System.out.println();
             System.out.println("=== Member menu (" + getUsername() + ") ===");
             int choice = app.input().readMenuChoice(
-                    "1) Add expense  2) Add income  3) Paste TNG notification  4) View a month"
+                    "1) Add expense  2) Add income  3) Paste notification  4) View a month"
                             + "  5) Search  6) Delete a transaction  7) Change category  8) Set budget"
-                            + "  9) Monthly report  10) AI spending advice  11) Change password  0) Logout > ", 0, 11);
+                            + "  9) Monthly report  10) AI spending advice  11) Change password"
+                            + "  12) Import notifications from data/inbox.txt  13) Set monthly income"
+                            + "  0) Logout > ", 0, 13);
             if (choice == 0) {
                 return;
             }
@@ -32,7 +35,7 @@ public class MemberUser extends User {
             } else if (choice == 2) {
                 addIncome(app);
             } else if (choice == 3) {
-                pasteTng(app);
+                pasteNotification(app);
             } else if (choice == 4) {
                 viewMonth(app);
             } else if (choice == 5) {
@@ -47,8 +50,12 @@ public class MemberUser extends User {
                 monthlyReport(app);
             } else if (choice == 10) {
                 aiAdvice(app);
-            } else {
+            } else if (choice == 11) {
                 changePassword(app);
+            } else if (choice == 12) {
+                importInbox(app);
+            } else {
+                setMonthlyIncome(app);
             }
         }
     }
@@ -74,31 +81,36 @@ public class MemberUser extends User {
         System.out.println("Income saved: " + income.describe());
     }
 
-    /** 3: parses a pasted TNG notification; a bad paste returns to the menu with its message. */
-    private void pasteTng(App app) {
-        System.out.println("Paste the TNG notification (one line, or empty to cancel):");
+    /** 3: parses a pasted notification from any app; a bad paste returns to the menu with its message. */
+    private void pasteNotification(App app) {
+        System.out.println("Paste the payment notification (one line, or empty to cancel):");
         String text = app.input().readNonEmpty("> ");
         try {
-            ParsedNotification n = app.parser().parse(text);
+            ParsedNotification n = app.notifications().read(text);
             String date = app.input().readDate("Date (yyyy-MM-dd, blank = today): ");
-            String merchant = n.getMerchant().isEmpty() ? "TNG" : n.getMerchant();
-            if (n.getType().equals("EXPENSE")) {
-                app.addExpense(this, merchant, n.getAmountSen(), date, "TNG");
-            } else {
-                Transaction t;
-                if (n.getType().equals("INCOME")) {
-                    t = new Income(app.transactions().nextId(), getUsername(), date,
-                            n.getAmountSen(), n.getFixedCategory(), merchant, "TNG");
-                } else {
-                    t = new Transfer(app.transactions().nextId(), getUsername(), date,
-                            n.getAmountSen(), n.getFixedCategory(), merchant, "TNG");
-                }
-                app.transactions().add(t);
-                app.save();
-                System.out.println("Saved: " + t.describe());
-            }
+            storeNotification(app, n, date);
         } catch (InvalidInputException e) {
             System.out.println(e.getMessage());
+        }
+    }
+
+    /** Stores one parsed notification as an expense, income or transfer, with the app as its source. */
+    private void storeNotification(App app, ParsedNotification n, String date) {
+        String merchant = n.getMerchant().isEmpty() ? PaymentApp.label(n.getApp()) : n.getMerchant();
+        if (n.getType().equals("EXPENSE")) {
+            app.addExpense(this, merchant, n.getAmountSen(), date, n.getApp());
+        } else {
+            Transaction t;
+            if (n.getType().equals("INCOME")) {
+                t = new Income(app.transactions().nextId(), getUsername(), date,
+                        n.getAmountSen(), n.getFixedCategory(), merchant, n.getApp());
+            } else {
+                t = new Transfer(app.transactions().nextId(), getUsername(), date,
+                        n.getAmountSen(), n.getFixedCategory(), merchant, n.getApp());
+            }
+            app.transactions().add(t);
+            app.save();
+            System.out.println("Saved: " + t.describe());
         }
     }
 
@@ -167,16 +179,20 @@ public class MemberUser extends User {
         System.out.println("Report saved to " + path);
     }
 
-    /** 10: AI tips for the month, with a clear message when the AI is unavailable. */
+    /** 10: AI tips for the month (including savings tips when an income is set);
+     *  when the AI is unavailable, rule-based tips are shown after the fallback line. */
     private void aiAdvice(App app) {
         String month = app.input().readMonth("Month (yyyy-MM, blank = this month): ");
+        long incomeSen = app.profiles().getIncome(getUsername());
         try {
             String advice = app.advisor().monthlyAdvice(getUsername(),
-                    app.reports().monthSummaryForAi(getUsername(), month));
+                    app.reports().monthSummaryForAi(getUsername(), month), incomeSen);
             System.out.println(advice);
         } catch (AIServiceException e) {
             System.out.println("AI advice is unavailable right now (" + e.getMessage()
                     + "). Your report above still shows where your money went.");
+            System.out.println(AdviceRules.basicAdvice(
+                    app.transactions().forUserInMonth(getUsername(), month), incomeSen));
         }
     }
 
@@ -191,5 +207,42 @@ public class MemberUser extends User {
         setPasswordHash(PasswordUtil.hash(newPassword));
         app.save();
         System.out.println("Password changed.");
+    }
+
+    /** 12: imports every notification in data/inbox.txt, one line of result each, then empties the file. */
+    private void importInbox(App app) {
+        String[] blocks = app.files().readInbox();
+        if (blocks.length == 0) {
+            System.out.println("The inbox is empty.");
+            return;
+        }
+        String date = app.input().readDate("Date for the imported notifications (yyyy-MM-dd, blank = today): ");
+        int imported = 0;
+        int skipped = 0;
+        for (int i = 0; i < blocks.length; i++) {
+            try {
+                ParsedNotification n = app.notifications().read(blocks[i]);
+                storeNotification(app, n, date);
+                imported++;
+            } catch (InvalidInputException e) {
+                System.out.println("Skipped: " + e.getMessage());
+                skipped++;
+            }
+        }
+        System.out.println("Imported " + imported + ", skipped " + skipped);
+        app.files().clearInbox();
+        app.save();
+    }
+
+    /** 13: sets or changes the monthly income used for savings tips. */
+    private void setMonthlyIncome(App app) {
+        long incomeSen = app.input().readIncomeSen("Monthly income in RM (optional, press Enter to skip): ");
+        if (incomeSen > 0) {
+            app.profiles().setIncome(getUsername(), incomeSen);
+            app.save();
+            System.out.println("Monthly income set to " + Money.format(incomeSen) + ".");
+        } else {
+            System.out.println("Income unchanged.");
+        }
     }
 }
