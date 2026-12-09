@@ -44,6 +44,10 @@ public class WebServer implements HttpHandler {
 
     private final WebLedger ledger;
     private final Sessions sessions;
+    /** Slows down password guessing (in memory). */
+    private final LoginGuard loginGuard = new LoginGuard();
+    /** Notifications the phone already uploaded, so a retry is not saved twice. */
+    private final UploadGuard uploadGuard;
     private HttpServer server;
 
     /** The language of the request being handled (one request at a time). */
@@ -61,6 +65,7 @@ public class WebServer implements HttpHandler {
     public WebServer(WebLedger ledger) {
         this.ledger = ledger;
         this.sessions = new Sessions(new File(ledger.dataDir(), "sessions.txt"), ledger::pushToCloud);
+        this.uploadGuard = new UploadGuard(new File(ledger.dataDir(), "upload_keys.txt"), ledger::pushToCloud);
     }
 
     /** Starts listening on every network interface at this port. */
@@ -174,6 +179,10 @@ public class WebServer implements HttpHandler {
             send(ex, 200, subscriptionsPage(user, token));
         } else if (path.equals("/transactions/transfer") && post) {
             markAsTransfer(ex, user, token, form);
+        } else if (path.equals("/transactions/expense") && post) {
+            markAsExpense(ex, user, token, form);
+        } else if (path.equals("/review/keep") && post) {
+            keepAsItIs(ex, user, token, form);
         } else if (path.equals("/transactions/edit") && post) {
             saveEdit(ex, user, token, form);
         } else if (path.equals("/transactions/edit")) {
@@ -319,11 +328,18 @@ public class WebServer implements HttpHandler {
     }
 
     private void login(HttpExchange ex, Form form) throws IOException {
-        User user = ledger.login(form.get("username"), form.get("password"));
+        String username = form.get("username");
+        if (loginGuard.isLocked(username)) {
+            send(ex, 200, loginPage("Too many wrong passwords. Please wait 5 minutes and try again."));
+            return;
+        }
+        User user = ledger.login(username, form.get("password"));
         if (user == null) {
+            loginGuard.failed(username);
             send(ex, 200, loginPage("Wrong username or password."));
             return;
         }
+        loginGuard.succeeded(username);
         String token = sessions.start(user.getUsername());
         ex.getResponseHeaders().add("Set-Cookie", COOKIE + "=" + token + "; Path=/; Max-Age=" + Sessions.LIFETIME_SECONDS
                 + "; HttpOnly; SameSite=Lax" + secure(ex));
@@ -336,6 +352,7 @@ public class WebServer implements HttpHandler {
             send(ex, 200, loginPage(problem));
             return;
         }
+        loginGuard.succeeded(form.get("username")); // a new account starts with no failed logins
         login(ex, form);
     }
 
@@ -1314,7 +1331,14 @@ public class WebServer implements HttpHandler {
             date = today();
         }
         String name = user.getUsername();
+        String key = form.get("key");
+        if (uploadGuard.seen(name, key)) {
+            // the phone sent this notification again (it stopped waiting before our answer came): saved already
+            sendJson(ex, 200, "{\"imported\":0,\"skipped\":0,\"duplicate\":true,\"title\":\"\",\"message\":\"\"}");
+            return;
+        }
         WebLedger.Imported[] results = ledger.importEach(name, text, date, form.get("app"));
+        uploadGuard.remember(name, key);
         int imported = 0;
         StringBuilder title = new StringBuilder();
         StringBuilder message = new StringBuilder();
@@ -1366,6 +1390,7 @@ public class WebServer implements HttpHandler {
             b.append("<div class=\"actions\"><a class=\"button secondary\" href=\"/add\">")
                     .append(esc(t("Add manually"))).append("</a></div>");
         }
+        b.append(Cards.review(lang, Findings.review(ledger.userData(user.getUsername()), lang), month, ""));
         if (rows.length == 0) {
             b.append("<div class=\"card\"><p class=\"muted\">").append(esc(t("No transactions in this month.")));
             if (!inApp) {
@@ -1584,14 +1609,63 @@ public class WebServer implements HttpHandler {
             sessions.flash(token, t("Now counted as a transfer between your own accounts (not spending or income): {0}",
                     describe(t)));
         }
-        redirect(ex, "/transactions?month=" + validMonth(form.get("month")));
+        redirect(ex, backTo(form));
+    }
+
+    private void markAsExpense(HttpExchange ex, User user, String token, Form form) throws IOException {
+        Transaction t = ledger.convertToExpense(user.getUsername(), form.getInt("id", -1));
+        if (t != null) {
+            String message = t("Now counted as spending: {0}", describe(t));
+            String alert = budgetAlertAfter(user.getUsername(), t.getCategory(), t.getDate());
+            if (alert != null) {
+                message += "\n" + alert;
+            }
+            sessions.flash(token, message);
+        }
+        redirect(ex, backTo(form));
+    }
+
+    /** "Keep both" / "Keep as transfer": remembers the answer so the finding is not shown again. */
+    private void keepAsItIs(HttpExchange ex, User user, String token, Form form) throws IOException {
+        String key = form.get("key").trim();
+        if (isFindingKey(key)) {
+            ledger.reviews().dismiss(user.getUsername(), key);
+            sessions.flash(token, t("Kept as it is. BelanjaWise will not ask about it again."));
+        }
+        redirect(ex, backTo(form));
+    }
+
+    /** True for a finding key like "dup:12-15" or "transfer:40": letters, then ':', then digits and '-'. */
+    static boolean isFindingKey(String key) {
+        int colon = key.indexOf(':');
+        if (colon <= 0 || colon == key.length() - 1 || key.length() > 60) {
+            return false;
+        }
+        for (int i = 0; i < key.length(); i++) {
+            char c = key.charAt(i);
+            boolean ok = i < colon ? (c >= 'a' && c <= 'z') || c == '-' : i == colon || (c >= '0' && c <= '9') || c == '-'
+                    || (c >= 'a' && c <= 'z');
+            if (!ok) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Where a button on a list sends the user back to: the home page, or the Transactions page's month. */
+    private static String backTo(Form form) {
+        String back = form.get("back");
+        if ("/home".equals(back) || "/insights".equals(back) || "/planning".equals(back)) {
+            return back;
+        }
+        return "/transactions?month=" + validMonth(form.get("month"));
     }
 
     private void deleteTransaction(HttpExchange ex, User user, String token, Form form) throws IOException {
         if (ledger.delete(user.getUsername(), form.getInt("id", -1))) {
             sessions.flash(token, t("Transaction deleted."));
         }
-        redirect(ex, "/transactions?month=" + validMonth(form.get("month")));
+        redirect(ex, backTo(form));
     }
 
     /** "2026-12-09  -RM12.50  Food  Tealive" in the user's language. */

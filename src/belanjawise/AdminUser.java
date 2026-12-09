@@ -3,7 +3,7 @@ package belanjawise;
 /** An administrator: manages users and keyword rules, sees system reports and the AI log. (Task 3, Person B) */
 public class AdminUser extends User {
 
-    /** @param passwordHash SHA-256 hex from PasswordUtil.hash() */
+    /** @param passwordHash the stored hash from PasswordUtil.hashSecure() (older SHA-256 hashes still work) */
     public AdminUser(String username, String passwordHash) {
         super(username, passwordHash);
     }

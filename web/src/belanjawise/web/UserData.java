@@ -1,0 +1,61 @@
+package belanjawise.web;
+
+import java.time.LocalDate;
+
+import belanjawise.Budget;
+import belanjawise.Goal;
+import belanjawise.Transaction;
+
+/**
+ * Everything the detectors and planners read about one user, gathered once per page: the user's
+ * transactions, today, the monthly income they set, their budgets and savings goals, and the
+ * findings they already answered. Insights (totals, habits, subscriptions) is worked out once here.
+ */
+public class UserData {
+
+    /** The user. */
+    public final String username;
+    /** All of the user's transactions. */
+    public final Transaction[] mine;
+    /** Today. */
+    public final LocalDate today;
+    /** The monthly income set in Settings, in sen (0 = not set). */
+    public final long income;
+    /** The user's monthly budgets. */
+    public final Budget[] budgets;
+    /** The user's savings goals. */
+    public final Goal[] goals;
+    /** Totals, habits and subscriptions from the transactions. */
+    public final Insights insights;
+    private final ReviewStore reviews;
+
+    /**
+     * @param reviews the answered findings, or null when none are stored
+     */
+    public UserData(String username, Transaction[] mine, LocalDate today, long income, Budget[] budgets, Goal[] goals,
+                    ReviewStore reviews) {
+        this.username = username;
+        this.mine = mine == null ? new Transaction[0] : mine;
+        this.today = today;
+        this.income = income;
+        this.budgets = budgets == null ? new Budget[0] : budgets;
+        this.goals = goals == null ? new Goal[0] : goals;
+        this.reviews = reviews;
+        this.insights = new Insights(this.mine, today);
+    }
+
+    /** True when the user already answered the finding with this key. */
+    public boolean dismissed(String key) {
+        return reviews != null && reviews.isDismissed(username, key);
+    }
+
+    /** The user's transaction with this id, or null. */
+    public Transaction find(int id) {
+        for (int i = 0; i < mine.length; i++) {
+            if (mine[i] != null && mine[i].getId() == id) {
+                return mine[i];
+            }
+        }
+        return null;
+    }
+}

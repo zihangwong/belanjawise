@@ -55,7 +55,7 @@ final class Uploader {
             String[] answer;
             try {
                 answer = post(cookie, "text=" + Outbox.encode(item.text) + "&date=" + Outbox.encode(item.date)
-                        + "&app=" + Outbox.encode(item.app));
+                        + "&app=" + Outbox.encode(item.app) + "&key=" + Outbox.encode(item.key));
             } catch (IOException offline) {
                 return; // try again later
             }

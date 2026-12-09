@@ -1,0 +1,118 @@
+package belanjawise.web;
+
+/**
+ * HTML for the assistant's cards (BelanjaWise 2.0): a finding with its four parts (what was found,
+ * the data behind it, what it means, what to do), the "Needs a look" review list on the Transactions
+ * page with its one-tap answers, and the styles they share. Texts arrive already translated.
+ */
+final class Cards {
+
+    private Cards() {
+    }
+
+    /** One finding as an article: title, then "Based on", "Impact" and "What you can do", then the actions. */
+    static String finding(String lang, Finding f, String actionsHtml) {
+        StringBuilder b = new StringBuilder("<article class=\"finding lv-").append(f.levelName()).append("\">")
+                .append("<h3>").append(Html.esc(f.title)).append("</h3><dl>");
+        part(b, I18n.t(lang, "Based on"), f.evidence);
+        part(b, I18n.t(lang, "Impact"), f.impact);
+        part(b, I18n.t(lang, "What you can do"), f.action);
+        b.append("</dl>");
+        if (actionsHtml != null && !actionsHtml.isEmpty()) {
+            b.append("<div class=\"actions\">").append(actionsHtml).append("</div>");
+        } else if (f.actionHref != null) {
+            b.append("<div class=\"actions\"><a class=\"button secondary\" href=\"").append(Html.esc(f.actionHref)).append("\">")
+                    .append(Html.esc(f.actionLabel)).append("</a></div>");
+        }
+        return b.append("</article>").toString();
+    }
+
+    private static void part(StringBuilder b, String label, String text) {
+        if (text != null && !text.isEmpty()) {
+            b.append("<div><dt>").append(Html.esc(label)).append("</dt><dd>").append(Html.esc(text)).append("</dd></div>");
+        }
+    }
+
+    /**
+     * The "Needs a look" section: records that may be wrong (possible duplicates, transfers that look
+     * like spending, card payments saved as income), each with buttons that fix or keep it. Empty
+     * when there is nothing to check.
+     *
+     * @param month the month the Transactions page shows, so the page comes back to it
+     * @param back  "" to come back to the Transactions page, or "/home"
+     */
+    static String review(String lang, Finding[] list, String month, String back) {
+        if (list == null || list.length == 0) {
+            return "";
+        }
+        StringBuilder b = new StringBuilder("<section class=\"card review\" id=\"review\" aria-labelledby=\"review-h\">")
+                .append("<h2 id=\"review-h\">").append(Html.esc(I18n.t(lang, "Needs a look"))).append(" <span class=\"count\">")
+                .append(list.length).append("</span></h2><p class=\"muted small\">")
+                .append(Html.esc(I18n.t(lang, "These records may be wrong. Nothing changes until you choose."))).append("</p>");
+        for (int i = 0; i < list.length; i++) {
+            b.append(finding(lang, list[i], reviewActions(lang, list[i], month, back)));
+        }
+        return b.append("</section>").toString();
+    }
+
+    /** The two buttons for one review finding: fix it, or keep it as it is. */
+    private static String reviewActions(String lang, Finding f, String month, String back) {
+        String keep;
+        String fix;
+        if ("duplicate".equals(f.kind) && f.txIds.length == 2) {
+            fix = form("/transactions/delete", f.txIds[1], null, month, back, I18n.t(lang, "Delete #{0}", f.txIds[1]),
+                    "danger", I18n.t(lang, "Delete this transaction? This cannot be undone."));
+            keep = I18n.t(lang, "Keep both");
+        } else if ("transfer-check".equals(f.kind) && f.txIds.length == 1) {
+            fix = form("/transactions/expense", f.txIds[0], null, month, back, I18n.t(lang, "Count as spending"), "", null);
+            keep = I18n.t(lang, "Keep as transfer");
+        } else if ("income-check".equals(f.kind) && f.txIds.length == 1) {
+            fix = form("/transactions/transfer", f.txIds[0], null, month, back, I18n.t(lang, "Make it a transfer"), "", null);
+            keep = I18n.t(lang, "Keep as income");
+        } else {
+            return "";
+        }
+        return fix + form("/review/keep", -1, f.key, month, back, keep, "secondary", null);
+    }
+
+    /** A small POST form with one button. */
+    private static String form(String action, int id, String key, String month, String back, String label, String style,
+                               String confirm) {
+        StringBuilder b = new StringBuilder("<form method=\"post\" action=\"").append(action).append('"');
+        if (confirm != null) {
+            b.append(" onsubmit=\"return confirm(this.dataset.q)\" data-q=\"").append(Html.esc(confirm)).append('"');
+        }
+        b.append('>');
+        if (id >= 0) {
+            b.append(Html.hidden("id", "" + id));
+        }
+        if (key != null) {
+            b.append(Html.hidden("key", key));
+        }
+        b.append(Html.hidden("month", month)).append(Html.hidden("back", back == null ? "" : back))
+                .append("<button").append(style.isEmpty() ? "" : " class=\"" + style + "\"").append('>')
+                .append(Html.esc(label)).append("</button></form>");
+        return b.toString();
+    }
+
+    /** Styles for the cards; Glass.CSS restyles them inside the app. */
+    static final String CSS = """
+            .review h2 .count{display:inline-block;min-width:1.6em;padding:0 .45em;border-radius:99px;background:var(--near-bg);
+            color:var(--near);font-size:14px;text-align:center;vertical-align:middle}
+            .finding{border:1px solid var(--rule);border-left:4px solid var(--rule-2);border-radius:var(--r);padding:12px 14px;
+            margin:12px 0;background:var(--sheet)}
+            .finding.lv-alert{border-left-color:var(--bad)}.finding.lv-warn{border-left-color:var(--near)}
+            .finding.lv-info{border-left-color:var(--link)}.finding.lv-good{border-left-color:var(--good)}
+            .finding h3{margin:0 0 8px;font-size:16px;line-height:1.35}
+            .finding dl{margin:0;display:grid;gap:6px}
+            .finding dl div{display:grid;grid-template-columns:8.5em 1fr;gap:10px}
+            .finding dt{color:var(--muted);font-size:13px}
+            .finding dd{margin:0;font-size:14px;line-height:1.45}
+            @media (max-width:560px){.finding dl div{grid-template-columns:1fr;gap:0}}
+            .finding .actions{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
+            .finding .actions form{margin:0}
+            body.app .finding{background:var(--g-cell);border-color:var(--g-hi);border-left-width:4px;border-radius:16px}
+            body.app .finding.lv-alert{border-left-color:var(--bad)}body.app .finding.lv-warn{border-left-color:var(--near)}
+            body.app .finding.lv-info{border-left-color:var(--mint,var(--link))}body.app .finding.lv-good{border-left-color:var(--good)}
+            """;
+}

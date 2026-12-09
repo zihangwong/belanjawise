@@ -26,6 +26,12 @@ public class TngNotificationParser extends NotificationParser {
     }
 
     /** True when the lower-case text names Touch 'n Go. */
+    /** The sender line names Touch 'n Go only when it says so: an amount alone does not make it a TNG header. */
+    @Override
+    public boolean namedIn(String header) {
+        return header != null && mentions(header.toLowerCase());
+    }
+
     static boolean mentions(String lower) {
         return containsAny(lower, "touch 'n go", "touch n go", "touch'n go", "touchngo", "go+")
                 || containsWord(lower, "tng");

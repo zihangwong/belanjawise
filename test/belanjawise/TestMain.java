@@ -16,6 +16,8 @@ public class TestMain {
         runSuite("ParserTest", ParserTest::run);
         runSuite("ReportTest", ReportTest::run);
         runSuite("NotificationReaderTest", NotificationReaderTest::run);
+        runSuite("NotificationCorpusTest", NotificationCorpusTest::run);
+        runSuite("SecurityAndGoalsTest", SecurityAndGoalsTest::run);
         runSuite("AIHelperTest", AIHelperTest::run);
         runSuite("AIAdvisorTest", AIAdvisorTest::run);
         runSuite("AdviceRulesTest", AdviceRulesTest::run);
