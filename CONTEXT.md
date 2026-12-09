@@ -57,7 +57,7 @@ Run: `./web/run.ps1` (or `.sh`), open http://localhost:8080. Tests: `./scripts/t
    and a restart showing the data reloads.
 3. **Zip** of the whole project including the `demo-data` .txt files, named `GroupNo_T8_BelanjaWise.zip`
    (for example `G05_T8_BelanjaWise.zip`). Leave out `config.txt`, `data/`, `out/` and `.impeccable/`.
-4. README `## Team` section is still empty.
+4. README `## Team` section: done.
 
 ## Ideas not done (from a product review, optional)
 

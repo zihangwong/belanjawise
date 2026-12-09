@@ -8,7 +8,16 @@ Malaysia's e-payment ecosystem is booming. Besides e-wallets like Touch 'n Go, b
 
 ## Team
 
-<!-- Task 6 (Lead): names and roles -->
+Group **kmj8**, WIX1002 Fundamentals of Programming, OCC 10. Lecturer: Nurul binti Japar.
+
+| Member | Role | Main work |
+|---|---|---|
+| Wong Zi Hang | Leader | Project lead and foundation (model classes, test runner, scripts). Data layer: `PasswordUtil`, `UserStore`, `TransactionStore`, `BudgetStore`, `RuleStore`, `ProfileStore`, `FileManager`. Multi-app parsing (`NotificationParser`, `ShopeePayParser`, `BankParser`, `NotificationReader`). Web GUI design (`Html`, `Viz`, `Charts`, `I18n`, `Glass`). Report and submission. |
+| Eng Feng Shun | Member | AI (`AIHelper`, `AIAdvisor`, `AdviceRules`). Web server (`WebServer`, `WebLedger`, `WebMain`, `Sessions`, `SupabaseSync`, `BudgetAlerts`). Online deployment. |
+| Teo Zhi Heng | Member | Menus and user roles (`InputHelper`, `App`, `Main`, `AdminUser`, `MemberUser`) and their tests (`InputHelperTest`, `AppFlowTest`). |
+| Sa Zikang | Member | Smart features (`MerchantClassifier`, `TngNotificationParser`, `ReportGenerator`) and their tests (`ClassifierTest`, `ParserTest`, `ReportTest`). |
+
+Video presentation: https://drive.google.com/file/d/1wHiR_HnYkVJkZtRiAuaLrqO7fOjQPpPx/view
 
 ## SDG
 
