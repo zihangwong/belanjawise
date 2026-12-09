@@ -98,6 +98,16 @@ public class AIAdvisorTest {
         Check.isTrue("prompt has the merchant", fake.lastPrompt.contains("Kedai Kopi Ah Seng"));
         Check.isTrue("prompt has the amount", fake.lastPrompt.contains("RM8.50"));
         Check.isTrue("prompt lists the codes", fake.lastPrompt.contains("ENTERTAINMENT"));
+        Check.isTrue("prompt puts clinics and barbers under OTHER",
+                fake.lastPrompt.contains("OTHER (Other): ") && fake.lastPrompt.contains("clinics")
+                        && fake.lastPrompt.contains("barbers"));
+        Check.isTrue("prompt puts grocery shops under SHOPPING",
+                fake.lastPrompt.contains("SHOPPING (Shopping & Daily): ") && fake.lastPrompt.contains("kedai runcit"));
+        Check.isTrue("prompt puts pasar malam stalls under FOOD", fake.lastPrompt.contains("pasar malam"));
+        Check.isTrue("prompt explains Malay words", fake.lastPrompt.contains("gunting rambut = haircut"));
+        Check.isTrue("prompt sends a person's name to TRANSFER_OUT",
+                fake.lastPrompt.contains("person's name") && fake.lastPrompt.contains("TRANSFER_OUT"));
+        Check.isTrue("prompt says OTHER when unsure", fake.lastPrompt.contains("If unsure, reply OTHER"));
     }
 
     private static void suggestCategoryLogsTheReply() throws Exception {
