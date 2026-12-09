@@ -1,0 +1,638 @@
+package belanjawise.web;
+
+import belanjawise.Category;
+
+/**
+ * The web pages in English, Chinese (简体中文) or Malay (Bahasa Melayu). Every text is written in
+ * English in the code; this table gives the other two languages, keyed by that English text. A
+ * text missing from the table is shown in English, so nothing breaks when a new sentence is added.
+ * {0}, {1}... in a text are filled in with the values given to t(). Plain arrays.
+ */
+public final class I18n {
+
+    /** English. */
+    public static final String EN = "en";
+    /** Simplified Chinese. */
+    public static final String ZH = "zh";
+    /** Malay. */
+    public static final String MS = "ms";
+
+    /** The languages, in the order the switcher shows them. */
+    public static final String[] LANGS = {EN, ZH, MS};
+    /** Each language's own name, matching LANGS. */
+    public static final String[] NAMES = {"English", "中文", "Bahasa Melayu"};
+
+    private I18n() {
+    }
+
+    /** {English, Chinese, Malay}. */
+    private static final String[][] TABLE = {
+        // navigation and common words
+        {"Dashboard", "总览", "Papan Pemuka"},
+        {"Add", "添加", "Tambah"},
+        {"Transactions", "交易记录", "Transaksi"},
+        {"Subscriptions", "订阅", "Langganan"},
+        {"Report", "报告", "Laporan"},
+        {"Advice", "建议", "Nasihat"},
+        {"Settings", "设置", "Tetapan"},
+        {"Admin", "管理员", "Pentadbir"},
+        {"Log out ({0})", "退出登录（{0}）", "Log keluar ({0})"},
+        {"All your payment apps in one ledger.", "所有付款应用，一本账。", "Semua aplikasi pembayaran anda dalam satu lejar."},
+        {"Back", "返回", "Kembali"},
+        {"Cancel", "取消", "Batal"},
+        {"Something went wrong", "出错了", "Sesuatu tidak kena"},
+        {"Page not found", "找不到页面", "Halaman tidak dijumpai"},
+        {"Category", "类别", "Kategori"},
+        {"Amount", "金额", "Jumlah"},
+        {"Share", "占比", "Bahagian"},
+        {"Date", "日期", "Tarikh"},
+        {"Description", "描述", "Keterangan"},
+        {"Amount (RM)", "金额 (RM)", "Jumlah (RM)"},
+        {"Paid with", "付款方式", "Dibayar dengan"},
+        {"Choose a category", "选择类别", "Pilih kategori"},
+        {"Edit", "编辑", "Sunting"},
+        {"Change", "更改", "Tukar"},
+        {"Delete", "删除", "Padam"},
+        {"Language", "语言", "Bahasa"},
+
+        // offline and install
+        {"Offline", "离线", "Luar talian"},
+        {"You are offline", "你目前离线", "Anda di luar talian"},
+        {"BelanjaWise needs the internet to load your data. Try again when you are connected.",
+            "BelanjaWise 需要网络才能加载你的数据。连上网络后再试一次。",
+            "BelanjaWise memerlukan internet untuk memuatkan data anda. Cuba lagi apabila anda disambungkan."},
+        {"Try again", "重试", "Cuba lagi"},
+        {"Install on your phone", "安装到手机", "Pasang pada telefon anda"},
+        {"BelanjaWise can be added to your home screen and opens like an app.",
+            "BelanjaWise 可以添加到主屏幕，像应用一样打开。",
+            "BelanjaWise boleh ditambah pada skrin utama anda dan dibuka seperti aplikasi."},
+        {"Install BelanjaWise", "安装 BelanjaWise", "Pasang BelanjaWise"},
+        {"Android (Chrome): menu (three dots) > Install app or Add to Home screen.",
+            "Android（Chrome）：菜单（右上角三个点）>“安装应用”或“添加到主屏幕”。",
+            "Android (Chrome): menu (tiga titik) > Pasang aplikasi atau Tambah ke skrin utama."},
+        {"iPhone (Safari): Share button > Add to Home Screen.",
+            "iPhone（Safari）：分享按钮 >“添加到主屏幕”。",
+            "iPhone (Safari): butang Kongsi > Tambah ke Skrin Utama."},
+        {"On Android you can then share a payment receipt or copied notification to BelanjaWise and it opens the import form.",
+            "安装后，在 Android 上可以把付款收据或复制的通知“分享”给 BelanjaWise，它会直接打开导入表单。",
+            "Di Android anda kemudian boleh berkongsi resit pembayaran atau notifikasi yang disalin kepada BelanjaWise "
+                + "dan ia membuka borang import."},
+        {"Paste notifications", "粘贴通知", "Tampal notifikasi"},
+        {"Automatic import", "自动导入", "Import automatik"},
+        {"The app reads the payment notifications of Touch 'n Go, ShopeePay, GrabPay, Boost, MAE, CIMB and other banks, "
+            + "and saves each payment for you. Other notifications are ignored.",
+            "App 会读取 Touch 'n Go、ShopeePay、GrabPay、Boost、MAE、CIMB 和其他银行的付款通知，自动帮你记下每一笔。其他通知一律不读。",
+            "Aplikasi ini membaca notifikasi pembayaran Touch 'n Go, ShopeePay, GrabPay, Boost, MAE, CIMB dan bank lain, "
+                + "dan menyimpan setiap pembayaran untuk anda. Notifikasi lain diabaikan."},
+        {"On: new payments are saved automatically.", "已开启：新的付款会自动记录。",
+            "Hidup: pembayaran baharu disimpan secara automatik."},
+        {"Off: allow BelanjaWise to read notifications.", "未开启：请允许 BelanjaWise 读取通知。",
+            "Mati: benarkan BelanjaWise membaca notifikasi."},
+        {"Notification access settings", "通知读取权限设置", "Tetapan akses notifikasi"},
+
+        // login
+        {"This is a student project on the public internet. Don't reuse a password from another site and don't enter "
+            + "bank card or account numbers.",
+            "这是放在公开网络上的学生项目。不要使用你在其他网站用过的密码，也不要输入银行卡号或账户号码。",
+            "Ini projek pelajar di internet awam. Jangan guna semula kata laluan dari laman lain dan jangan masukkan "
+                + "nombor kad atau akaun bank."},
+        {"Everything is deleted when the server restarts.", "服务器重启后所有数据都会被删除。",
+            "Semua data dipadam apabila pelayan dimulakan semula."},
+        {"Spend wisely", "聪明花钱", "Belanja dengan bijak"},
+        {"BelanjaWise combines your Touch 'n Go, ShopeePay, GrabPay, Boost and bank payments in one ledger, sorts every "
+            + "payment into a category, and gives you monthly tips.",
+            "BelanjaWise 把你的 Touch 'n Go、ShopeePay、GrabPay、Boost 和银行付款合并到一本账里，自动给每笔付款分类，并每月给你理财建议。",
+            "BelanjaWise menggabungkan pembayaran Touch 'n Go, ShopeePay, GrabPay, Boost dan bank anda dalam satu lejar, "
+                + "mengasingkan setiap pembayaran mengikut kategori, dan memberi tip bulanan."},
+        {"Username", "用户名", "Nama pengguna"},
+        {"Password", "密码", "Kata laluan"},
+        {"Log in", "登录", "Log masuk"},
+        {"New here? Register", "第一次来？注册", "Baru di sini? Daftar"},
+        {"Username (no spaces)", "用户名（不能有空格）", "Nama pengguna (tanpa ruang)"},
+        {"Monthly income in RM (optional)", "每月收入 RM（可不填）", "Pendapatan bulanan dalam RM (pilihan)"},
+        {"e.g. 3000", "例如 3000", "cth. 3000"},
+        {"With your income you also get your savings rate and savings tips.", "填写收入后，还能看到储蓄率和储蓄建议。",
+            "Dengan pendapatan anda, anda juga mendapat kadar simpanan dan tip simpanan."},
+        {"Create account", "创建账号", "Cipta akaun"},
+        {"Tip: after you register, open Settings and press Load demo data to see the charts with sample payments.",
+            "提示：注册后打开“设置”，按“载入示例数据”，就能用示例付款看到图表。",
+            "Tip: selepas mendaftar, buka Tetapan dan tekan Muatkan data demo untuk melihat carta dengan pembayaran contoh."},
+        {"Skip to content", "跳到主要内容", "Langkau ke kandungan"},
+        {"Log out", "退出登录", "Log keluar"},
+        {"BelanjaWise: all your payment apps in one ledger. A student project for a Java hackathon.",
+            "BelanjaWise：所有付款应用，一本账。Java 黑客松学生项目。",
+            "BelanjaWise: semua aplikasi pembayaran anda dalam satu lejar. Projek pelajar untuk hackathon Java."},
+        {"Spend wisely · a student project", "聪明花钱 · 学生项目", "Belanja dengan bijak · projek pelajar"},
+        {"RM1,284, a sample month", "RM1,284，一个示例月份", "RM1,284, contoh sebulan"},
+        {"A sample month: six apps, one total", "示例月份：六个应用，一个总数", "Contoh sebulan: enam aplikasi, satu jumlah"},
+        {"Every payment app in one ledger.", "所有付款应用，一本账。", "Setiap aplikasi pembayaran dalam satu lejar."},
+        {"Paste the payment notifications from Touch 'n Go, ShopeePay, GrabPay, Boost and your bank. BelanjaWise sorts "
+            + "every payment into a category and shows where the month went.",
+            "粘贴 Touch 'n Go、ShopeePay、GrabPay、Boost 和银行的付款通知。BelanjaWise 会把每笔付款分类，告诉你这个月的钱花去了哪里。",
+            "Tampal notifikasi pembayaran daripada Touch 'n Go, ShopeePay, GrabPay, Boost dan bank anda. BelanjaWise "
+                + "mengasingkan setiap pembayaran mengikut kategori dan menunjukkan ke mana wang bulan ini pergi."},
+        {"New here? Create an account", "第一次来？创建账号", "Baru di sini? Cipta akaun"},
+        {"Reloads between your own accounts are not counted as spending", "自己账户之间的充值不算作支出",
+            "Tambah nilai antara akaun anda sendiri tidak dikira sebagai perbelanjaan"},
+        {"Public demo.", "公开演示。", "Demo awam."},
+        {"Don't reuse a password from another site and don't enter bank card or account numbers.",
+            "不要使用你在其他网站用过的密码，也不要输入银行卡号或账户号码。",
+            "Jangan guna semula kata laluan dari laman lain dan jangan masukkan nombor kad atau akaun bank."},
+        {"From notification to one picture", "从通知到一张全景图", "Daripada notifikasi kepada satu gambaran"},
+        {"Copy one or many notifications from any app, with a blank line between them, and paste them in. BelanjaWise "
+            + "reads the app, the amount and the shop.",
+            "从任何应用复制一条或多条通知（每条之间空一行），粘贴进来。BelanjaWise 会读出应用、金额和商家。",
+            "Salin satu atau banyak notifikasi daripada mana-mana aplikasi, dengan baris kosong di antaranya, dan tampalkan. "
+                + "BelanjaWise membaca aplikasi, jumlah dan kedai."},
+        {"Your earlier choices", "你以前的选择", "Pilihan anda sebelum ini"},
+        {"Malaysian keywords", "马来西亚关键词", "Kata kunci Malaysia"},
+        {"Sorted for you", "自动分类", "Diasingkan untuk anda"},
+        {"Each payment gets a category: food, shopping, transport, bills and more. If none of the three knows the shop, "
+            + "you pick once and it remembers.",
+            "每笔付款都会有类别：饮食、购物、交通、账单等。如果三者都认不出这家店，你选一次，它就会记住。",
+            "Setiap pembayaran mendapat kategori: makanan, membeli-belah, pengangkutan, bil dan lain-lain. Jika ketiga-tiganya "
+                + "tidak mengenali kedai itu, anda pilih sekali dan ia akan ingat."},
+        {"Sample month", "示例月份", "Contoh sebulan"},
+        {"See the whole month", "看清整个月", "Lihat sebulan penuh"},
+        {"Totals by category and by app, a daily chart, budget warnings, subscriptions and monthly tips, all in one place.",
+            "按类别和应用的合计、每日图表、预算提醒、订阅和每月建议，全都在一个地方。",
+            "Jumlah mengikut kategori dan aplikasi, carta harian, amaran bajet, langganan dan tip bulanan, semuanya di satu "
+                + "tempat."},
+        {"Wrong username or password.", "用户名或密码错误。", "Nama pengguna atau kata laluan salah."},
+        {"Please enter a username and a password.", "请输入用户名和密码。", "Sila masukkan nama pengguna dan kata laluan."},
+        {"A username cannot contain spaces or '|'.", "用户名不能包含空格或“|”。", "Nama pengguna tidak boleh mengandungi ruang atau '|'."},
+        {"That username is already taken.", "这个用户名已被使用。", "Nama pengguna itu sudah diambil."},
+        {"Monthly income: {0}", "每月收入：{0}", "Pendapatan bulanan: {0}"},
+
+        // add page
+        {"Add an expense", "添加支出", "Tambah perbelanjaan"},
+        {"Merchant or description", "商家或描述", "Peniaga atau keterangan"},
+        {"e.g. Restoran Ali Maju", "例如 Restoran Ali Maju", "cth. Restoran Ali Maju"},
+        {"Add expense", "添加支出", "Tambah perbelanjaan"},
+        {"The category is chosen automatically: your own earlier choices first, then Malaysian keywords, then AI. If none "
+            + "of them knows the shop, you pick it.",
+            "类别会自动选择：先看你以前的选择，再看马来西亚常见关键词，最后问 AI。如果都认不出这家店，就由你来选。",
+            "Kategori dipilih secara automatik: pilihan anda sebelum ini dahulu, kemudian kata kunci Malaysia, kemudian AI. "
+                + "Jika tiada yang mengenali kedai itu, anda yang memilih."},
+        {"Paste payment notifications", "粘贴付款通知", "Tampal notifikasi pembayaran"},
+        {"Shared from another app. Check it, then press Import.", "这是从其他应用分享过来的内容。确认无误后按“导入”。",
+            "Dikongsi daripada aplikasi lain. Semak, kemudian tekan Import."},
+        {"One or more notifications from any app (blank line between them)", "一条或多条任何应用的通知（每条之间空一行）",
+            "Satu atau lebih notifikasi daripada mana-mana aplikasi (baris kosong di antaranya)"},
+        {"Import", "导入", "Import"},
+        {"Add income", "添加收入", "Tambah pendapatan"},
+        {"e.g. Part-time job", "例如 兼职", "cth. Kerja sambilan"},
+        {"Monthly budgets", "每月预算", "Bajet bulanan"},
+        {"No budgets yet. You get a warning when a category reaches 80%, and another when it goes over.",
+            "还没有预算。某个类别用到 80% 时会提醒你，超出时会再提醒一次。",
+            "Belum ada bajet. Anda diberi amaran apabila sesuatu kategori mencapai 80%, dan sekali lagi apabila ia melebihi."},
+        {"Limit (RM)", "上限 (RM)", "Had (RM)"},
+        {"Enter 0 to remove a budget.", "输入 0 可删除预算。", "Masukkan 0 untuk membuang bajet."},
+        {"Save budget", "保存预算", "Simpan bajet"},
+
+        // dashboard
+        {"Spent this month", "本月支出", "Dibelanjakan bulan ini"},
+        {"last month by this day", "上个月同期", "bulan lepas pada hari yang sama"},
+        {"Forecast for this month", "本月预计支出", "Ramalan bulan ini"},
+        {"all of last month", "上个月全月", "seluruh bulan lepas"},
+        {"at your current pace", "按目前的速度", "pada kadar semasa anda"},
+        {"Today", "今天", "Hari ini"},
+        {"yesterday", "昨天", "semalam"},
+        {"This week", "本周", "Minggu ini"},
+        {"last week by this day", "上周同期", "minggu lepas pada hari yang sama"},
+        {"Expected savings", "预计储蓄", "Jangkaan simpanan"},
+        {"Forecast is {0} over your income", "预计支出比收入多 {0}", "Ramalan melebihi pendapatan anda sebanyak {0}"},
+        {"{0}% of your {1} income", "占你 {1} 收入的 {0}%", "{0}% daripada pendapatan {1} anda"},
+        {"Received", "收到", "Diterima"},
+        {"Set your income to see savings", "设置收入后可看到储蓄", "Tetapkan pendapatan untuk melihat simpanan"},
+        {"Welcome to BelanjaWise", "欢迎使用 BelanjaWise", "Selamat datang ke BelanjaWise"},
+        {"Paste the payment notifications from your e-wallets and banking apps, or add an expense, and this page fills with "
+            + "your charts.",
+            "粘贴电子钱包和银行应用的付款通知，或手动添加一笔支出，这一页就会出现你的图表。",
+            "Tampal notifikasi pembayaran daripada e-dompet dan aplikasi bank anda, atau tambah perbelanjaan, dan halaman ini "
+                + "akan dipenuhi carta anda."},
+        {"Want to see it first? Load demo data in Settings.", "想先看看效果？去“设置”载入示例数据。",
+            "Mahu lihat dahulu? Muatkan data demo dalam Tetapan."},
+        {"Spending per day", "每日支出", "Perbelanjaan setiap hari"},
+        {"{0} a day on average", "平均每天 {0}", "purata {0} sehari"},
+        {"avg {0}/day", "日均 {0}", "purata {0}/hari"},
+        {"about {0} at your current pace", "按目前速度约 {0}", "kira-kira {0} pada kadar semasa anda"},
+        {"Where the money went", "钱花在哪里", "Ke mana wang pergi"},
+        {"No spending this month yet.", "本月还没有支出。", "Belum ada perbelanjaan bulan ini."},
+        {"spent", "已花", "dibelanja"},
+        {"Payment apps", "付款应用", "Aplikasi pembayaran"},
+        {"No payments this month yet.", "本月还没有付款。", "Belum ada pembayaran bulan ini."},
+        {"Most money goes through {0}.", "花钱最多的是 {0}。", "Paling banyak wang melalui {0}."},
+        {"You pay most often with {0}.", "最常用的是 {0}。", "Anda paling kerap membayar dengan {0}."},
+        {"{0} payments - {1}% of spending", "{0} 笔付款 - 占支出 {1}%", "{0} pembayaran - {1}% daripada perbelanjaan"},
+        {"{0} moved between your own accounts (reloads, bank to e-wallet) is not counted as spending.",
+            "在你自己账户之间转移的 {0}（充值、银行转电子钱包）不算作支出。",
+            "{0} yang dipindahkan antara akaun anda sendiri (tambah nilai, bank ke e-dompet) tidak dikira sebagai perbelanjaan."},
+        {"Budgets", "预算", "Bajet"},
+        {"Change budgets", "修改预算", "Tukar bajet"},
+        {"Week by week", "每周对比", "Minggu demi minggu"},
+        {"last week {0}", "上周 {0}", "minggu lepas {0}"},
+        {"Week of {0}", "{0} 那一周", "Minggu {0}"},
+        {"Week of {0} (so far)", "{0} 那一周（到目前）", "Minggu {0} (setakat ini)"},
+        // dashboard chapters, landing story, paste preview and transaction filters (merged from main)
+        {"Spent in {0}", "{0}支出", "Belanja pada {0}"},
+        {"across 1 app", "来自 1 个应用", "melalui 1 aplikasi"},
+        {"across {0} apps", "来自 {0} 个应用", "melalui {0} aplikasi"},
+        {"No payments yet this month", "本月还没有付款", "Belum ada bayaran bulan ini"},
+        {"Each app you pay with becomes one strand of this rosette.", "你用来付款的每个应用都会成为这朵花纹里的一条线。",
+            "Setiap aplikasi yang anda guna untuk membayar menjadi satu jalur dalam roset ini."},
+        {"Nothing spent yet this month. Paste a notification to begin.", "本月还没有支出。粘贴一条通知开始吧。",
+            "Belum ada perbelanjaan bulan ini. Tampal satu pemberitahuan untuk bermula."},
+        {"At this pace, the month ends at {0}.", "照这个速度，本月会花到 {0}。", "Pada kadar ini, bulan ini berakhir pada {0}."},
+        {"That is {0} over your income.", "比你的收入多 {0}。", "Itu {0} melebihi pendapatan anda."},
+        {"You keep about {0}% of your income.", "你能留下约 {0}% 的收入。", "Anda menyimpan kira-kira {0}% daripada pendapatan."},
+        {"Get started in three steps", "三步开始", "Mula dalam tiga langkah"},
+        {"See it with demo data", "用示例数据看看", "Lihat dengan data demo"},
+        {"Four months of sample payments from six apps, so every chart fills in.",
+            "六个应用、四个月的示例付款，让每个图表都有内容。",
+            "Empat bulan bayaran contoh daripada enam aplikasi, supaya setiap carta terisi."},
+        {"Done", "已完成", "Selesai"},
+        {"Paste your own notifications", "粘贴你自己的通知", "Tampal pemberitahuan anda sendiri"},
+        {"From Touch 'n Go, ShopeePay, GrabPay, Boost or your bank. You see what will be saved before you import.",
+            "来自 Touch 'n Go、ShopeePay、GrabPay、Boost 或你的银行。导入前你会先看到将保存的内容。",
+            "Daripada Touch 'n Go, ShopeePay, GrabPay, Boost atau bank anda. Anda nampak apa yang akan disimpan sebelum import."},
+        {"Paste", "粘贴", "Tampal"},
+        {"Set your monthly income", "设置每月收入", "Tetapkan pendapatan bulanan"},
+        {"Unlocks your savings rate and savings tips.", "解锁储蓄率和储蓄建议。", "Membuka kadar simpanan dan tip simpanan."},
+        {"Set income", "设置收入", "Tetapkan pendapatan"},
+        {"No spending recorded yet this month.", "本月还没有支出记录。", "Belum ada perbelanjaan direkodkan bulan ini."},
+        {"Your biggest day so far: {0}.", "目前花得最多的一天：{0}。", "Hari perbelanjaan terbesar setakat ini: {0}."},
+        {"Nothing to sort yet.", "还没有可分类的内容。", "Belum ada apa-apa untuk diisih."},
+        {"{0} took {1}% of it.", "{0}占了 {1}%。", "{0} mengambil {1}% daripadanya."},
+        {"{0} took {1}% of it, and most of it went through {2}.", "{0}占了 {1}%，大部分通过 {2} 支付。",
+            "{0} mengambil {1}% daripadanya, dan kebanyakannya melalui {2}."},
+        {"This week so far: {0}.", "本周到目前：{0}。", "Minggu ini setakat ini: {0}."},
+        {"This week so far: {0}, {1}% more than last week by this day.", "本周到目前：{0}，比上周同期多 {1}%。",
+            "Minggu ini setakat ini: {0}, {1}% lebih daripada minggu lepas pada hari yang sama."},
+        {"This week so far: {0}, {1}% less than last week by this day.", "本周到目前：{0}，比上周同期少 {1}%。",
+            "Minggu ini setakat ini: {0}, {1}% kurang daripada minggu lepas pada hari yang sama."},
+        {"Nothing unusual this month.", "本月没有异常。", "Tiada yang luar biasa bulan ini."},
+        {"1 thing", "1 件事", "1 perkara"},
+        {"{0} things", "{0} 件事", "{0} perkara"},
+        {"{0} worth a look.", "{0}值得注意。", "{0} patut diberi perhatian."},
+        {"Subscriptions cost {0} a month.", "订阅每月花 {0}。", "Langganan berharga {0} sebulan."},
+        {"The month", "本月", "Bulan ini"},
+        {"Pace", "速度", "Kadar"},
+        {"Day by day", "每日", "Hari demi hari"},
+        {"Where it went", "花在哪里", "Ke mana perginya"},
+        {"Dashboard chapters", "仪表盘章节", "Bab papan pemuka"},
+        {"Hold the note to the light:", "把钞票对着光：", "Suluh nota ini ke cahaya:"},
+        {"move your pointer over it", "把指针移到上面", "gerakkan penunjuk di atasnya"},
+        {"How it works", "使用方法", "Cara ia berfungsi"},
+        {"Six apps. Six inboxes.", "六个应用，六个收件箱。", "Enam aplikasi. Enam peti masuk."},
+        {"Touch 'n Go, ShopeePay, GrabPay, Boost, MAE and CIMB each tell you a little. None of them tells you the month.",
+            "Touch 'n Go、ShopeePay、GrabPay、Boost、MAE 和 CIMB 各自只告诉你一点点，没有一个告诉你整个月。",
+            "Touch 'n Go, ShopeePay, GrabPay, Boost, MAE dan CIMB masing-masing memberitahu sedikit. Tiada satu pun memberitahu "
+                + "keseluruhan bulan."},
+        {"Paste them. They sort themselves.", "粘贴进来，自动分类。", "Tampalkan. Ia mengisih sendiri."},
+        {"BelanjaWise reads the app, the shop and the amount, files each payment under a category, and sets aside reloads "
+            + "between your own accounts, because those are not spending.",
+            "BelanjaWise 读取应用、商家和金额，把每笔付款归入类别，并把你自己账户之间的充值另外放着，因为那不算支出。",
+            "BelanjaWise membaca aplikasi, kedai dan jumlah, memfailkan setiap bayaran di bawah kategori, dan mengasingkan "
+                + "tambah nilai antara akaun anda sendiri, kerana itu bukan perbelanjaan."},
+        {"Every app becomes a strand.", "每个应用都成为一条线。", "Setiap aplikasi menjadi satu jalur."},
+        {"Your payments are printed into one note. Each app's strand is as thick as its share of what you spent.",
+            "你的付款被印在同一张钞票上。每个应用的线条粗细等于它占你支出的比例。",
+            "Bayaran anda dicetak pada satu nota. Ketebalan jalur setiap aplikasi sama dengan bahagiannya dalam perbelanjaan anda."},
+        {"The month, in one picture.", "一张图看懂整个月。", "Sebulan, dalam satu gambar."},
+        {"One total, where it went, and what the rest of the month looks like at this pace.",
+            "一个总数、钱花在哪里，以及照这个速度本月剩下的日子会怎样。",
+            "Satu jumlah, ke mana perginya, dan bagaimana baki bulan ini pada kadar sekarang."},
+        {"Create your ledger", "创建你的账本", "Cipta lejar anda"},
+        {"Sample month · six apps", "示例月份 · 六个应用", "Bulan contoh · enam aplikasi"},
+        {"Food & Drinks", "餐饮", "Makanan & Minuman"},
+        {"Shopping", "购物", "Membeli-belah"},
+        {"Own transfer, not spending", "自己账户间转账，不算支出", "Pindahan sendiri, bukan perbelanjaan"},
+        {"Try three sample notifications", "试试三条示例通知", "Cuba tiga pemberitahuan contoh"},
+        {"New shop: the AI or you will pick the category", "新商家：由 AI 或你来选类别",
+            "Kedai baharu: AI atau anda akan pilih kategori"},
+        {"Money in", "收入", "Wang masuk"},
+        {"Between your own accounts, not spending", "自己账户之间，不算支出", "Antara akaun anda sendiri, bukan perbelanjaan"},
+        {"1 payment found", "找到 1 笔付款", "1 bayaran dijumpai"},
+        {"{0} payments found", "找到 {0} 笔付款", "{0} bayaran dijumpai"},
+        {"{0} spending", "支出 {0}", "{0} perbelanjaan"},
+        {"1 needs a look", "1 条需要检查", "1 perlu disemak"},
+        {"{0} need a look", "{0} 条需要检查", "{0} perlu disemak"},
+        {"Search shop or description", "搜索商家或描述", "Cari kedai atau keterangan"},
+        {"Search transactions", "搜索交易", "Cari transaksi"},
+        {"All categories", "所有类别", "Semua kategori"},
+        {"All apps", "所有应用", "Semua aplikasi"},
+        {"{0} transactions", "{0} 笔交易", "{0} transaksi"},
+        {"{0} of {1} shown", "显示 {0} / {1}", "{0} daripada {1} dipaparkan"},
+        {"Category for {0}", "{0} 的类别", "Kategori untuk {0}"},
+        {"Own transfer", "自己账户转账", "Pindahan sendiri"},
+        {"No transactions match. Clear the search or choose All apps.", "没有符合的交易。清空搜索或选择“所有应用”。",
+            "Tiada transaksi sepadan. Kosongkan carian atau pilih Semua aplikasi."},
+        {"Worth a look", "值得注意", "Patut diberi perhatian"},
+        {"Over income", "超出收入", "Melebihi pendapatan"},
+        {"At this pace you will spend {0} this month, {1} more than your income.",
+            "按这个速度，你本月会花 {0}，比收入多 {1}。",
+            "Pada kadar ini anda akan membelanjakan {0} bulan ini, {1} lebih daripada pendapatan anda."},
+        {"{0} is getting expensive: {1} so far, you usually spend about {2} by this day.",
+            "{0} 花得越来越多：目前已花 {1}，你平时到这一天大约只花 {2}。",
+            "{0} semakin mahal: {1} setakat ini, biasanya anda membelanjakan kira-kira {2} menjelang hari ini."},
+        {"Nothing unusual: no category is clearly above your usual spending.", "没有异常：没有哪个类别明显高于平时。",
+            "Tiada yang luar biasa: tiada kategori yang jelas melebihi perbelanjaan biasa anda."},
+        {"{0} a month", "每月 {0}", "{0} sebulan"},
+        {"{0} - next charge around {1}", "{0} - 下次扣款约在 {1}", "{0} - caj seterusnya sekitar {1}"},
+        {"No subscriptions found yet. Netflix, Spotify, iCloud and anything that charges the same amount every month will "
+            + "show up here.",
+            "还没发现订阅。Netflix、Spotify、iCloud 以及每月扣同样金额的服务都会显示在这里。",
+            "Belum ada langganan dijumpai. Netflix, Spotify, iCloud dan apa-apa yang mengecaj jumlah yang sama setiap bulan "
+                + "akan dipaparkan di sini."},
+        {"All subscriptions", "全部订阅", "Semua langganan"},
+        {"nothing to compare with {0}", "{0}没有可比较的数据", "tiada perbandingan dengan {0}"},
+        {"no spending yet", "还没有支出", "belum ada perbelanjaan"},
+        {"same as {0}", "与{0}相同", "sama seperti {0}"},
+        {"{0}% more than {1}", "比{1}多 {0}%", "{0}% lebih daripada {1}"},
+        {"{0}% less than {1}", "比{1}少 {0}%", "{0}% kurang daripada {1}"},
+
+        // budgets
+        {"Over budget", "超出预算", "Melebihi bajet"},
+        {"Almost used up", "快用完了", "Hampir habis"},
+        {"{0} left", "剩 {0}", "baki {0}"},
+        {"{0} over", "超出 {0}", "lebih {0}"},
+        {"{0} of {1}", "{0} / {1}", "{0} daripada {1}"},
+        {"Over budget: {0} is at {1} of {2} ({3}%) this month, {4} more than planned.",
+            "超出预算：本月{0}已花 {1}，预算 {2}（{3}%），比计划多 {4}。",
+            "Melebihi bajet: {0} telah mencapai {1} daripada {2} ({3}%) bulan ini, {4} lebih daripada yang dirancang."},
+        {"Almost at your budget: {0} is at {1} of {2} ({3}%) this month, {4} left.",
+            "快到预算了：本月{0}已花 {1}，预算 {2}（{3}%），还剩 {4}。",
+            "Hampir mencapai bajet: {0} telah mencapai {1} daripada {2} ({3}%) bulan ini, baki {4}."},
+        {"Please choose a category for the budget.", "请为预算选择一个类别。", "Sila pilih kategori untuk bajet."},
+        {"Budget removed: {0}", "已删除预算：{0}", "Bajet dibuang: {0}"},
+        {"Budget saved: {0} {1} a month.", "已保存预算：{0} 每月 {1}。", "Bajet disimpan: {0} {1} sebulan."},
+
+        // subscriptions page
+        {"Still charging, per month", "仍在扣款，每月", "Masih dicaj, sebulan"},
+        {"Per year", "每年", "Setahun"},
+        {"if nothing changes", "如果不做改变", "jika tiada perubahan"},
+        {"No subscriptions found yet. BelanjaWise lists well-known services (Netflix, Spotify, iCloud, ChatGPT, gyms...) "
+            + "and anything that charges about the same amount every month.",
+            "还没发现订阅。BelanjaWise 会列出常见服务（Netflix、Spotify、iCloud、ChatGPT、健身房……）以及每月扣差不多金额的项目。",
+            "Belum ada langganan dijumpai. BelanjaWise menyenaraikan perkhidmatan terkenal (Netflix, Spotify, iCloud, ChatGPT, "
+                + "gim...) dan apa-apa yang mengecaj jumlah yang hampir sama setiap bulan."},
+        {"Service", "服务", "Perkhidmatan"},
+        {"Monthly", "每月", "Bulanan"},
+        {"Yearly", "每年", "Tahunan"},
+        {"Charged", "已扣款", "Dicaj"},
+        {"Last charge", "上次扣款", "Caj terakhir"},
+        {"Next expected", "预计下次", "Dijangka seterusnya"},
+        {"Status", "状态", "Status"},
+        {"{0} months", "{0} 个月", "{0} bulan"},
+        {"Charging", "扣款中", "Masih dicaj"},
+        {"Stopped", "已停止", "Berhenti"},
+        {"Tip: cancel what you no longer use. Every RM10 a month is RM120 a year.",
+            "提示：取消不再使用的订阅。每月 RM10 就是每年 RM120。",
+            "Tip: batalkan apa yang tidak lagi digunakan. Setiap RM10 sebulan ialah RM120 setahun."},
+
+        // adding
+        {"Please enter a description.", "请输入描述。", "Sila masukkan keterangan."},
+        {"That is not a valid date.", "日期无效。", "Tarikh itu tidak sah."},
+        {"The AI was not sure. Please choose a category.", "AI 不确定。请选择一个类别。", "AI tidak pasti. Sila pilih kategori."},
+        {"AI suggests: {0}. Keep it or choose another.", "AI 建议：{0}。可以保留，也可以选别的。",
+            "AI mencadangkan: {0}. Kekalkan atau pilih yang lain."},
+        {"AI is unavailable right now. Please choose a category yourself.", "AI 暂时不可用。请自己选择类别。",
+            "AI tidak tersedia sekarang. Sila pilih kategori sendiri."},
+        {"Which category?", "哪个类别？", "Kategori mana?"},
+        {"BelanjaWise remembers your choice for this shop next time.", "BelanjaWise 会记住你为这家店选的类别，下次自动使用。",
+            "BelanjaWise akan mengingati pilihan anda untuk kedai ini pada masa akan datang."},
+        {"Save expense", "保存支出", "Simpan perbelanjaan"},
+        {"Please choose a category.", "请选择一个类别。", "Sila pilih kategori."},
+        {"Expense saved: {0}", "已保存支出：{0}", "Perbelanjaan disimpan: {0}"},
+        {"Please enter a description and choose a category.", "请输入描述并选择类别。", "Sila masukkan keterangan dan pilih kategori."},
+        {"Income saved: {0}", "已保存收入：{0}", "Pendapatan disimpan: {0}"},
+        {"Import result", "导入结果", "Keputusan import"},
+        {"Skipped", "已跳过", "Dilangkau"},
+        {"check the category", "请检查类别", "semak kategori"},
+        {"category from AI", "类别由 AI 判断", "kategori daripada AI"},
+        {"Imported {0}, skipped {1}", "导入 {0} 条，跳过 {1} 条", "{0} diimport, {1} dilangkau"},
+        {"See transactions", "查看交易记录", "Lihat transaksi"},
+        {"Please enter an amount, for example 12.50", "请输入金额，例如 12.50", "Sila masukkan jumlah, contohnya 12.50"},
+        {"\"{0}\" is not a valid amount. Use a positive number with at most 2 decimals, for example 12.50",
+            "“{0}”不是有效金额。请输入正数，最多 2 位小数，例如 12.50",
+            "\"{0}\" bukan jumlah yang sah. Gunakan nombor positif dengan paling banyak 2 titik perpuluhan, contohnya 12.50"},
+        {"The amount must be more than RM0.00", "金额必须大于 RM0.00", "Jumlah mesti lebih daripada RM0.00"},
+        {"The notification text is empty.", "通知内容是空的。", "Teks notifikasi kosong."},
+        {"This payment did not go through, so it was not saved.", "这笔付款没有成功，所以没有保存。",
+            "Pembayaran ini tidak berjaya, jadi ia tidak disimpan."},
+        {"Unknown app: paste a notification from Touch 'n Go, ShopeePay, GrabPay, Boost or a bank that shows an amount like "
+            + "RM12.50.",
+            "无法识别的应用：请粘贴来自 Touch 'n Go、ShopeePay、GrabPay、Boost 或银行、带有金额（如 RM12.50）的通知。",
+            "Aplikasi tidak dikenali: tampal notifikasi daripada Touch 'n Go, ShopeePay, GrabPay, Boost atau bank yang "
+                + "menunjukkan jumlah seperti RM12.50."},
+
+        // transactions
+        {"No transactions in this month.", "这个月没有交易记录。", "Tiada transaksi dalam bulan ini."},
+        {"For money moved between your own bank and e-wallet accounts: it then counts as neither spending nor income",
+            "用于在你自己的银行和电子钱包账户之间转移的钱：之后既不算支出也不算收入",
+            "Untuk wang yang dipindahkan antara akaun bank dan e-dompet anda sendiri: ia tidak dikira sebagai perbelanjaan "
+                + "atau pendapatan"},
+        {"Between my own accounts", "自己账户之间转账", "Antara akaun saya sendiri"},
+        {"Delete this transaction? This cannot be undone.", "删除这笔交易？删除后无法恢复。",
+            "Padam transaksi ini? Ia tidak boleh dibatalkan."},
+        {"Edit transaction", "编辑交易", "Sunting transaksi"},
+        {"Expense", "支出", "Perbelanjaan"},
+        {"Income", "收入", "Pendapatan"},
+        {"Transfer between my own accounts", "自己账户之间的转账", "Pindahan antara akaun saya sendiri"},
+        {"Save changes", "保存修改", "Simpan perubahan"},
+        {"Transaction updated: {0}", "已更新交易：{0}", "Transaksi dikemas kini: {0}"},
+        {"Category changed: {0}", "已更改类别：{0}", "Kategori ditukar: {0}"},
+        {"Now counted as a transfer between your own accounts (not spending or income): {0}",
+            "现在算作你自己账户之间的转账（不算支出或收入）：{0}",
+            "Kini dikira sebagai pindahan antara akaun anda sendiri (bukan perbelanjaan atau pendapatan): {0}"},
+        {"Demo data is only added to an account with no transactions yet.", "示例数据只能加到还没有任何交易的账号。",
+            "Data demo hanya ditambah pada akaun yang belum mempunyai transaksi."},
+        {"Added {0} demo transactions from the last four months.", "已添加最近四个月的 {0} 笔示例交易。",
+            "{0} transaksi demo daripada empat bulan lepas telah ditambah."},
+        {"Transaction deleted.", "交易已删除。", "Transaksi dipadam."},
+
+        // report and advice
+        {"Advice from AI, based on your spending in {0}.", "AI 根据你 {0} 的支出给出的建议。",
+            "Nasihat daripada AI, berdasarkan perbelanjaan anda pada {0}."},
+        {"AI advice is unavailable right now. Here are basic tips instead.", "AI 建议暂时不可用。以下是基本建议。",
+            "Nasihat AI tidak tersedia sekarang. Berikut ialah tip asas."},
+        {"Tip: set your monthly income in Settings to see your savings rate and savings tips.",
+            "提示：在“设置”里填写每月收入，就能看到储蓄率和储蓄建议。",
+            "Tip: tetapkan pendapatan bulanan anda dalam Tetapan untuk melihat kadar simpanan dan tip simpanan."},
+        {"This text is only available in English for now.", "这部分内容目前只有英文。", "Teks ini hanya tersedia dalam bahasa Inggeris buat masa ini."},
+
+        // settings
+        {"Monthly income", "每月收入", "Pendapatan bulanan"},
+        {"Monthly income in RM (blank = not set)", "每月收入 RM（留空 = 不设置）", "Pendapatan bulanan dalam RM (kosong = tidak ditetapkan)"},
+        {"Save income", "保存收入", "Simpan pendapatan"},
+        {"Used only for your savings rate and savings tips.", "只用来计算储蓄率和给储蓄建议。",
+            "Digunakan hanya untuk kadar simpanan dan tip simpanan anda."},
+        {"AI", "AI", "AI"},
+        {"AI is set up.", "AI 已设置。", "AI telah disediakan."},
+        {"AI is not set up. BelanjaWise still works: you choose categories yourself and advice uses built-in rules.",
+            "AI 未设置。BelanjaWise 仍然可以使用：类别由你自己选，建议使用内置规则。",
+            "AI tidak disediakan. BelanjaWise masih berfungsi: anda memilih kategori sendiri dan nasihat menggunakan "
+                + "peraturan terbina dalam."},
+        {"Demo data", "示例数据", "Data demo"},
+        {"Fills an empty account with four months of realistic Malaysian payments (TNG, ShopeePay, GrabPay, MAE, CIMB), "
+            + "subscriptions and reloads, so you can see the charts. Only works while this account has no transactions.",
+            "给空账号填入四个月仿真的马来西亚付款记录（TNG、ShopeePay、GrabPay、MAE、CIMB）、订阅和充值，方便你看图表。只在账号还没有任何交易时可用。",
+            "Mengisi akaun kosong dengan empat bulan pembayaran Malaysia yang realistik (TNG, ShopeePay, GrabPay, MAE, CIMB), "
+                + "langganan dan tambah nilai, supaya anda boleh melihat carta. Hanya berfungsi semasa akaun ini belum "
+                + "mempunyai transaksi."},
+        {"Load demo data", "载入示例数据", "Muatkan data demo"},
+        {"Monthly income cleared.", "已清除每月收入。", "Pendapatan bulanan dikosongkan."},
+        {"Monthly income saved: {0}", "已保存每月收入：{0}", "Pendapatan bulanan disimpan: {0}"},
+
+        // admin
+        {"System report", "系统报告", "Laporan sistem"},
+        {"Users", "用户", "Pengguna"},
+        {"Deleting users and editing keywords: use the console version.", "删除用户和编辑关键词：请使用控制台版本。",
+            "Memadam pengguna dan menyunting kata kunci: gunakan versi konsol."},
+        {"AI log", "AI 日志", "Log AI"},
+
+        // category names (Category.label)
+        {"Food", "饮食", "Makanan"},
+        {"Shopping & Daily", "购物与日常", "Membeli-belah & Harian"},
+        {"Transport", "交通", "Pengangkutan"},
+        {"Bills", "账单", "Bil"},
+        {"Entertainment", "娱乐", "Hiburan"},
+        {"Transfer to People", "转账给他人", "Pindahan kepada Orang Lain"},
+        {"Other", "其他", "Lain-lain"},
+        {"Transfer In", "转入", "Pindahan Masuk"},
+        {"Refund/Cashback", "退款/返现", "Bayaran Balik/Pulangan Tunai"},
+        {"Other Income", "其他收入", "Pendapatan Lain"},
+        {"Internal Transfer", "内部转账", "Pindahan Dalaman"},
+    };
+
+    private static final String[] MONTHS_MS = {
+        "Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember",
+    };
+    private static final String[] MONTHS_EN = {
+        "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
+        "December",
+    };
+
+    /** True for en, zh and ms. */
+    public static boolean isKnown(String lang) {
+        for (int i = 0; i < LANGS.length; i++) {
+            if (LANGS[i].equals(lang)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The language to use: the one chosen with the switcher (cookie), otherwise the first of ours the
+     * browser asks for (Accept-Language, e.g. "zh-CN,zh;q=0.9,en;q=0.8"), otherwise English.
+     */
+    public static String pick(String cookie, String acceptLanguage) {
+        if (isKnown(cookie)) {
+            return cookie;
+        }
+        if (acceptLanguage != null) {
+            String[] parts = acceptLanguage.toLowerCase().split(",");
+            for (int i = 0; i < parts.length; i++) {
+                String code = parts[i].trim();
+                int cut = code.indexOf(';');
+                code = cut < 0 ? code : code.substring(0, cut);
+                cut = code.indexOf('-');
+                code = cut < 0 ? code : code.substring(0, cut);
+                if (code.equals("zh")) {
+                    return ZH;
+                }
+                if (code.equals("ms") || code.equals("id")) {
+                    return MS;
+                }
+                if (code.equals("en")) {
+                    return EN;
+                }
+            }
+        }
+        return EN;
+    }
+
+    /** The value for the html lang attribute. */
+    public static String htmlLang(String lang) {
+        return ZH.equals(lang) ? "zh-Hans" : MS.equals(lang) ? "ms" : "en";
+    }
+
+    /**
+     * The text in this language with {0}, {1}... filled in. Unknown texts stay in English.
+     * Two messages from other classes that contain a value are recognised too: an invalid amount
+     * ("\"abc\" is not a valid amount. ...") and "Monthly income: &lt;problem&gt;".
+     */
+    public static String t(String lang, String english, Object... args) {
+        if (english == null) {
+            return "";
+        }
+        String text = lookup(lang, english);
+        if (text == null) {
+            String amountEnd = "\" is not a valid amount. Use a positive number with at most 2 decimals, for example 12.50";
+            String incomeStart = "Monthly income: ";
+            if (english.startsWith("\"") && english.endsWith(amountEnd) && args.length == 0) {
+                String value = english.substring(1, english.length() - amountEnd.length());
+                return t(lang, "\"{0}\" is not a valid amount. Use a positive number with at most 2 decimals, for example 12.50",
+                        value);
+            }
+            if (english.startsWith(incomeStart) && args.length == 0) {
+                return t(lang, "Monthly income: {0}", t(lang, english.substring(incomeStart.length())));
+            }
+            text = english;
+        }
+        return fill(text, args);
+    }
+
+    /** A category's name in this language. */
+    public static String category(String lang, String code) {
+        return t(lang, Category.label(code));
+    }
+
+    /** "December 2026", "2026年12月" or "Disember 2026" for a yyyy-MM month. */
+    public static String monthName(String lang, String yearMonth) {
+        int year = Integer.parseInt(yearMonth.substring(0, 4));
+        int month = Integer.parseInt(yearMonth.substring(5, 7));
+        if (ZH.equals(lang)) {
+            return year + "年" + month + "月";
+        }
+        return (MS.equals(lang) ? MONTHS_MS : MONTHS_EN)[month - 1] + " " + year;
+    }
+
+    /** A short day and month: "7 Dec", "12月7日" or "7 Dis". */
+    public static String dayMonth(String lang, int month, int day) {
+        if (ZH.equals(lang)) {
+            return month + "月" + day + "日";
+        }
+        return day + " " + (MS.equals(lang) ? MONTHS_MS : MONTHS_EN)[month - 1].substring(0, 3);
+    }
+
+    /** How many texts the table has (for tests). */
+    static int size() {
+        return TABLE.length;
+    }
+
+    /** One row of the table: {English, Chinese, Malay} (for tests). */
+    static String[] row(int i) {
+        return new String[] {TABLE[i][0], TABLE[i][1], TABLE[i][2]};
+    }
+
+    private static String lookup(String lang, String english) {
+        int column = ZH.equals(lang) ? 1 : MS.equals(lang) ? 2 : 0;
+        for (int i = 0; i < TABLE.length; i++) {
+            if (TABLE[i][0].equals(english)) {
+                return TABLE[i][column];
+            }
+        }
+        return null;
+    }
+
+    private static String fill(String text, Object[] args) {
+        String result = text;
+        for (int i = 0; i < args.length; i++) {
+            result = result.replace("{" + i + "}", String.valueOf(args[i]));
+        }
+        return result;
+    }
+}

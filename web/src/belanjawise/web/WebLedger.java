@@ -52,6 +52,7 @@ public class WebLedger {
     private final int skippedLines;
     /** Copies the data files to Supabase after every save, or null when Supabase is not set up. */
     private final SupabaseSync cloud;
+    private final String dataDir;
 
     /**
      * Loads every file, and on the first run creates the admin account and the Malaysian keywords.
@@ -77,6 +78,7 @@ public class WebLedger {
         this.files = new FileManager(dataDir);
         this.configPath = configPath;
         this.cloud = cloud;
+        this.dataDir = dataDir;
         if (cloud != null) {
             try {
                 cloud.pull();
@@ -111,6 +113,18 @@ public class WebLedger {
     /** Writes every store to its file, and to Supabase when it is set up. */
     public synchronized void save() {
         files.saveAll(users, transactions, budgets, rules, profiles);
+        if (cloud != null) {
+            cloud.push();
+        }
+    }
+
+    /** The data folder (data/ normally). */
+    public String dataDir() {
+        return dataDir;
+    }
+
+    /** Uploads changed data files to Supabase now (used for files other classes write, like sessions.txt). */
+    public synchronized void pushToCloud() {
         if (cloud != null) {
             cloud.push();
         }
@@ -279,6 +293,34 @@ public class WebLedger {
         return t != null && t.getUsername().equals(username) ? t : null;
     }
 
+    /**
+     * Changes one of the user's transactions: date, amount, description, category and payment app.
+     * It keeps its id and type (expense, income or transfer; a transfer's category stays Internal).
+     * For an expense the category is learned for the merchant. The caller checks the values.
+     *
+     * @return the changed transaction, or null when the user has no transaction with this id
+     */
+    public synchronized Transaction edit(String username, int id, String date, long amountSen, String description,
+                                         String category, String source) {
+        Transaction old = findOwn(username, id);
+        if (old == null) {
+            return null;
+        }
+        Transaction changed;
+        if ("EXPENSE".equals(old.getType())) {
+            changed = new Expense(id, username, date, amountSen, category, description, source);
+            classifier.learn(username, description, category);
+        } else if ("INCOME".equals(old.getType())) {
+            changed = new Income(id, username, date, amountSen, category, description, source);
+        } else {
+            changed = new Transfer(id, username, date, amountSen, Category.INTERNAL, description, source);
+        }
+        transactions.delete(id, username);
+        transactions.add(changed);
+        save();
+        return changed;
+    }
+
     /** Changes a transaction's category (learning the merchant rule for an expense) and saves. */
     public synchronized void changeCategory(Transaction t, String category) {
         t.setCategory(category);
@@ -437,44 +479,89 @@ public class WebLedger {
      * @return one line per notification, then "Imported X, skipped Y"
      */
     public String importNotifications(String username, String pasted, String date) {
-        String[] blocks = splitBlocks(pasted);
+        Imported[] all = importEach(username, pasted, date);
         StringBuilder result = new StringBuilder();
         int imported = 0;
-        int skipped = 0;
+        for (int i = 0; i < all.length; i++) {
+            if (all[i].transaction == null) {
+                result.append("Skipped: ").append(all[i].error);
+            } else {
+                Transaction t = all[i].transaction;
+                result.append(t.describe()).append("  [").append(PaymentApp.label(t.getSource())).append(']');
+                if (all[i].checkCategory) {
+                    result.append("  (check the category)");
+                } else if (all[i].categoryFromAi) {
+                    result.append("  (category from AI)");
+                }
+                if ("EXPENSE".equals(t.getType())) {
+                    String warning = reports.budgetWarning(username, t.getCategory(), date.substring(0, 7));
+                    if (warning != null) {
+                        result.append("\n  ").append(warning);
+                    }
+                }
+                imported++;
+            }
+            result.append('\n');
+        }
+        result.append("Imported ").append(imported).append(", skipped ").append(all.length - imported);
+        return result.toString();
+    }
+
+    /** What happened to one pasted notification. */
+    public static class Imported {
+        /** The saved transaction, or null when it was skipped. */
+        public Transaction transaction;
+        /** Why it was skipped (English), or null. */
+        public String error;
+        /** True when the AI chose the category. */
+        public boolean categoryFromAi;
+        /** True when nothing knew the shop and it went to Other: the user should check it. */
+        public boolean checkCategory;
+    }
+
+    /**
+     * Imports pasted notifications (blank line between them), like importNotifications, but returns
+     * one result per notification so the page can show them in the user's language.
+     */
+    public Imported[] importEach(String username, String pasted, String date) {
+        return importEach(username, pasted, date, null);
+    }
+
+    /**
+     * Like importEach, but every notification is saved under this payment app (when it is a known app
+     * other than Manual) instead of the app guessed from the text. The phone app sends it, because it
+     * knows which app showed the notification.
+     */
+    public Imported[] importEach(String username, String pasted, String date, String appHint) {
+        boolean useHint = PaymentApp.isKnown(appHint) && !PaymentApp.MANUAL.equals(appHint);
+        String[] blocks = splitBlocks(pasted);
+        Imported[] results = new Imported[blocks.length];
         for (int i = 0; i < blocks.length; i++) {
+            Imported r = new Imported();
             try {
                 ParsedNotification n = parseNotification(blocks[i]);
+                String app = useHint ? appHint : n.getApp();
                 String merchant = n.getMerchant() == null || n.getMerchant().isEmpty()
-                        ? PaymentApp.label(n.getApp()) : n.getMerchant();
-                Transaction t;
-                String note = "";
+                        ? PaymentApp.label(app) : n.getMerchant();
                 if ("EXPENSE".equals(n.getType())) {
                     String category = classify(username, merchant);
                     if (category == null) {
                         category = askAiOrOther(username, merchant, n.getAmountSen());
-                        note = Category.OTHER.equals(category) ? "  (check the category)" : "  (category from AI)";
+                        r.checkCategory = Category.OTHER.equals(category);
+                        r.categoryFromAi = !r.checkCategory;
                     }
-                    t = addExpense(username, merchant, n.getAmountSen(), date, n.getApp(), category);
-                    String warning = reports.budgetWarning(username, category, date.substring(0, 7));
-                    if (warning != null) {
-                        note += "\n  " + warning;
-                    }
+                    r.transaction = addExpense(username, merchant, n.getAmountSen(), date, app, category);
                 } else if ("INCOME".equals(n.getType())) {
-                    t = addIncome(username, merchant, n.getAmountSen(), date, n.getApp(), n.getFixedCategory());
+                    r.transaction = addIncome(username, merchant, n.getAmountSen(), date, app, n.getFixedCategory());
                 } else {
-                    t = addTransfer(username, merchant, n.getAmountSen(), date, n.getApp());
+                    r.transaction = addTransfer(username, merchant, n.getAmountSen(), date, app);
                 }
-                result.append(t.describe()).append("  [").append(PaymentApp.label(n.getApp())).append(']')
-                        .append(note);
-                imported++;
             } catch (InvalidInputException | RuntimeException e) {
-                result.append("Skipped: ").append(e.getMessage());
-                skipped++;
+                r.error = e.getMessage();
             }
-            result.append('\n');
+            results[i] = r;
         }
-        result.append("Imported ").append(imported).append(", skipped ").append(skipped);
-        return result.toString();
+        return results;
     }
 
     /** The AI's category for this merchant, or Other when the AI is unavailable or unsure. */

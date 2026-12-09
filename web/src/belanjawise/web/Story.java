@@ -26,8 +26,8 @@ public class Story {
     private static final String[] APPS = {"Touch 'n Go", "ShopeePay", "GrabPay", "Boost", "Maybank MAE", "CIMB"};
     private static final int[] SPENT = {342, 228, 276, 118, 196, 124};
 
-    /** The story section. */
-    public static String html() {
+    /** The story section, in the user's language (the sample notifications stay as the apps write them). */
+    public static String html(String lang) {
         int total = 0;
         for (int i = 0; i < SPENT.length; i++) {
             total += SPENT[i];
@@ -41,18 +41,23 @@ public class Story {
         b.append("<section class=\"story\" data-step=\"0\" aria-labelledby=\"story-title\"><div class=\"stage\">");
 
         // the words: four chapters along a security thread that fills as you scroll
-        b.append("<div class=\"chapters\"><h2 id=\"story-title\" class=\"story-kicker\">How it works</h2>")
+        b.append("<div class=\"chapters\"><h2 id=\"story-title\" class=\"story-kicker\">")
+                .append(Html.esc(I18n.t(lang, "How it works"))).append("</h2>")
                 .append("<div class=\"rail\" aria-hidden=\"true\"></div>");
-        chapter(b, 0, "Six apps. Six inboxes.",
-                "Touch 'n Go, ShopeePay, GrabPay, Boost, MAE and CIMB each tell you a little. None of them tells you the month.");
-        chapter(b, 1, "Paste them. They sort themselves.",
-                "BelanjaWise reads the app, the shop and the amount, files each payment under a category, and sets aside "
-                        + "reloads between your own accounts, because those are not spending.");
-        chapter(b, 2, "Every app becomes a strand.",
-                "Your payments are printed into one note. Each app's strand is as thick as its share of what you spent.");
-        b.append("<article class=\"chapter\" data-c=\"3\"><span class=\"k\">04 / 04</span><h3>The month, in one picture.</h3>")
-                .append("<p>One total, where it went, and what the rest of the month looks like at this pace.</p>")
-                .append("<a class=\"button\" href=\"#join\">Create your ledger</a></article></div>");
+        chapter(b, 0, I18n.t(lang, "Six apps. Six inboxes."),
+                I18n.t(lang, "Touch 'n Go, ShopeePay, GrabPay, Boost, MAE and CIMB each tell you a little. None of them tells "
+                        + "you the month."));
+        chapter(b, 1, I18n.t(lang, "Paste them. They sort themselves."),
+                I18n.t(lang, "BelanjaWise reads the app, the shop and the amount, files each payment under a category, and "
+                        + "sets aside reloads between your own accounts, because those are not spending."));
+        chapter(b, 2, I18n.t(lang, "Every app becomes a strand."),
+                I18n.t(lang, "Your payments are printed into one note. Each app's strand is as thick as its share of what "
+                        + "you spent."));
+        b.append("<article class=\"chapter\" data-c=\"3\"><span class=\"k\">04 / 04</span><h3>")
+                .append(Html.esc(I18n.t(lang, "The month, in one picture."))).append("</h3><p>")
+                .append(Html.esc(I18n.t(lang, "One total, where it went, and what the rest of the month looks like at this pace.")))
+                .append("</p><a class=\"button\" href=\"#join\">").append(Html.esc(I18n.t(lang, "Create your ledger")))
+                .append("</a></article></div>");
 
         // the picture
         b.append("<div class=\"scene-fit\" aria-hidden=\"true\"><svg class=\"waves\" viewBox=\"0 0 1200 600\" preserveAspectRatio=\"none\">");
@@ -67,11 +72,12 @@ public class Story {
             b.append("<div class=\"n").append(own ? " own" : "").append("\"><i style=\"background:var(").append(NOTES[i][1])
                     .append(")\"></i><div class=\"n-t\"><b>").append(Html.esc(NOTES[i][0])).append("</b><span>")
                     .append(Html.esc(NOTES[i][2])).append("</span></div><em>").append(NOTES[i][3]).append("</em><span class=\"tagc\">")
-                    .append(own ? "Own transfer, not spending" : Html.esc(NOTES[i][4])).append("</span></div>");
+                    .append(Html.esc(I18n.t(lang, own ? "Own transfer, not spending" : NOTES[i][4]))).append("</span></div>");
         }
         b.append(Note.rosette(false, weights));
         b.append("<div class=\"printed\"><div class=\"rm\"><small>RM</small><span data-story-total>")
-                .append(String.format("%,d", total)).append("</span></div><span class=\"cap\">Sample month · six apps</span><div class=\"apps\">");
+                .append(String.format("%,d", total)).append("</span></div><span class=\"cap\">").append(Html.esc(I18n.t(lang, "Sample month · six apps")))
+                .append("</span><div class=\"apps\">");
         for (int i = 0; i < APPS.length; i++) {
             b.append("<div><span>").append(Html.esc(APPS[i])).append("</span><i style=\"--to:")
                     .append(String.format(java.util.Locale.ROOT, "%.3f", (double) SPENT[i] / SPENT[0]))

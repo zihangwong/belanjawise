@@ -1,0 +1,5 @@
+// The BelanjaWise Android app: the web app in a WebView plus a notification listener that sends
+// payment notifications to it. Plain Android SDK, no libraries.
+plugins {
+    id 'com.android.application' version '8.11.0' apply false
+}

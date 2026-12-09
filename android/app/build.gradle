@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The server the app opens. Build for another server with: gradle assembleDebug -PserverUrl=http://10.0.2.2:8080
+def serverUrl = project.findProperty('serverUrl') ?: 'https://belanjawise-6t77.onrender.com'
+
+android {
+    namespace 'my.belanjawise.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'my.belanjawise.app'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+        buildConfigField 'String', 'SERVER_URL', "\"${serverUrl}\""
+        // plain http only for a server on this computer while developing
+        manifestPlaceholders = [cleartext: serverUrl.startsWith('http://') ? 'true' : 'false']
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Signed with the debug key so the APK can be installed for demos. For a store release,
+            // make your own keystore (never commit it) and sign with that instead.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

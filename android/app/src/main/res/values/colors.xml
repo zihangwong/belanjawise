@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the ink-tng color of the web design -->
+    <color name="ink">#2B5AA8</color>
+    <color name="note">#EEF2EE</color>
+    <color name="text">#17202B</color>
+</resources>

@@ -18,8 +18,9 @@ public class Chapters {
     }
 
     /** The rail of chapter links, fixed at the side on wide screens. Each entry is {id, label}. */
-    static String rail(String[][] chapters) {
-        StringBuilder b = new StringBuilder("<nav class=\"chap-rail\" aria-label=\"Dashboard chapters\"><ol>");
+    static String rail(String lang, String[][] chapters) {
+        StringBuilder b = new StringBuilder("<nav class=\"chap-rail\" aria-label=\"")
+                .append(Html.esc(I18n.t(lang, "Dashboard chapters"))).append("\"><ol>");
         for (int i = 0; i < chapters.length; i++) {
             b.append("<li><a href=\"#").append(chapters[i][0]).append("\"><i></i><span>").append(Html.esc(chapters[i][1]))
                     .append("</span></a></li>");

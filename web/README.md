@@ -58,11 +58,17 @@ Good to know about the free plans:
 | Add | Forms to add an expense, paste notifications, add income and set budgets |
 | Add expense | Chooses the category automatically (learned rule, then Malaysian keyword, then AI). When nothing knows the shop, you confirm the AI's suggestion or pick one yourself. The choice is remembered. |
 | Paste notifications | Paste one or many notifications from TNG, ShopeePay, GrabPay, Boost or a bank, with a blank line between them. Each one is parsed, classified and saved, or skipped with the reason. |
-| Transactions | Any month. Change a category (BelanjaWise learns it), mark a payment as **between my own accounts**, or delete it. |
+| Transactions | Any month, newest first. **Edit** a payment (date, amount, description, category, app), change a category (BelanjaWise learns it), mark a payment as **between my own accounts**, or delete it. |
 | Subscriptions | Every service that keeps charging, with its monthly and yearly cost, last and next expected charge, the app it is paid with, and whether it is still charging. |
 | Report | The monthly report with `#` bars, also saved to `data/reports/`. |
 | Advice | AI advice for the month. With an income, it adds a savings and investing section. When the AI is unavailable, it shows the rule-based tips from `AdviceRules`. |
-| Settings | Monthly income, whether the AI is set up, and **Load demo data** (four months of sample payments for an empty account, for presentations). |
+| Settings | Language, how to install the app on a phone, monthly income, whether the AI is set up, and **Load demo data** (four months of sample payments for an empty account, for presentations). |
+
+**Budget alerts.** Set a monthly limit per category on the Add page. When a category reaches **80%** you get a warning right after adding, importing or editing a payment, and another at **100%**. The dashboard shows every budget as a bar and lists the ones that need attention at the top.
+
+**Languages.** Every page is in English, 中文 or Bahasa Melayu. The browser's language is used first; the links at the bottom of every page change it (kept in a cookie for a year). The monthly report and the advice text are still English only.
+
+**Install on a phone (PWA).** Android Chrome: menu > *Install app*. iPhone Safari: Share > *Add to Home Screen*. It then opens like an app with its own icon. On Android, sharing text (a receipt or a copied notification) to BelanjaWise opens the paste form with that text. Without internet it shows an offline page; no data is stored on the phone. A website cannot read other apps' notifications by itself: the **Android app** in [`../android`](../android/README.md) shows these same pages and records payment notifications automatically, through `POST /api/notifications`.
 
 ## How the numbers are worked out
 
@@ -81,7 +87,10 @@ All of it is in `Insights.java` and tested in `web/test/belanjawise/web/Insights
 | `web/src/belanjawise/web/WebMain.java` | Starts the server and prints the addresses |
 | `web/src/belanjawise/web/WebServer.java` | One method per page, plain HTML forms, a redirect after every form |
 | `web/src/belanjawise/web/WebLedger.java` | Loads and saves the stores with `FileManager`, and wires up the classifier, reports, AI and advice |
-| `web/src/belanjawise/web/Sessions.java` | Who is logged in, as random tokens in a cookie (arrays, no collections) |
+| `web/src/belanjawise/web/Sessions.java` | Who is logged in: a random token in a cookie for 30 days; only its SHA-256 hash is saved, in `sessions.txt` (and Supabase) |
+| `web/src/belanjawise/web/BudgetAlerts.java` | How much of each budget is used, and when to warn (80% near, 100% over) |
+| `web/src/belanjawise/web/I18n.java` | The English, Chinese and Malay text of every page |
+| `web/src/belanjawise/web/Pwa.java` | The app manifest (with the share target), the offline service worker and the icons, drawn and PNG-encoded in Java |
 | `web/src/belanjawise/web/Insights.java` | Forecast, daily and weekly comparisons, categories, payment apps, subscriptions, rising habits |
 | `web/src/belanjawise/web/Charts.java` | The charts, drawn on the server as SVG (no JavaScript); hover a bar or slice for its value |
 | `web/src/belanjawise/web/SupabaseSync.java` | Downloads the data files from Supabase at startup and uploads the changed ones after every save |
@@ -91,7 +100,7 @@ All of it is in `Insights.java` and tested in `web/test/belanjawise/web/Insights
 Notes:
 
 - Requests are handled one at a time, so two requests never change the stores together. An AI call can take up to 20 seconds, and other requests wait during that time.
-- Logins are kept in memory, so everyone has to log in again after the server restarts. Data is saved to `data/` after every change.
+- Logins last 30 days and survive a restart (`data/sessions.txt`, uploaded to Supabase like the other files). Data is saved to `data/` after every change.
 - Until the team's `NotificationReader` is finished, pasted notifications are read by the TNG parser and the app is guessed from the text. `WebLedger.parseNotification` switches to `NotificationReader` automatically once it works.
 - Don't run the console version and the web version on the same `data/` folder at the same time. Each one saves its own copy of the data and would overwrite the other's changes.
 - This is a local demo server using plain HTTP. Use it on your own computer or a trusted Wi-Fi, not on the public internet.
