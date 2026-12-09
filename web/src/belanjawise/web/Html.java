@@ -61,8 +61,15 @@ public final class Html {
                 + "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
                 + "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>"
                 + "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap\">"
-                + "<style>" + CSS + CHART_CSS + LANDING_CSS + UX_CSS + Story.CSS + Chapters.CSS + Viz.CSS + CONTROLS_CSS + Glass.CSS + "</style></head>";
+                + STYLE;
     }
+
+    /**
+     * All the page CSS in one style element. Joined at run time: as one compile-time constant it would
+     * pass the class file's 64 KB limit for a single string.
+     */
+    private static final String STYLE = String.join("", "<style>", Html.CSS, Html.CHART_CSS, Html.LANDING_CSS, Html.UX_CSS, Story.CSS,
+            Chapters.CSS, Viz.CSS, Html.CONTROLS_CSS, Glass.CSS, "</style></head>");
 
     /** The BelanjaWise mark and wordmark. */
     private static String brand() {

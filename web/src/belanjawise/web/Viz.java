@@ -190,15 +190,30 @@ public class Viz {
      * red past the limit, and the words say so too (never colour alone).
      */
     public static String meter(String lang, String label, long spent, long limit, String ofWhat) {
+        return meter(lang, label, spent, limit, ofWhat, -1, 0, false);
+    }
+
+    /**
+     * A meter that also knows the month: a thin mark on the track shows how much of the month has gone
+     * (monthPercent, or -1 for none), and onPace turns it amber before 80% with the month-end figure
+     * in words ("On pace for RM620").
+     */
+    public static String meter(String lang, String label, long spent, long limit, String ofWhat, long monthPercent,
+                               long forecast, boolean onPace) {
         long used = limit <= 0 ? 0 : spent * 100 / limit;
-        String state = used > 100 ? "over" : used >= 80 ? "near" : "ok";
+        String state = used > 100 ? "over" : used >= 80 ? "near" : onPace ? "near pace" : "ok";
         String words = used > 100 ? "&#9888; " + esc(t(lang, "Over by {0}", Money.format(spent - limit)))
                 : used >= 80 ? "&#9888; " + esc(t(lang, "{0} left", Money.format(limit - spent)))
+                : onPace ? "&#9888; " + esc(t(lang, "On pace for {0}", Money.format(forecast)))
                 : esc(t(lang, "{0} left", Money.format(limit - spent)));
+        String now = monthPercent < 0 || monthPercent >= 100 ? ""
+                : "<b class=\"m-now\" style=\"left:" + monthPercent + "%\"></b>";
+        String tip = label + ": " + used + "% " + ofWhat
+                + (now.isEmpty() ? "" : " · " + t(lang, "{0}% of the month gone", monthPercent));
         return "<div class=\"meter " + state + "\"><span class=\"m-name\">" + esc(label)
                 + "</span><span class=\"m-track\" role=\"img\" aria-label=\"" + esc(label + ": " + Money.format(spent)
-                + " / " + Money.format(limit) + ", " + used + "%") + "\" data-tip=\"" + esc(label + ": " + used + "% "
-                + ofWhat) + "\"><i style=\"width:" + Math.min(100, used) + "%\"></i></span><span class=\"m-fig\">"
+                + " / " + Money.format(limit) + ", " + used + "%") + "\" data-tip=\"" + esc(tip)
+                + "\"><i style=\"width:" + Math.min(100, used) + "%\"></i>" + now + "</span><span class=\"m-fig\">"
                 + Money.format(spent) + " <span class=\"muted\">/ " + Money.format(limit) + "</span><span class=\"m-say\">"
                 + words + "</span></span></div>";
     }
@@ -343,7 +358,8 @@ public class Viz {
             .meter{display:grid;grid-template-columns:minmax(100px,150px) minmax(0,1fr) minmax(150px,auto);gap:14px;align-items:center;min-height:44px;border-bottom:1px solid var(--rule)}
             .meter:last-child{border-bottom:0}
             .m-name{font-weight:600}
-            .m-track{height:10px;border-radius:5px;background:color-mix(in srgb,var(--mark) 18%,transparent);overflow:hidden;cursor:crosshair}
+            .m-track{position:relative;height:10px;border-radius:5px;background:color-mix(in srgb,var(--mark) 18%,transparent);overflow:hidden;cursor:crosshair}
+            .m-now{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink);opacity:.6}
             .m-track i{display:block;height:100%;border-radius:5px;background:var(--mark);transform-origin:left;transform:scaleX(var(--v,1))}
             .meter.near .m-track{background:color-mix(in srgb,var(--warn) 20%,transparent)}.meter.near .m-track i{background:var(--warn)}
             .meter.over .m-track{background:color-mix(in srgb,var(--bad) 20%,transparent)}.meter.over .m-track i{background:var(--bad)}

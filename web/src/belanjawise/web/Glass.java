@@ -183,6 +183,22 @@ final class Glass {
             -webkit-mask-image:none;mask-image:none}
             .g-qa a{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--ink);
             text-decoration:none;text-align:center;line-height:1.2;min-height:44px}
+            .g-safe{padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+            .g-safe-top{display:flex;justify-content:space-between;align-items:center}
+            .g-safe h2{margin:0;font-size:12px;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0;font-stretch:100%}
+            .g-est{font-size:11px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--g-cell);color:var(--muted)}
+            .g-safe .big{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1.1;color:var(--mint-deep)}
+            .g-safe.neg .big{color:var(--bad)}
+            .g-safe .ln{margin:0;font-size:13px;color:var(--ink-2)}
+            .g-safe .g-fast{color:var(--bad);font-weight:500}.g-safe .g-fast:before{content:"\\26A0\\FE0E  "}
+            .g-split{display:flex;gap:2px;height:10px;margin:10px 0 6px;border-radius:5px;overflow:hidden}
+            .g-split i{display:block;min-width:0}
+            .g-safe .s{background:var(--ink)}.g-safe .b{background:var(--warn)}.g-safe .l{background:var(--mint)}
+            .g-key{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink-2)}
+            .g-key a{color:inherit;text-decoration:none}
+            .g-key i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+            .g-key b{font-weight:600;color:var(--ink)}
+            .g-safe .from{margin:4px 0 0;font-size:11px;color:var(--muted)}
             .g-ai{display:block;padding:16px 18px;min-height:128px;overflow:hidden;color:var(--ink);text-decoration:none}
             .g-ai .g-orb{width:92px;height:92px;right:22px;top:18px}
             .g-ai .txt{position:relative;z-index:1;width:62%;display:flex;flex-direction:column;gap:4px}

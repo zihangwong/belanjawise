@@ -452,6 +452,41 @@ public class Insights {
         return sum;
     }
 
+    // ----- safe to spend -----
+
+    /**
+     * Subscriptions still to charge this month: still charging, not charged yet this month, and
+     * expected by the month's last day. Their latest amount each.
+     */
+    public long subscriptionsDueThisMonth() {
+        Subscription[] subs = subscriptions();
+        String thisMonth = month.toString();
+        String lastDay = month.atEndOfMonth().toString();
+        long sum = 0;
+        for (int i = 0; i < subs.length; i++) {
+            Subscription s = subs[i];
+            if (s.active && s.lastDate != null && !s.lastDate.startsWith(thisMonth) && s.nextExpected != null
+                    && s.nextExpected.compareTo(lastDay) <= 0) {
+                sum += s.monthlyCost;
+            }
+        }
+        return sum;
+    }
+
+    /**
+     * What is left to spend freely this month: the monthly income, minus what is already spent, minus
+     * the subscriptions still to charge. Negative when spending is already past the income. An estimate
+     * from the payments the app has captured, not a bank balance.
+     */
+    public long safeToSpend(long monthlyIncome) {
+        return monthlyIncome - monthToDate() - subscriptionsDueThisMonth();
+    }
+
+    /** Days left in the month, today included. */
+    public int daysLeftInMonth() {
+        return month.lengthOfMonth() - today.getDayOfMonth() + 1;
+    }
+
     /** True when a should be listed after b. */
     private static boolean comesAfter(Subscription a, Subscription b) {
         if (a.active != b.active) {

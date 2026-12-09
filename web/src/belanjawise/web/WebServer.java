@@ -387,8 +387,8 @@ public class WebServer implements HttpHandler {
             }
         }
         if (shown == 0) {
-            b.append("<p class=\"muted\">").append(esc(t("No budgets yet. You get a warning when a category reaches 80%, "
-                    + "and another when it goes over."))).append("</p>");
+            b.append("<p class=\"muted\">").append(esc(t("No budgets yet. You get a warning when a category spends faster "
+                    + "than the month goes, when it reaches 80%, and when it goes over."))).append("</p>");
         }
         b.append("<form method=\"post\" action=\"/budget\"><div class=\"row\"><div><label for=\"bc\">")
                 .append(esc(t("Category"))).append("</label>")
@@ -591,6 +591,11 @@ public class WebServer implements HttpHandler {
                 delta(in.thisWeekToDate(), in.lastWeekSamePeriod(), "last week by this day")));
         if (income > 0) {
             long saved = income - forecast;
+            long safe = in.safeToSpend(income);
+            b.append(tile(t("Safe to spend"), safe < 0 ? "\u2212" + Money.format(-safe) : Money.format(safe),
+                    "<span class=\"d" + (safe < 0 ? " up\">" + esc(t("past your income, bills included"))
+                            : "\">" + esc(t("about {0} a day, {1} days left", Money.format(safe / in.daysLeftInMonth()),
+                            in.daysLeftInMonth()))) + "</span>"));
             b.append(tile(t("Expected savings"), Money.format(Math.max(0, saved)),
                     "<span class=\"d" + (saved < 0 ? " up\">" + esc(t("Forecast is {0} over your income", Money.format(-saved)))
                             : "\">" + esc(t("{0}% of your {1} income", Charts.percent(saved, income), Money.format(income))))
@@ -810,6 +815,10 @@ public class WebServer implements HttpHandler {
         b.append("<div class=\"g-fore\"><span>").append(esc(t("Month ends near"))).append("</span><b>")
                 .append(Money.format(forecast)).append("</b></div></div>");
 
+        if (income > 0) {
+            b.append(safeCard(in, income, mtd));
+        }
+
         // quick actions
         String[][] quick = {{"/add", "Add", "plus"}, {"/add#budgets", "Budgets", "gauge"}, {"/transactions", "Transactions", "list"},
             {"/advice", "Advice", "sparkle"}, {"/report", "Report", "chart"}};
@@ -839,7 +848,7 @@ public class WebServer implements HttpHandler {
             line = t("Expected savings by month end");
             figure = Money.format(Math.max(0, income - forecast));
         } else {
-            title = t("Set your income to see what you keep");
+            title = t("Set your income to see what is safe to spend");
             line = t("Takes a few seconds in Settings");
             figure = "";
             href = "/settings";
@@ -881,6 +890,45 @@ public class WebServer implements HttpHandler {
         } else {
             b.append("<div class=\"g-cards\">").append(cards).append("</div>");
         }
+        return b.append("</section>").toString();
+    }
+
+    /**
+     * Safe to spend on the app's home: the income minus what is spent and the subscriptions still to
+     * charge, per day for the rest of the month, with the split as one bar and a key in words.
+     */
+    private String safeCard(Insights in, long income, long mtd) {
+        long bills = in.subscriptionsDueThisMonth();
+        long safe = in.safeToSpend(income);
+        int days = in.daysLeftInMonth();
+        long left = Math.max(0, safe);
+        StringBuilder b = new StringBuilder("<section class=\"g-safe glass").append(safe < 0 ? " neg" : "")
+                .append("\" aria-labelledby=\"safe-t\"><div class=\"g-safe-top\"><h2 id=\"safe-t\">").append(esc(t("Safe to spend")))
+                .append("</h2><span class=\"g-est\">").append(esc(t("estimate"))).append("</span></div>");
+        b.append("<div class=\"big\">").append(safe < 0 ? "\u2212" + Money.format(-safe) : Money.format(safe)).append("</div>");
+        String line;
+        if (safe < 0) {
+            line = t("Spending and bills are {0} past your income this month", Money.format(-safe));
+        } else if (days <= 1) {
+            line = t("All of it is for today, the last day of the month");
+        } else {
+            line = t("About {0} a day for the next {1} days", Money.format(left / days), days);
+        }
+        b.append("<p class=\"ln\">").append(esc(line)).append("</p>");
+        if (safe >= 0 && days > 1 && in.averagePerDay() > left / days) {
+            b.append("<p class=\"ln g-fast\">").append(esc(t("So far you spend about {0} a day", Money.format(in.averagePerDay()))))
+                    .append("</p>");
+        }
+        b.append("<div class=\"g-split\" role=\"img\" aria-label=\"").append(esc(t("Spent") + " " + Money.format(mtd) + ", "
+                + t("Bills still to come") + " " + Money.format(bills) + ", " + t("Left") + " " + Money.format(left)))
+                .append("\"><i class=\"s\" style=\"flex:").append(mtd).append("\"></i><i class=\"b\" style=\"flex:").append(bills)
+                .append("\"></i><i class=\"l\" style=\"flex:").append(left).append("\"></i></div>");
+        b.append("<ul class=\"g-key\"><li><i class=\"s\"></i>").append(esc(t("Spent"))).append(" <b>").append(Money.format(mtd))
+                .append("</b></li><li><a href=\"/subscriptions\"><i class=\"b\"></i>").append(esc(t("Bills still to come")))
+                .append(" <b>").append(Money.format(bills)).append("</b></a></li><li><i class=\"l\"></i>").append(esc(t("Left")))
+                .append(" <b>").append(Money.format(left)).append("</b></li></ul>");
+        b.append("<p class=\"from\">").append(esc(t("From your {0} monthly income and the payments captured so far",
+                Money.format(income)))).append("</p>");
         return b.append("</section>").toString();
     }
 
@@ -927,18 +975,29 @@ public class WebServer implements HttpHandler {
     /** A budget as a labelled progress bar; near and over also say so in words, not only in color. */
     private String budgetBar(BudgetAlerts.Status s) {
         // same meter as the report: amber at 80%, red past the limit, and the words say so too
-        return Viz.meter(lang, I18n.category(lang, s.category), s.used, s.limit, t("of the budget"));
+        return Viz.meter(lang, I18n.category(lang, s.category), s.used, s.limit, t("of the budget"), s.monthPercent,
+                s.forecast, BudgetAlerts.PACE.equals(s.level));
     }
 
-    /** The warning text for a category at 80% or more of its budget. */
+    /** The warning text for a category on pace to go over, at 80% or past its budget. */
     private String budgetAlertText(BudgetAlerts.Status s) {
         String category = I18n.category(lang, s.category);
         if (BudgetAlerts.OVER.equals(s.level)) {
             return t("Over budget: {0} is at {1} of {2} ({3}%) this month, {4} more than planned.", category,
                     Money.format(s.used), Money.format(s.limit), s.percent, Money.format(s.used - s.limit));
         }
-        return t("Almost at your budget: {0} is at {1} of {2} ({3}%) this month, {4} left.", category,
+        if (BudgetAlerts.PACE.equals(s.level)) {
+            return t("Spending too fast: {0} has used {1}% of its {2} budget with {3}% of the month gone. "
+                    + "At this pace it ends near {4}.", category, s.percent, Money.format(s.limit), s.monthPercent,
+                    Money.format(s.forecast));
+        }
+        String near = t("Almost at your budget: {0} is at {1} of {2} ({3}%) this month, {4} left.", category,
                 Money.format(s.used), Money.format(s.limit), s.percent, Money.format(s.limit - s.used));
+        if (s.monthPercent > 0 && s.monthPercent < 100) {
+            near += " " + (s.forecast > s.limit ? t("At this pace it ends near {0}.", Money.format(s.forecast))
+                    : t("At this pace you stay within it."));
+        }
+        return near;
     }
 
     /** The budget alert after an expense in this category and month changed, or null. */

@@ -27,6 +27,7 @@ public class InsightsTest {
         appsUsedMost();
         subscriptionsAreFound();
         risingHabits();
+        safeToSpend();
         emptyDataNeverFails();
         splitBlocksAndOwnTransfers();
         System.out.println("PASSED " + passed + ", FAILED " + failed);
@@ -191,6 +192,30 @@ public class InsightsTest {
         }
         Insights fresh = new Insights(new Transaction[] {ex("2026-12-05", 99999, Category.FOOD, "A", PaymentApp.TNG)}, TODAY);
         equal("no history, no habit warnings", 0, fresh.risingHabits().length);
+    }
+
+    private static void safeToSpend() {
+        Transaction[] t = {
+            // Netflix last charged 20 Nov -> due again 20 Dec, still to come
+            ex("2026-10-20", 5500, Category.ENTERTAINMENT, "NETFLIX.COM", PaymentApp.CIMB),
+            ex("2026-11-20", 5500, Category.ENTERTAINMENT, "NETFLIX.COM", PaymentApp.CIMB),
+            // Spotify already charged this month -> part of spent, not still to come
+            ex("2026-11-03", 1590, Category.ENTERTAINMENT, "Spotify AB", PaymentApp.CIMB),
+            ex("2026-12-03", 1590, Category.ENTERTAINMENT, "Spotify AB", PaymentApp.CIMB),
+            // cancelled in August -> not due
+            ex("2026-07-15", 2990, Category.ENTERTAINMENT, "Disney+ Hotstar", PaymentApp.CIMB),
+            ex("2026-08-15", 2990, Category.ENTERTAINMENT, "Disney+ Hotstar", PaymentApp.CIMB),
+            ex("2026-12-02", 10000, Category.FOOD, "Mamak", PaymentApp.TNG),
+            ex("2026-12-08", 5000, Category.FOOD, "Kopitiam", PaymentApp.TNG),
+            // moving money to an e-wallet is not spending
+            new Transfer(nextId++, "ali", "2026-12-04", 20000, Category.INTERNAL, "Reload", PaymentApp.MAE),
+        };
+        Insights in = new Insights(t, TODAY);
+        equal("bills still to come", 5500L, in.subscriptionsDueThisMonth());
+        equal("safe to spend", 100000L - 16590 - 5500, in.safeToSpend(100000));
+        equal("days left, today included", 22, in.daysLeftInMonth());
+        isTrue("past the income is negative", in.safeToSpend(20000) < 0);
+        equal("nothing at all", 50000L, new Insights(null, TODAY).safeToSpend(50000));
     }
 
     private static void emptyDataNeverFails() {

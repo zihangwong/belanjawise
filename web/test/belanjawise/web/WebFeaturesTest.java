@@ -171,6 +171,23 @@ public class WebFeaturesTest {
         check("no budget, no alert", BudgetAlerts.check(budgets, mine, Category.SHOPPING, "2026-12") == null);
         BudgetAlerts.Status[] all = BudgetAlerts.forMonth(budgets, mine, "2026-12");
         check("forMonth lists every budget", all.length == 2 && all[1].used == 1000 && all[1].level == null);
+
+        // pace: day 10 of 31 with 50% of the transport budget used -> ends near 155%
+        java.time.LocalDate day10 = java.time.LocalDate.of(2026, 12, 10);
+        Transaction[] fast = {new Expense(6, "amy", "2026-12-04", 2500, Category.TRANSPORT, "Grab", PaymentApp.MANUAL)};
+        BudgetAlerts.Status pace = BudgetAlerts.check(budgets, fast, Category.TRANSPORT, "2026-12", day10);
+        check("spending faster than the month is on pace to go over", pace != null && BudgetAlerts.PACE.equals(pace.level)
+                && pace.forecast == 7750 && pace.monthPercent == 32);
+        check("same spend on day 25 is fine", BudgetAlerts.check(budgets, fast, Category.TRANSPORT, "2026-12",
+                java.time.LocalDate.of(2026, 12, 25)) == null);
+        check("no pace warning in the first week", BudgetAlerts.check(budgets, fast, Category.TRANSPORT, "2026-12",
+                java.time.LocalDate.of(2026, 12, 4)) == null);
+        check("a past month has no pace", BudgetAlerts.check(budgets, fast, Category.TRANSPORT, "2026-12",
+                java.time.LocalDate.of(2027, 1, 10)) == null);
+        check("80% still wins over pace", BudgetAlerts.NEAR.equals(BudgetAlerts.check(budgets, mine, Category.FOOD, "2026-12",
+                day10).level));
+        check("onPaceToGoOver rule", BudgetAlerts.onPaceToGoOver(3000, 10000, 7, 30)
+                && !BudgetAlerts.onPaceToGoOver(2000, 10000, 7, 30) && !BudgetAlerts.onPaceToGoOver(9000, 10000, 30, 30));
     }
 
     private static void importEachReportsEveryNotification(File dir) {
