@@ -354,6 +354,18 @@ public class WebFeaturesTest {
             String[] empty = post(base + "/api/notifications", "text=", cookie);
             check("empty text is refused", "400".equals(empty[0]));
             check("only POST", "405".equals(get(base + "/api/notifications", cookie)));
+
+            // the app keeps its look on every page, also for requests sent without its user agent
+            String[] appFirst = page(base + "/transactions", cookie, "Mozilla/5.0 BelanjaWiseApp/1.0");
+            check("app request gets the app cookie", appFirst[2] != null && appFirst[2].startsWith("bw_app=1"));
+            check("app page has the app look", appFirst[1].contains("<body class=\"app\">"));
+            check("app page removes the service worker", appFirst[1].contains("unregister")
+                    && !appFirst[1].contains("register('/sw.js')"));
+            String[] viaWorker = page(base + "/transactions", cookie + "; bw_app=1", "Mozilla/5.0");
+            check("app cookie alone keeps the app look", viaWorker[1].contains("<body class=\"app\">"));
+            String[] browser = page(base + "/transactions", cookie, "Mozilla/5.0");
+            check("browser keeps the website look", !browser[1].contains("<body class=\"app\">")
+                    && browser[1].contains("register('/sw.js')") && browser[2] == null);
         } finally {
             server.stop();
         }
@@ -376,6 +388,18 @@ public class WebFeaturesTest {
         String set = c.getHeaderField("Set-Cookie");
         String session = set == null ? null : set.substring(0, set.indexOf(';'));
         return new String[] {"" + status, body, session};
+    }
+
+    /** GETs a page with a user agent; returns {status, body, the cookie set (or null)}. */
+    private static String[] page(String url, String cookie, String agent) throws Exception {
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+        c.setInstanceFollowRedirects(false);
+        c.setRequestProperty("Cookie", cookie);
+        c.setRequestProperty("User-Agent", agent);
+        int status = c.getResponseCode();
+        String body = new String(c.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        String set = c.getHeaderField("Set-Cookie");
+        return new String[] {"" + status, body, set == null ? null : set.substring(0, set.indexOf(';'))};
     }
 
     private static String get(String url, String cookie) throws Exception {

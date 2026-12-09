@@ -38,6 +38,8 @@ public class WebServer implements HttpHandler {
 
     private static final String COOKIE = "bw_session";
     private static final String LANG_COOKIE = "bw_lang";
+    /** Set on the first request from the Android app, so its later requests count as in the app even without its user agent. */
+    static final String APP_COOKIE = "bw_app";
     private static final int MAX_BODY = 200_000;
 
     private final WebLedger ledger;
@@ -89,7 +91,13 @@ public class WebServer implements HttpHandler {
             here = ex.getRequestURI().getPath() + (raw == null ? "" : "?" + raw);
             String agent = ex.getRequestHeaders().getFirst("User-Agent");
             // BELANJAWISE_APP_PREVIEW=1 shows the app pages in a desktop browser, for local design checks
-            inApp = agent != null && agent.contains(APP_AGENT) || APP_PREVIEW;
+            boolean appAgent = agent != null && agent.contains(APP_AGENT);
+            boolean appCookie = "1".equals(cookie(ex, APP_COOKIE));
+            if (appAgent && !appCookie) {
+                ex.getResponseHeaders().add("Set-Cookie", APP_COOKIE + "=1; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax"
+                        + secure(ex));
+            }
+            inApp = appAgent || appCookie || APP_PREVIEW;
             route(ex);
         } catch (RuntimeException e) {
             send(ex, 500, page(t("Something went wrong"), null, false, null,
