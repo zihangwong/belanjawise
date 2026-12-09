@@ -221,6 +221,10 @@ public class WebServer implements HttpHandler {
             deleteMoneyAccount(ex, user, token, form);
         } else if (path.equals("/insights")) {
             send(ex, 200, insightsPage(user, token));
+        } else if (path.equals("/insights/week.txt")) {
+            WeeklyReview week = WeeklyReview.of(ledger.userData(user.getUsername()));
+            ex.getResponseHeaders().add("Content-Disposition", "attachment; filename=\"belanjawise-week-" + week.to + ".txt\"");
+            sendBytes(ex, "text/plain; charset=utf-8", week.text(lang).getBytes(StandardCharsets.UTF_8), "no-store");
         } else if (path.equals("/planning")) {
             send(ex, 200, planningPage(user, token, query));
         } else if (path.equals("/goals/add") && post) {
@@ -684,13 +688,14 @@ public class WebServer implements HttpHandler {
         String name = user.getUsername();
         LocalDate now = LocalDate.now();
         Insights in = new Insights(ledger.transactions().forUser(name), now);
-        Finding[] spots = Findings.blindSpots(ledger.userData(name), lang);
+        UserData data = ledger.userData(name);
+        Finding[] spots = Findings.blindSpots(data, lang);
         StringBuilder b = new StringBuilder("<h1>").append(esc(t("Insights"))).append("</h1>");
         String spotLine = spots.length == 0 ? esc(t("No blind spots found in your recent spending."))
                 : spots.length == 1 ? t("{0} you may not have noticed.", "<b>" + esc(t("1 thing")) + "</b>")
                 : t("{0} you may not have noticed.", "<b>" + esc(t("{0} things", spots.length)) + "</b>");
         b.append("<section class=\"chap\" id=\"c-spots\"").append(spots.length > 0 ? " data-tone=\"warn\"" : "").append(">")
-                .append(Chapters.head(1, 5, spotLine));
+                .append(Chapters.head(1, 7, spotLine));
         if (spots.length == 0) {
             b.append("<p class=\"card muted\">").append(esc(t("BelanjaWise looks for small payments that add up, payments far "
                     + "above your usual, and categories that keep growing. Nothing stands out right now."))).append("</p>");
@@ -700,14 +705,23 @@ public class WebServer implements HttpHandler {
                     .append(Cards.list(lang, spots, 0, spots.length, "/insights"));
         }
         b.append("</section>");
-        b.append(analytics(in, now, 2, 5));
+        WeeklyReview week = WeeklyReview.of(data);
+        b.append("<section class=\"chap\" id=\"c-week\">").append(Chapters.head(2, 7, esc(week.verdict(lang))))
+                .append(InsightsView.weekly(lang, week)).append("</section>");
+        Memory memory = Memory.of(data);
+        String memoryLine = memory.averageMonths == 0 ? esc(t("Your records so far."))
+                : t("Your usual month: {0}.", "<b>" + Money.format(memory.averageMonth) + "</b>");
+        b.append("<section class=\"chap\" id=\"c-memory\">").append(Chapters.head(3, 7, memoryLine))
+                .append(InsightsView.memory(lang, memory)).append("</section>");
+        b.append(analytics(in, now, 4, 7));
         b.append("<div class=\"card\"><h2>").append(esc(t("More"))).append("</h2><div class=\"actions\">")
                 .append("<a class=\"button secondary\" href=\"/report\">").append(esc(t("Monthly report"))).append("</a>")
                 .append("<a class=\"button secondary\" href=\"/advice\">").append(esc(t("Advice"))).append("</a>")
                 .append("<a class=\"button secondary\" href=\"/subscriptions\">").append(esc(t("Subscriptions"))).append("</a>")
                 .append("</div></div>");
-        b.append(Chapters.rail(lang, new String[][] {{"c-spots", t("Blind spots")}, {"c-days", t("Day by day")},
-            {"c-where", t("Where it went")}, {"c-weeks", t("Week by week")}, {"c-subs", t("Subscriptions")}}));
+        b.append(Chapters.rail(lang, new String[][] {{"c-spots", t("Blind spots")}, {"c-week", t("Weekly review")},
+            {"c-memory", t("Financial memory")}, {"c-days", t("Day by day")}, {"c-where", t("Where it went")},
+            {"c-weeks", t("Week by week")}, {"c-subs", t("Subscriptions")}}));
         return page(t("Insights"), name, false, sessions.takeFlash(token), b.toString());
     }
 
@@ -1164,6 +1178,12 @@ public class WebServer implements HttpHandler {
                 .append(tile(t("Per year"), Money.format(monthly * 12), "<span class=\"d\">" + esc(t("if nothing changes"))
                         + "</span>"))
                 .append("</div>");
+        UserData subData = ledger.userData(user.getUsername());
+        Finding[] watch = Findings.run(new Detector[] {new SubscriptionWatch()}, subData, lang);
+        if (watch.length > 0) {
+            b.append("<section class=\"alerts\" aria-label=\"").append(esc(t("Subscription watch"))).append("\">")
+                    .append(Cards.list(lang, watch, 0, watch.length, "/subscriptions")).append("</section>");
+        }
         if (subs.length > 0) {
             int active = 0;
             for (int i = 0; i < subs.length; i++) {
@@ -1728,7 +1748,7 @@ public class WebServer implements HttpHandler {
     /** Where a button on a list sends the user back to: the home page, or the Transactions page's month. */
     private static String backTo(Form form) {
         String back = form.get("back");
-        if ("/home".equals(back) || "/insights".equals(back) || "/planning".equals(back)) {
+        if ("/home".equals(back) || "/insights".equals(back) || "/planning".equals(back) || "/subscriptions".equals(back)) {
             return back;
         }
         return "/transactions?month=" + validMonth(form.get("month"));
@@ -1887,9 +1907,20 @@ public class WebServer implements HttpHandler {
         long income = ledger.profiles().getIncome(name);
         String advice;
         String source;
+        String facts = ledger.reports().monthSummaryForAi(name, month);
         try {
-            advice = ledger.advisor().monthlyAdvice(name, ledger.reports().monthSummaryForAi(name, month), income);
+            advice = ledger.advisor().monthlyAdvice(name, facts, income);
             source = t("Advice from AI, based on your spending in {0}.", I18n.monthName(lang, month));
+            int[] dropped = new int[1];
+            advice = Grounding.keepGrounded(advice, facts + (income > 0 ? " RM" + Money.format(income).substring(2) : ""),
+                    dropped);
+            if (advice.trim().isEmpty()) {
+                advice = AdviceRules.basicAdvice(ledger.transactions().forUserInMonth(name, month), income);
+                source = t("The AI's tips used amounts that are not in your records, so here are basic tips instead.");
+            } else if (dropped[0] > 0) {
+                source += " " + (dropped[0] == 1 ? t("1 line was left out because it used an amount that is not in your records.")
+                        : t("{0} lines were left out because they used amounts that are not in your records.", dropped[0]));
+            }
         } catch (AIServiceException e) {
             advice = AdviceRules.basicAdvice(ledger.transactions().forUserInMonth(name, month), income);
             source = t("AI advice is unavailable right now. Here are basic tips instead.");

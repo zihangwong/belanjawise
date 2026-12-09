@@ -126,7 +126,8 @@ public class AIAdvisor {
             prompt += "Their monthly income is " + Money.format(monthlyIncomeSen) + ".\n\n";
         }
         prompt += "Give 3-5 short, practical tips in plain English, no markdown, to help them spend wisely next month. "
-                + "Number the tips 1. 2. 3. and keep each one to a single sentence.";
+                + "Number the tips 1. 2. 3. and keep each one to a single sentence. "
+                + "Only use ringgit amounts that appear above; never make up or calculate new amounts.";
         if (monthlyIncomeSen > 0) {
             prompt += "\n\nThen add a short section titled \"Savings and investing\" with general education only: "
                     + "their savings rate this month, building an emergency fund of 3-6 months of expenses first, "

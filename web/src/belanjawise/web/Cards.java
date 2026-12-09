@@ -77,7 +77,7 @@ final class Cards {
 
     /**
      * The buttons for a finding outside the review list: the fixes for a record to check, otherwise
-     * its link (open the budget, the payment...) and "Got it", which hides it.
+     * its link (open the budget, the payment...; left out on the page it leads to) and "Got it", which hides it.
      */
     static String actions(String lang, Finding f, String back) {
         String review = reviewActions(lang, f, "", back);
@@ -85,7 +85,7 @@ final class Cards {
             return review;
         }
         StringBuilder b = new StringBuilder();
-        if (f.actionHref != null && f.actionLabel != null) {
+        if (f.actionHref != null && f.actionLabel != null && !f.actionHref.equals(back)) {
             b.append("<a class=\"button secondary\" href=\"").append(Html.esc(f.actionHref)).append("\">")
                     .append(Html.esc(f.actionLabel)).append("</a>");
         }

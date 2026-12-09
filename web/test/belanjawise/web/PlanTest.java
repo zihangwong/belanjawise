@@ -33,6 +33,9 @@ public class PlanTest {
             budgets();
             detectors();
             whatIf();
+            subscriptionWatch();
+            weeklyAndMemory();
+            grounding();
             pages(dir);
         } finally {
             deleteAll(dir);
@@ -203,6 +206,81 @@ public class PlanTest {
         check("only offered cuts", PlanningView.isCut(20) && !PlanningView.isCut(25));
     }
 
+    private static Expense sub(String date, long sen, String shop) {
+        return new Expense(nextId++, "amir", date, sen, Category.ENTERTAINMENT, shop, "MAE");
+    }
+
+    private static void subscriptionWatch() {
+        nextId = 500;
+        Transaction[] mine = {
+            sub("2026-09-03", 1590, "Spotify"), sub("2026-10-03", 1590, "Spotify"), sub("2026-11-03", 1590, "Spotify"),
+            sub("2026-12-03", 1790, "Spotify"),
+            sub("2026-09-15", 5500, "Netflix"), sub("2026-10-15", 5500, "Netflix"),
+            sub("2026-10-12", 12900, "Unifi"), sub("2026-11-12", 12900, "Unifi"),
+        };
+        UserData d = data(mine, 0, null, null);
+        Finding[] found = new SubscriptionWatch().detect(d, I18n.EN);
+        Finding rise = find(found, "sub-price:spotify-2026-12");
+        check("price rise found", rise != null && rise.level == Finding.WARN && rise.impactSen == 200 * 12);
+        check("price rise says both prices", rise != null && rise.evidence.contains("RM17.90") && rise.evidence.contains("RM15.90"));
+        check("missed charge found", has(found, "sub-missed:netflix-2026-11"));
+        check("a charge not yet due is not missed", !has(found, "sub-missed:unifi-2026-12") && found.length == 3);
+        Insights.Subscription[] soon = SubscriptionWatch.upcoming(d, 7);
+        check("Unifi is coming up on 12 Dec", soon.length == 1 && "2026-12-12".equals(soon[0].nextExpected));
+        Finding due = find(found, "sub-due:2026-12-12");
+        check("coming-up alert", due != null && due.level == Finding.INFO && due.title.contains("Unifi")
+                && due.impact.contains("RM129.00"));
+        check("nothing due in the next 1 day", SubscriptionWatch.upcoming(d, 1).length == 0);
+        check("keys are valid", WebServer.isFindingKey("sub-price:spotify-2026-12") && WebServer.isFindingKey(
+                "sub-missed:netflix-2026-11"));
+        check("in the alerts", has(Findings.alerts(d, I18n.EN), "sub-price:spotify-2026-12"));
+    }
+
+    private static void weeklyAndMemory() {
+        nextId = 600;
+        Transaction[] mine = {
+            e("2026-11-27", 2000, Category.FOOD, "Kopitiam"), e("2026-11-29", 2000, Category.FOOD, "Kopitiam"),
+            e("2026-12-01", 2000, Category.FOOD, "Kopitiam"), e("2026-12-03", 2000, Category.FOOD, "Kopitiam"),
+            e("2026-12-04", 2000, Category.FOOD, "Kopitiam"), e("2026-12-06", 2000, Category.FOOD, "Kopitiam"),
+            e("2026-12-10", 2000, Category.FOOD, "Kopitiam"), e("2026-12-08", 5000, Category.SHOPPING, "Watsons"),
+            new Income(650, "amir", "2026-12-05", 10000, Category.TRANSFER_IN, "Ali", "TNG"),
+        };
+        WeeklyReview w = WeeklyReview.of(data(mine, 0, null, null));
+        check("this week 4-10 Dec", w.from.toString().equals("2026-12-04") && w.spent == 11000 && w.payments == 4);
+        check("week before", w.lastWeek == 8000 && w.lastPayments == 4);
+        check("change", w.changePercent() == 37 && w.verdict(I18n.EN).contains("37% more"));
+        int[] moves = w.movers();
+        check("shopping moved most, then food", moves.length == 2 && Category.EXPENSE[moves[0]].equals(Category.SHOPPING)
+                && Category.EXPENSE[moves[1]].equals(Category.FOOD));
+        check("biggest and quiet days", w.biggest.getAmountSen() == 5000 && w.noSpendDays == 3 && w.received == 10000);
+        String text = w.text(I18n.EN);
+        check("text report", text.contains("Weekly review 2026-12-04 - 2026-12-10") && text.contains("Shopping")
+                && text.contains("RM50.00 / RM0.00"));
+
+        Memory m = Memory.of(data(month(), 0, null, null));
+        check("months remembered", m.monthsKnown == 3 && "2026-10".equals(m.highestMonth) && m.highestTotal == 74900);
+        check("cheapest month", m.lowestTotal == 72900);
+        check("usual month", m.averageMonths == 3 && m.averageMonth == (72900 + 74900 + 72900) / 3);
+        check("biggest payment ever", m.biggest != null && m.biggest.getAmountSen() == 80000);
+        check("shop paid most often", "Nasi Lemak".equals(m.topShop) && m.topShopCount >= 30);
+        check("no data for last year", m.sameDayLastYear == -1);
+        check("spending every day: no break", m.longestNoSpend == 0);
+        Memory quiet = Memory.of(data(mine, 0, null, null));
+        check("longest break", quiet.longestNoSpend == 1 && quiet.topShop.equals("Kopitiam"));
+        check("memory card", InsightsView.memory(I18n.EN, m).contains("Most expensive month"));
+    }
+
+    private static void grounding() {
+        long[] found = Grounding.amounts("Food RM1,234.50, rm 12 and RM5. Not FARM7 or RM.");
+        check("amounts read", found.length == 3 && found[0] == 123450 && found[1] == 1200 && found[2] == 500);
+        int[] dropped = new int[1];
+        String kept = Grounding.keepGrounded("1. Spend less than RM100 on food.\n2. Food was RM812 this month.\nSavings",
+                "Total spending RM1,500.00. Food RM812.40;", dropped);
+        check("made-up amount left out", dropped[0] == 1 && kept.startsWith("2. Food was RM812") && kept.endsWith("Savings"));
+        check("rounded amount accepted", Grounding.grounded("about RM1,500", Grounding.amounts("RM1,500.40")));
+        check("no amounts is fine", Grounding.grounded("Cook at home more often.", new long[0]));
+    }
+
     // ----- the pages, over real HTTP on localhost -----
 
     private static void pages(File dir) throws Exception {
@@ -226,6 +304,11 @@ public class PlanTest {
             String insights = send(base + "/insights", null, cookie)[1];
             check("insights page", insights.contains("id=\"c-spots\"") && insights.contains("id=\"c-days\"")
                     && insights.contains("id=\"c-subs\""));
+            check("insights has the weekly review and memory", insights.contains("id=\"c-week\"")
+                    && insights.contains("id=\"c-memory\""));
+            String[] week = send(base + "/insights/week.txt", null, cookie);
+            check("weekly review download", "200".equals(week[0]) && week[1].contains("Weekly review"));
+            check("subscriptions page", "200".equals(send(base + "/subscriptions", null, cookie)[0]));
             String planning = send(base + "/planning", null, cookie)[1];
             check("planning page", planning.contains("id=\"budgets\"") && planning.contains("id=\"goals\"")
                     && planning.contains("id=\"whatif\""));

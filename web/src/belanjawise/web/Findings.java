@@ -23,8 +23,8 @@ public final class Findings {
     /** Everything worth the user's attention, most important first (the home page shows the first few). */
     public static Finding[] alerts(UserData d, String lang) {
         return run(new Detector[] {new PlanDetectors.Income(), new PlanDetectors.Budgets(), new DuplicateDetector(),
-            new TransferCheckDetector(), new TrendDetectors.Habit(), new SpikeDetector(), new SmallLeaksDetector(),
-            new TrendDetectors.Creep()}, d, lang);
+            new TransferCheckDetector(), new SubscriptionWatch(), new TrendDetectors.Habit(), new SpikeDetector(),
+            new SmallLeaksDetector(), new TrendDetectors.Creep()}, d, lang);
     }
 
     /**
