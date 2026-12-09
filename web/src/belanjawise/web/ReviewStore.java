@@ -75,6 +75,23 @@ public class ReviewStore {
         }
     }
 
+    /** The keys this user answered, oldest first (for "Download my data"). */
+    public synchronized String[] keysFor(String username) {
+        int n = 0;
+        for (int i = 0; i < count; i++) {
+            if (users[i].equals(username)) {
+                n++;
+            }
+        }
+        String[] result = new String[n];
+        for (int i = 0, k = 0; i < count; i++) {
+            if (users[i].equals(username)) {
+                result[k++] = keys[i];
+            }
+        }
+        return result;
+    }
+
     /** How many answers are stored. */
     public synchronized int size() {
         return count;

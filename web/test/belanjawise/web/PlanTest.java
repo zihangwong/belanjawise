@@ -36,6 +36,7 @@ public class PlanTest {
             subscriptionWatch();
             weeklyAndMemory();
             grounding();
+            uploadKeys();
             pages(dir);
         } finally {
             deleteAll(dir);
@@ -281,6 +282,14 @@ public class PlanTest {
         check("no amounts is fine", Grounding.grounded("Cook at home more often.", new long[0]));
     }
 
+    private static void uploadKeys() {
+        UploadGuard guard = new UploadGuard();
+        guard.remember("amir", "k1");
+        guard.remember("bob", "k2");
+        guard.forget("amir");
+        check("upload keys forgotten for one user only", !guard.seen("amir", "k1") && guard.seen("bob", "k2"));
+    }
+
     // ----- the pages, over real HTTP on localhost -----
 
     private static void pages(File dir) throws Exception {
@@ -348,6 +357,32 @@ public class PlanTest {
             String[] gotIt = send(base + "/review/keep", "key=over-income%3A2026-12&back=%2Fhome", cookie);
             check("Got it goes back home", "/home".equals(gotIt[3]) && ledger.reviews().isDismissed("amir", "over-income:2026-12"));
             check("bad key ignored", "/home".equals(send(base + "/review/keep", "key=..%2Fx&back=%2Fhome", cookie)[3]));
+
+            // privacy: what the AI gets, the download, and deleting
+            String month = today.substring(0, 7);
+            check("the AI summary has no username", !ledger.reports().monthSummaryForAi("amir", month).contains("amir"));
+            ledger.files().appendAiLog("amir", "advice", "1. Cook at home.");
+            ledger.files().appendAiLog("bob", "advice", "1. Walk more.");
+            String settings = send(base + "/settings", null, cookie)[1];
+            check("settings has the privacy card", settings.contains("id=\"privacy\"") && settings.contains("/settings/export.txt")
+                    && settings.contains("value=\"account\""));
+            String[] export = send(base + "/settings/export.txt", null, cookie);
+            check("data download", "200".equals(export[0]) && export[1].contains("Nasi Lemak") && export[1].contains("Payments (1)")
+                    && export[1].contains("Budgets (1)") && export[1].contains("over-income:2026-12")
+                    && export[1].contains("Cook at home") && !export[1].contains("Walk more"));
+            check("download has no password hash", !export[1].contains(ledger.find("amir").getPasswordHash()));
+            String[] wrong = send(base + "/settings/delete", "what=records&password=nope", cookie);
+            check("wrong password deletes nothing", "/settings#privacy".equals(wrong[3])
+                    && ledger.transactions().forUser("amir").length == 1);
+            String[] records = send(base + "/settings/delete", "what=records&password=secret4", cookie);
+            check("records deleted, login kept", "/home".equals(records[3]) && ledger.transactions().forUser("amir").length == 0
+                    && ledger.budgets().forUser("amir").length == 0 && ledger.reviews().keysFor("amir").length == 0
+                    && ledger.find("amir") != null);
+            check("only this user's AI replies deleted", ledger.files().aiLogFor("amir").length == 0
+                    && ledger.files().aiLogFor("bob").length == 1);
+            String[] gone = send(base + "/settings/delete", "what=account&password=secret4", cookie);
+            check("account deleted", "/".equals(gone[3]) && ledger.find("amir") == null);
+            check("logged out after deleting the account", !send(base + "/home", null, cookie)[1].contains("id=\"c-alerts\""));
         } finally {
             server.stop();
         }

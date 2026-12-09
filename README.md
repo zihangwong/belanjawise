@@ -6,6 +6,26 @@ Malaysia's e-payment ecosystem is booming. Besides e-wallets like Touch 'n Go, b
 
 **Track 8: Fintech & Personal Finance.** The program logic, data storage, file I/O and exceptions are all Java. The GUI is a web interface (HTML/CSS) served by a Java HTTP server (`com.sun.net.httpserver`): every page is built by the Java backend, and every form posts back to it. The same interface runs in a browser and inside the Android app, a Java WebView app that also reads payment notifications from the phone and sends them to the backend. A member can also paste a notification, or import a file of them (`data/inbox.txt`). BelanjaWise warns when a budget is used too fast or nearly used up, shows how much is safe to spend for the rest of the month, saves monthly reports, and uses AI to classify unfamiliar merchants and give advice. When the AI is unavailable, it falls back to rule-based tips. A console menu (`belanjawise.Main`) uses the same backend classes and data files.
 
+## BelanjaWise 2.0
+
+Version 2.0 turns the ledger into a personal finance assistant with four main pages:
+
+| Page | What it answers |
+|---|---|
+| **Home** | How much can I still spend? **Safe to Spend** (income minus spending so far, bills still due and goal savings), the **spending forecast** for the month with a likely range, **smart alerts**, the most urgent first, and the **total of all your accounts**. |
+| **Insights** | What am I not noticing? **Blind spots** (a category far above your usual, small payments that add up, spending spikes, habits getting more expensive), the **weekly review**, your **financial memory** (usual month, most and least expensive months, this time last year) and the charts. |
+| **Transactions** | Every payment from every app, with records to check (possible duplicates, transfers, refunds), search, filters and editing. **Subscriptions** shows every charge that repeats, price rises, missed charges and what is due next. |
+| **Planning** | **Smart budgets** (when each budget runs out at your pace, a suggested amount from your usual months), **goals** you put money aside for, and **what-if**: what cutting a category by 10-50% would save. |
+
+**Money** shows the balance of every bank account, e-wallet and cash you add. You type the real balance once. BelanjaWise then follows your payment notifications: spending and refunds change the balance, and a reload from your bank to Touch 'n Go moves money between accounts without changing the total. These balances are marked **Estimated** until you confirm the real amount again. BelanjaWise never logs in to a bank.
+
+Rules that hold everywhere:
+
+- **Java does the maths.** Every number is worked out by the program from your own records. The AI only explains them: a line of AI advice with an RM amount that is not in your records is left out.
+- **Every alert says why.** Each one shows the data it is based on, what it costs you and one thing you can do.
+- **Transfers are never spending.** Money between your own accounts, reloads and top-ups count as neither spending nor income.
+- **Your data stays yours.** Settings shows what is stored and what the AI gets (never your username, password, balances or notifications). You can download all your data as a text file, or delete your records or your whole account.
+
 ## Team
 
 Group **kmj8**, WIX1002 Fundamentals of Programming, OCC 10. Lecturer: Nurul binti Japar.
@@ -96,13 +116,17 @@ All files are in `data/`, UTF-8, one record per line, with fields separated by `
 
 | File | Line format |
 |---|---|
-| `users.txt` | `username\|sha256PasswordHex\|ADMIN or MEMBER` |
+| `users.txt` | `username\|passwordHash\|ADMIN or MEMBER` (the hash is `pbkdf2$iterations$saltHex$hashHex`; older SHA-256 hashes are upgraded at the next login) |
 | `transactions.txt` | `id\|username\|EXPENSE/INCOME/TRANSFER\|yyyy-MM-dd\|amountSen\|CATEGORY\|description\|source` |
 | `budgets.txt` | `username\|CATEGORY\|limitSen` |
 | `keywords.txt` | `KEYWORD\|CATEGORY` |
 | `merchant_rules.txt` | `username\|MERCHANT_NORM\|CATEGORY` |
 | `profiles.txt` | `username\|monthlyIncomeSen` (optional income) |
 | `ai_log.txt` | `yyyy-MM-dd HH:mm:ss\|username\|feature\|reply with newlines written as \n` |
+| `goals.txt` | `id\|username\|name\|targetSen\|savedSen\|deadline\|savedMonth\|savedThisMonthSen` |
+| `accounts.txt` | `id\|username\|BANK/EWALLET/CASH\|app\|name\|confirmedSen\|confirmedDate\|confirmedAfterTx` (the balance you last confirmed) |
+| `balance_log.txt` | `id\|username\|accountId\|yyyy-MM-dd HH:mm\|OPENED/RECONCILED\|estimatedSen\|actualSen\|accountName` |
+| `money_moves.txt` | `txId\|username\|IN/OUT/CARD\|counterpart app` (which way a transfer went) |
 | `inbox.txt` | notifications to import, as pasted from the phone, separated by blank lines. It is emptied after each import. |
 
 - Amounts are whole sen (RM12.50 is stored as `1250`).
