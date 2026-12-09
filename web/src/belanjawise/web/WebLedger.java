@@ -50,6 +50,8 @@ public class WebLedger {
     private final MerchantClassifier classifier;
     private final ReportGenerator reports;
     private final int skippedLines;
+    /** Copies the data files to Supabase after every save, or null when Supabase is not set up. */
+    private final SupabaseSync cloud;
 
     /**
      * Loads every file, and on the first run creates the admin account and the Malaysian keywords.
@@ -60,8 +62,29 @@ public class WebLedger {
      * @param configPath normally "config.txt", shared with the console version
      */
     public WebLedger(String dataDir, String configPath) {
+        this(dataDir, configPath, null);
+    }
+
+    /**
+     * Like WebLedger(dataDir, configPath), but first downloads the data files from Supabase, and
+     * uploads them again after every save.
+     *
+     * @param cloud the Supabase sync, or null for local files only
+     * @throws IllegalStateException when Supabase can't be read; starting with empty data would make
+     *                               the next save overwrite everything stored there
+     */
+    public WebLedger(String dataDir, String configPath, SupabaseSync cloud) {
         this.files = new FileManager(dataDir);
         this.configPath = configPath;
+        this.cloud = cloud;
+        if (cloud != null) {
+            try {
+                cloud.pull();
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException("Can't read the data from Supabase (" + e.getMessage()
+                        + "). Not starting, so nothing there gets overwritten.", e);
+            }
+        }
         skippedLines = files.loadAll(users, transactions, budgets, rules, profiles);
         if (users.size() == 0) {
             users.add(new AdminUser("admin", PasswordUtil.hash(adminPassword())));
@@ -85,9 +108,17 @@ public class WebLedger {
         return skippedLines;
     }
 
-    /** Writes every store to its file. */
+    /** Writes every store to its file, and to Supabase when it is set up. */
     public synchronized void save() {
         files.saveAll(users, transactions, budgets, rules, profiles);
+        if (cloud != null) {
+            cloud.push();
+        }
+    }
+
+    /** True when the data is also kept in Supabase. */
+    public boolean usesCloud() {
+        return cloud != null;
     }
 
     // ----- accounts -----

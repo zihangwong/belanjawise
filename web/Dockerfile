@@ -11,7 +11,7 @@ RUN mkdir -p classes && javac --release 17 -encoding UTF-8 -d classes $(find src
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 COPY --from=build /app/classes ./classes
-# data/ is created inside the container and is lost when it restarts (fine for a demo).
-ENV PUBLIC_DEMO=true
+# data/ is created inside the container. Without SUPABASE_URL and SUPABASE_SECRET_KEY it is lost when the
+# container restarts; with them it is downloaded from Supabase at startup and uploaded after every change.
 EXPOSE 8080
 CMD ["java", "-cp", "classes", "belanjawise.web.WebMain"]

@@ -11,7 +11,8 @@ import java.util.Enumeration;
  * environment variable (set by cloud hosts such as Render), else 8080.
  *
  * Environment variables for a public server: ADMIN_PASSWORD (first-run admin password) and
- * PUBLIC_DEMO=true (shows a "demo, don't enter real data" notice on the login page).
+ * PUBLIC_DEMO=true (shows a "demo, don't enter real data" notice on the login page). With SUPABASE_URL
+ * and SUPABASE_SECRET_KEY the data is also kept in Supabase and survives restarts (see SupabaseSync).
  */
 public class WebMain {
 
@@ -26,7 +27,11 @@ public class WebMain {
                 System.out.println("Port must be a number; using 8080.");
             }
         }
-        WebLedger ledger = new WebLedger("data", "config.txt");
+        SupabaseSync cloud = SupabaseSync.fromEnvironment("data");
+        if (cloud != null) {
+            System.out.println("Data is kept in Supabase: " + cloud.describe());
+        }
+        WebLedger ledger = new WebLedger("data", "config.txt", cloud);
         if (ledger.skippedLines() > 0) {
             System.out.println("Skipped " + ledger.skippedLines() + " bad data line(s).");
         }

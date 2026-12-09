@@ -13,3 +13,9 @@ services:
         generateValue: true
       - key: PUBLIC_DEMO
         value: "true"
+      # Keep the data in Supabase (web/supabase.sql). Render asks for these when the Blueprint is
+      # created; they are secrets and never go in git.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false

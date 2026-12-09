@@ -6,3 +6,4 @@ rm -rf out/web-test-classes
 mkdir -p out/web-test-classes
 javac --release 17 -encoding UTF-8 -d out/web-test-classes $(find src web/src web/test -name '*.java')
 java -cp out/web-test-classes belanjawise.web.InsightsTest
+java -cp out/web-test-classes belanjawise.web.SupabaseSyncTest
