@@ -183,6 +183,22 @@ final class Glass {
             -webkit-mask-image:none;mask-image:none}
             .g-qa a{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--ink);
             text-decoration:none;text-align:center;line-height:1.2;min-height:44px}
+            .g-login{display:flex;flex-direction:column;gap:16px;max-width:460px;margin:0 auto}
+            .g-login-hero{position:relative;min-height:160px;padding-top:8px}
+            .g-login-hero .g-hello{font-size:30px;width:68%;margin-top:28px}
+            .g-login-hero p{margin:0;width:62%}
+            .g-login-card{padding:20px 18px}
+            .g-login-card h2{margin:0 0 6px;font-size:20px;text-transform:none;letter-spacing:-.01em;font-stretch:100%}
+            .g-login-card form{display:flex;flex-direction:column;gap:6px}
+            .g-login-card label{font-size:13px;font-weight:500;color:var(--ink-2);margin-top:6px}
+            .g-login-card button{margin-top:12px;min-height:48px}
+            .g-login-card details{margin-top:16px;border-top:1px solid var(--g-spec2);padding-top:12px}
+            .g-login-card summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px;display:flex;align-items:center}
+            .g-login-card .hint{font-size:12px;color:var(--muted);margin:4px 0 0}
+            .g-apps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+            .g-apps li{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:500}
+            .g-apps i{width:7px;height:7px;border-radius:50%}
+            .g-login-note{margin:-6px 0 0}
             .g-safe{padding:16px 18px;display:flex;flex-direction:column;gap:4px}
             .g-safe-top{display:flex;justify-content:space-between;align-items:center}
             .g-safe h2{margin:0;font-size:12px;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0;font-stretch:100%}

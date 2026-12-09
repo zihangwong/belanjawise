@@ -240,6 +240,9 @@ public class WebServer implements HttpHandler {
     };
 
     private String loginPage(String problem) {
+        if (inApp) {
+            return appLoginPage(problem);
+        }
         StringBuilder b = new StringBuilder();
         b.append("<div class=\"note\">").append(Html.MICRO)
                 .append("<div class=\"note-head\"><a class=\"brand\" href=\"/\">").append(Note.mark())
@@ -930,6 +933,51 @@ public class WebServer implements HttpHandler {
         b.append("<p class=\"from\">").append(esc(t("From your {0} monthly income and the payments captured so far",
                 Money.format(income)))).append("</p>");
         return b.append("</section>").toString();
+    }
+
+    /**
+     * The login page inside the Android app: the same forms as the website's, on the app's glass
+     * look, without the website's scroll story.
+     */
+    private String appLoginPage(String problem) {
+        StringBuilder b = new StringBuilder("<section class=\"g-login\" aria-labelledby=\"hero-title\">");
+        b.append("<div class=\"g-login-hero\">").append(Glass.OBJECTS)
+                .append("<div class=\"g-brand\">BELANJAWISE<i></i><em>ledger</em></div>")
+                .append("<h1 id=\"hero-title\" class=\"g-hello\">").append(esc(t("Every payment app in one ledger."))).append("</h1>")
+                .append("<p class=\"muted\">").append(esc(t("Every payment app, one calm ledger."))).append("</p></div>");
+        b.append("<div class=\"g-login-card glass\"><h2>").append(esc(t("Log in"))).append("</h2>")
+                .append(problem == null ? "" : "<div class=\"warn\" role=\"alert\">" + esc(t(problem)) + "</div>")
+                .append("<form method=\"post\" action=\"/login\">")
+                .append("<label for=\"u\">").append(esc(t("Username"))).append("</label>")
+                .append("<input id=\"u\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" required>")
+                .append("<label for=\"p\">").append(esc(t("Password"))).append("</label>")
+                .append("<input id=\"p\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required>")
+                .append("<button>").append(esc(t("Log in"))).append("</button></form>")
+                .append("<details id=\"join\"").append(problem != null && !"Wrong username or password.".equals(problem) ? " open" : "")
+                .append("><summary>").append(esc(t("New here? Create an account"))).append("</summary>")
+                .append("<form method=\"post\" action=\"/register\">")
+                .append("<label for=\"ru\">").append(esc(t("Username (no spaces)"))).append("</label>")
+                .append("<input id=\"ru\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" required>")
+                .append("<label for=\"rp\">").append(esc(t("Password"))).append("</label>")
+                .append("<input id=\"rp\" name=\"password\" type=\"password\" autocomplete=\"new-password\" required>")
+                .append("<label for=\"ri\">").append(esc(t("Monthly income in RM (optional)"))).append("</label>")
+                .append("<input id=\"ri\" name=\"income\" inputmode=\"decimal\" placeholder=\"").append(esc(t("e.g. 3000")))
+                .append("\"><p class=\"hint\">").append(esc(t("With your income you also get your savings rate and savings tips.")))
+                .append("</p><button class=\"secondary\">").append(esc(t("Create account"))).append("</button></form></details></div>");
+        b.append("<ul class=\"g-apps\">");
+        for (int i = 0; i < NOTE_APPS.length; i++) {
+            b.append("<li class=\"glass\"><i style=\"background:var(").append(NOTE_APPS[i][1]).append(")\"></i>")
+                    .append(esc(NOTE_APPS[i][0])).append("</li>");
+        }
+        b.append("</ul><p class=\"muted small g-login-note\">")
+                .append(esc(t("Reloads between your own accounts are not counted as spending"))).append("</p>");
+        if (PUBLIC_DEMO) {
+            b.append("<p class=\"notice\"><strong>").append(esc(t("Public demo."))).append("</strong> ")
+                    .append(esc(t("Don't reuse a password from another site and don't enter bank card or account numbers.")))
+                    .append(ledger.usesCloud() ? "" : " " + esc(t("Everything is deleted when the server restarts.")))
+                    .append("</p>");
+        }
+        return Html.appLanding(lang, "/", t("Log in"), b.append("</section>").toString());
     }
 
     /** "7 Dec" style labels for the Mondays of the last n weeks, oldest first. */

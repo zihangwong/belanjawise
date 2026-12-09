@@ -134,6 +134,13 @@ public final class Html {
                 + "</script></body></html>";
     }
 
+    /** The login page shell inside the Android app: the app's glass look, no menu and no tab bar. */
+    public static String appLanding(String lang, String here, String title, String body) {
+        return head(lang, title) + "<body class=\"app\">" + Glass.SPRITE + Glass.BACKDROP + "<a class=\"skip\" href=\"#main\">"
+                + esc(I18n.t(lang, "Skip to content")) + "</a>"
+                + "<main id=\"main\">" + body + "</main>" + footer(lang, here) + "<script>" + SCRIPT + "</script></body></html>";
+    }
+
     /** The footer: what BelanjaWise is, the language switcher, and the service worker that makes it installable. */
     private static String footer(String lang, String here) {
         StringBuilder f = new StringBuilder("<footer><div class=\"foot-in\"><span class=\"serial\">BW · 2026</span><span>")
