@@ -54,15 +54,18 @@ Good to know about the free plans:
 
 | Page | What it does |
 |---|---|
-| Dashboard | This month at a glance: spent so far vs last month by the same day, a **forecast** for the whole month at the current pace, **today vs yesterday**, **this week vs last week** by the same weekday, and expected savings. Charts: spending per day (with the daily average), a category donut with a table, spending per **payment app** (which e-wallet or bank you use most, by amount and by count) and the last 8 weeks. "Worth a look" lists **habits getting more expensive** and budget warnings; a box lists the subscriptions still charging. |
+| Home | This month at a glance: spent so far against last month by the same day, **Safe to Spend** (and how much per day), the **forecast** for the month with its likely range, **smart alerts** (the top 3, the rest folded away), the **total of all accounts**, today, this week and money received. |
+| Money | Every bank account, e-wallet and cash you add, the total, how it is split, the last 30 days, and the latest changes per account. Type the real balance to confirm it; the difference from the estimate is kept in the history. |
+| Insights | **Blind spots**, the **weekly review** (download it as `.txt`), **financial memory**, then the charts: spending per day, by category, per payment app, week by week and subscriptions. |
+| Planning | **Budgets** with when each runs out and a suggested amount, **goals** (put money aside or take it out), and **what-if** for cutting a category. |
 | Add | Forms to add an expense, paste notifications, add income and set budgets |
 | Add expense | Chooses the category automatically (learned rule, then Malaysian keyword, then AI). When nothing knows the shop, you confirm the AI's suggestion or pick one yourself. The choice is remembered. |
 | Paste notifications | Paste one or many notifications from TNG, ShopeePay, GrabPay, Boost or a bank, with a blank line between them. Each one is parsed, classified and saved, or skipped with the reason. |
 | Transactions | Any month, newest first. **Edit** a payment (date, amount, description, category, app), change a category (BelanjaWise learns it), mark a payment as **between my own accounts**, or delete it. |
-| Subscriptions | Every service that keeps charging, with its monthly and yearly cost, last and next expected charge, the app it is paid with, and whether it is still charging. |
+| Subscriptions | Every service that keeps charging, with its monthly and yearly cost, last and next expected charge, the app it is paid with, and whether it is still charging. Alerts for a **price rise**, a **missed charge** and charges due in the next 3 days. |
 | Report | The monthly report with `#` bars, also saved to `data/reports/`. |
-| Advice | AI advice for the month. With an income, it adds a savings and investing section. When the AI is unavailable, it shows the rule-based tips from `AdviceRules`. |
-| Settings | Language, how to install the app on a phone, monthly income, and whether the AI is set up. |
+| Advice | AI advice for the month. With an income, it adds a savings and investing section. Lines with an RM amount that is not in your records are left out; when the AI is unavailable (or every line is left out), it shows the rule-based tips from `AdviceRules`. |
+| Settings | Language, how to install the app on a phone, monthly income, what the AI gets, and **your data**: download all of it as text, or delete your records or your account (your password is asked first). |
 
 **Budget alerts.** Set a monthly limit per category on the Add page. When a category reaches **80%** you get a warning right after adding, importing or editing a payment, and another at **100%**. The dashboard shows every budget as a bar and lists the ones that need attention at the top.
 
@@ -75,7 +78,11 @@ Good to know about the free plans:
 All of it is in `Insights.java` and tested in `web/test/belanjawise/web/InsightsTest.java`. `SupabaseSyncTest` checks the Supabase sync against a fake server on this computer. Run both with `./web/test.sh` or `./web/test.ps1`.
 
 - **Spending** counts expenses only. Income is shown apart, and **transfers between your own accounts** (bank to e-wallet, reloads, top-ups) count as neither. A pasted notification that says "own account", "reload", "top up" or "transferred to Touch 'n Go eWallet" is saved as a transfer automatically; anything else can be marked on the Transactions page.
-- **Forecast** = spent so far x days in the month / today's day of the month.
+- **Forecast** splits the month into fixed charges (subscriptions and bills still due), one-off big payments (counted once) and everyday spending. Everyday spending is projected from this month's pace, blended with your usual daily spending while the month is young (`w = day / (day + 7)`). The likely range is about 80% sure: `1.28 x the daily spread x sqrt(days left)`.
+- **Safe to Spend** = income (from Settings, or what you received on average in the last 3 months, refunds left out) - spent so far - bills still due this month - what your goals need this month. Per day is that divided by the days left.
+- **Smart alerts** come from small detectors (`Detector` subclasses). Each finding has a level (alert, warning, info, good), the data it is based on, its impact in RM and one action. "Got it" hides it for good (`reviews.txt`).
+- **Balances** (Money page) = the balance you confirmed + every payment of that app after it. A transfer moves money from one account to the other, card purchases change no balance, and a card bill reduces the bank. They are worked out again on every visit, so editing or deleting a payment fixes them.
+- **Weekly review**: the last 7 days (today included) against the 7 days before.
 - **Weeks** start on Monday. "This week vs last week" compares Monday-to-today with the same days last week.
 - **Subscriptions**: a known service name (Netflix, Spotify, iCloud, ChatGPT, Disney+, a gym...), or the same shop charging once a month, in at least two months, on about the same day (within 5 days) and the same amount (within 15%). Transfers to people never count. It is "still charging" when the last charge was in the last 40 days.
 - **Habits getting more expensive**: for each category, this month so far is compared with the same days of up to three earlier months that had spending. It is listed when it is at least 25% **and** RM20 higher.
@@ -92,6 +99,12 @@ All of it is in `Insights.java` and tested in `web/test/belanjawise/web/Insights
 | `web/src/belanjawise/web/I18n.java` | The English, Chinese and Malay text of every page |
 | `web/src/belanjawise/web/Pwa.java` | The app manifest (with the share target), the offline service worker and the icons, drawn and PNG-encoded in Java |
 | `web/src/belanjawise/web/Insights.java` | Forecast, daily and weekly comparisons, categories, payment apps, subscriptions, rising habits |
+| `web/src/belanjawise/web/Forecast.java`, `SafeToSpend.java`, `SmartBudgets.java` | The month's forecast and its range, Safe to Spend, budget run-out dates and suggestions |
+| `web/src/belanjawise/web/Detector.java`, `Finding.java`, `Findings.java` | Smart alerts: every detector returns findings with their evidence, impact and action; `Findings` runs them and ranks the results |
+| `web/src/belanjawise/web/UnifiedMoney.java`, `MoneyView.java` | The balance of every account worked out from your payments, and the Money page |
+| `web/src/belanjawise/web/SubscriptionWatch.java`, `WeeklyReview.java`, `Memory.java` | Subscription price rises, missed and coming charges; the weekly review; financial memory |
+| `web/src/belanjawise/web/Grounding.java` | Leaves out AI lines whose RM amounts are not in the facts the AI was given |
+| `web/src/belanjawise/web/HomeCards.java`, `PlanningView.java`, `InsightsView.java`, `PrivacyView.java` | The HTML of the Home cards, the Planning page, the weekly review and memory cards, and the privacy card |
 | `web/src/belanjawise/web/Charts.java` | The charts, drawn on the server as SVG (no JavaScript); hover a bar or slice for its value |
 | `web/src/belanjawise/web/SupabaseSync.java` | Downloads the data files from Supabase at startup and uploads the changed ones after every save |
 | `web/src/belanjawise/web/Form.java`, `Html.java` | Form parsing, HTML escaping, the page layout and styles (light and dark) |

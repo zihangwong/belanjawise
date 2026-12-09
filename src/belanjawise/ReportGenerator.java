@@ -123,7 +123,7 @@ public class ReportGenerator {
         return out.toString();
     }
 
-    /** A short plain-text summary (totals, categories, budgets) to send to the AI. */
+    /** A short plain-text summary (totals, categories, budgets) to send to the AI; it leaves out the username. */
     public String monthSummaryForAi(String username, String month) {
         Transaction[] inMonth = transactions.forUserInMonth(username, month);
         long[] amounts = new long[EXPENSE_CODES.length];
@@ -142,7 +142,7 @@ public class ReportGenerator {
             }
         }
         StringBuilder out = new StringBuilder();
-        out.append("Spending summary for ").append(username).append(" in ").append(month).append(". ");
+        out.append("Spending summary for ").append(month).append(". ");
         out.append("Total spending ").append(Money.format(spending));
         out.append(", total income ").append(Money.format(income)).append(". ");
         out.append("By category:");

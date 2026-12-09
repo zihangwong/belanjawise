@@ -18,7 +18,7 @@ import java.time.format.DateTimeParseException;
  * Saves every store to .txt files in the data folder and loads them back.
  * File formats (one record per line, fields separated by '|'):
  * <pre>
- * users.txt           username|sha256PasswordHex|ADMIN or MEMBER
+ * users.txt           username|passwordHash|ADMIN or MEMBER (passwordHash: pbkdf2$iterations$saltHex$hashHex)
  * transactions.txt    id|username|EXPENSE/INCOME/TRANSFER|yyyy-MM-dd|amountSen|CATEGORY|description|SOURCE
  *                     (SOURCE is a PaymentApp code: MANUAL, TNG, SHOPEEPAY, GRABPAY, BOOST, MAE, CIMB, OTHER_BANK)
  * budgets.txt         username|CATEGORY|limitSen
@@ -26,6 +26,10 @@ import java.time.format.DateTimeParseException;
  * merchant_rules.txt  username|MERCHANT_NORM|CATEGORY
  * profiles.txt        username|monthlyIncomeSen
  * ai_log.txt          yyyy-MM-dd HH:mm:ss|username|feature|reply with newlines written as \n
+ * goals.txt           id|username|name|targetSen|savedSen|deadline|savedMonth|savedThisMonthSen
+ * accounts.txt        id|username|KIND|app|name|confirmedSen|confirmedDate|confirmedAfterTx
+ * balance_log.txt     id|username|accountId|dateTime|KIND|estimatedSen|actualSen|accountName
+ * money_moves.txt     txId|username|direction|counterpart
  * inbox.txt           pasted payment notifications, separated by a blank line (read by "Import notifications")
  * </pre>
  * (Task 2, Person A)
@@ -364,6 +368,50 @@ public class FileManager {
             all.append(lines[i]).append(System.lineSeparator());
         }
         return all.toString();
+    }
+
+    /** This user's lines of the AI log ("yyyy-MM-dd HH:mm:ss|username|feature|reply"), oldest first. */
+    public String[] aiLogFor(String username) {
+        String[] lines = readLines(AI_LOG);
+        String[] mine = new String[lines.length];
+        int n = 0;
+        for (int i = 0; i < lines.length; i++) {
+            if (isAiLogOf(lines[i], username)) {
+                mine[n++] = lines[i];
+            }
+        }
+        String[] result = new String[n];
+        for (int i = 0; i < n; i++) {
+            result[i] = mine[i];
+        }
+        return result;
+    }
+
+    /** Removes this user's lines from the AI log; returns how many were removed. */
+    public int deleteAiLogFor(String username) {
+        String[] lines = readLines(AI_LOG);
+        int removed = aiLogFor(username).length;
+        if (removed == 0) {
+            return 0;
+        }
+        try (PrintWriter out = openWriter(new File(dataDir, AI_LOG), false)) {
+            for (int i = 0; i < lines.length; i++) {
+                if (!isAiLogOf(lines[i], username)) {
+                    out.println(lines[i]);
+                }
+            }
+        } catch (IOException e) {
+            System.out.println("Could not write the AI log: " + e.getMessage());
+            return 0;
+        }
+        return removed;
+    }
+
+    /** True when the second field of this AI log line is the username. */
+    private static boolean isAiLogOf(String line, String username) {
+        int first = line.indexOf('|');
+        int second = first < 0 ? -1 : line.indexOf('|', first + 1);
+        return second > first && line.substring(first + 1, second).equals(username);
     }
 
     /**

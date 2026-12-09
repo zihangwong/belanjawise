@@ -69,7 +69,7 @@ public final class Html {
      * pass the class file's 64 KB limit for a single string.
      */
     private static final String STYLE = String.join("", "<style>", Html.CSS, Html.CHART_CSS, Html.LANDING_CSS, Html.UX_CSS, Story.CSS,
-            Chapters.CSS, Viz.CSS, Html.CONTROLS_CSS, Cards.CSS, HomeCards.CSS, MoneyView.CSS, PlanningView.CSS, InsightsView.CSS, Glass.CSS, "</style></head>");
+            Chapters.CSS, Viz.CSS, Html.CONTROLS_CSS, Cards.CSS, HomeCards.CSS, MoneyView.CSS, PlanningView.CSS, InsightsView.CSS, PrivacyView.CSS, Glass.CSS, "</style></head>");
 
     /** The BelanjaWise mark and wordmark. */
     private static String brand() {

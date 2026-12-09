@@ -85,6 +85,22 @@ public class UploadGuard {
         save();
     }
 
+    /** Forgets every key of this user (when their data is deleted), and saves. */
+    public synchronized void forget(String username) {
+        String prefix = username + "|";
+        boolean changed = false;
+        for (int i = 0; i < CAPACITY; i++) {
+            if (keys[i] != null && keys[i].startsWith(prefix)) {
+                keys[i] = null;
+                times[i] = 0;
+                changed = true;
+            }
+        }
+        if (changed) {
+            save();
+        }
+    }
+
     /** "username|key", or null when the key is blank or too long to be one of ours. */
     private static String key(String username, String clientKey) {
         if (username == null || clientKey == null || clientKey.isBlank() || clientKey.length() > 100) {

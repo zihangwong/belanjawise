@@ -235,8 +235,15 @@ public class WebServer implements HttpHandler {
             deleteGoal(ex, user, token, form);
         } else if (path.equals("/settings")) {
             send(ex, 200, settingsPage(user, token));
+        } else if (path.equals("/settings/export.txt")) {
+            ex.getResponseHeaders().add("Content-Disposition", "attachment; filename=\"belanjawise-my-data-" + LocalDate.now()
+                    + ".txt\"");
+            sendBytes(ex, "text/plain; charset=utf-8", ledger.exportText(user.getUsername(), lang).getBytes(StandardCharsets.UTF_8),
+                    "no-store");
         } else if (path.equals("/settings/income") && post) {
             setIncome(ex, user, token, form);
+        } else if (path.equals("/settings/delete") && post) {
+            deleteMyData(ex, user, token, form);
         } else {
             send(ex, 404, page(t("Page not found"), user.getUsername(), false, null,
                     "<div class=\"card\"><h1>" + esc(t("Page not found")) + "</h1><a class=\"button\" href=\"/home\">"
@@ -2035,7 +2042,8 @@ public class WebServer implements HttpHandler {
                 + "<div class=\"card\"><h2>" + esc(t("AI")) + "</h2><p>" + esc(ledger.aiConfigured()
                 ? t("AI is set up.")
                 : t("AI is not set up. BelanjaWise still works: you choose categories yourself and advice uses built-in rules."))
-                + "</p></div>";
+                + "</p>" + (ledger.aiConfigured() ? PrivacyView.aiNote(lang) : "") + "</div>"
+                + PrivacyView.card(lang, ledger.usesCloud(), user instanceof AdminUser);
         if (inApp) {
             // the app hides the top bar, so logging out lives here
             body += "<form method=\"post\" action=\"/logout\"><button class=\"secondary\">" + esc(t("Log out")) + " · "
@@ -2077,6 +2085,38 @@ public class WebServer implements HttpHandler {
             sessions.flash(token, t(e.getMessage()));
         }
         redirect(ex, "/settings");
+    }
+
+    /**
+     * Deletes the user's records, or their account too, once they typed their password. Wrong
+     * passwords count towards the same lock as the login page. An admin's login is never deleted.
+     */
+    private void deleteMyData(HttpExchange ex, User user, String token, Form form) throws IOException {
+        String name = user.getUsername();
+        if (loginGuard.isLocked(name)) {
+            sessions.flash(token, t("Too many wrong passwords. Please wait 5 minutes and try again."));
+            redirect(ex, "/settings#privacy");
+            return;
+        }
+        if (!user.checkPassword(form.get("password"))) {
+            loginGuard.failed(name);
+            sessions.flash(token, t("That password is not right, so nothing was deleted."));
+            redirect(ex, "/settings#privacy");
+            return;
+        }
+        loginGuard.succeeded(name);
+        boolean account = "account".equals(form.get("what")) && !(user instanceof AdminUser);
+        int deleted = ledger.deleteAllData(name, account);
+        uploadGuard.forget(name);
+        if (account) {
+            sessions.endAllFor(name);
+            ex.getResponseHeaders().add("Set-Cookie", COOKIE + "=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax" + secure(ex));
+            redirect(ex, "/");
+            return;
+        }
+        sessions.flash(token, deleted == 1 ? t("Deleted 1 record. Your login is kept, so you can start again.")
+                : t("Deleted {0} records. Your login is kept, so you can start again.", deleted));
+        redirect(ex, "/home");
     }
 
     // ----- admin -----

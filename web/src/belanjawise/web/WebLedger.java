@@ -14,6 +14,7 @@ import belanjawise.AccountStore;
 import belanjawise.AdminUser;
 import belanjawise.BalanceChange;
 import belanjawise.BalanceLog;
+import belanjawise.Budget;
 import belanjawise.BudgetStore;
 import belanjawise.Category;
 import belanjawise.Expense;
@@ -24,6 +25,7 @@ import belanjawise.Income;
 import belanjawise.InvalidInputException;
 import belanjawise.MemberUser;
 import belanjawise.MerchantClassifier;
+import belanjawise.MerchantRule;
 import belanjawise.Money;
 import belanjawise.MoneyAccount;
 import belanjawise.MoneyMoves;
@@ -217,6 +219,129 @@ public class WebLedger {
             all[i] = users.get(i);
         }
         return all;
+    }
+
+    /**
+     * Everything stored for this user as plain text, for "Download my data": income, payments,
+     * budgets, goals, money accounts and their history, transfer directions, shop categories they
+     * set, alerts they answered and their AI replies. The password is never included (only a salted
+     * hash of it is stored).
+     */
+    public synchronized String exportText(String username, String lang) {
+        StringBuilder b = new StringBuilder("BelanjaWise - ").append(I18n.t(lang, "All your data")).append('\n')
+                .append(I18n.t(lang, "Username")).append(": ").append(username).append('\n')
+                .append(I18n.t(lang, "Downloaded")).append(": ").append(now()).append(" (Asia/Kuala_Lumpur)\n")
+                .append(I18n.t(lang, "Your password is not included: BelanjaWise keeps only a salted hash of it.")).append('\n');
+        long income = profiles.getIncome(username);
+        b.append('\n').append(I18n.t(lang, "Monthly income")).append(": ").append(income > 0 ? Money.format(income) : "-")
+                .append('\n');
+
+        Transaction[] mine = transactions.forUser(username);
+        section(b, lang, "Payments", mine.length, "id | date | type | amount | category | description | app");
+        for (int i = 0; i < mine.length; i++) {
+            Transaction t = mine[i];
+            b.append(t.getId()).append(" | ").append(t.getDate()).append(" | ").append(t.getType()).append(" | ")
+                    .append(Money.format(t.getAmountSen())).append(" | ").append(t.getCategory()).append(" | ")
+                    .append(Transaction.sanitize(t.getDescription())).append(" | ").append(t.getSource()).append('\n');
+        }
+        Budget[] myBudgets = budgets.forUser(username);
+        section(b, lang, "Budgets", myBudgets.length, "category | monthly limit");
+        for (int i = 0; i < myBudgets.length; i++) {
+            b.append(myBudgets[i].getCategory()).append(" | ").append(Money.format(myBudgets[i].getLimitSen())).append('\n');
+        }
+        Goal[] myGoals = goals.forUser(username);
+        section(b, lang, "Goals", myGoals.length, "name | target | saved | deadline");
+        for (int i = 0; i < myGoals.length; i++) {
+            Goal g = myGoals[i];
+            b.append(Transaction.sanitize(g.getName())).append(" | ").append(Money.format(g.getTargetSen())).append(" | ")
+                    .append(Money.format(g.getSavedSen())).append(" | ").append(g.getDeadline() == null ? "-" : g.getDeadline())
+                    .append('\n');
+        }
+        MoneyAccount[] myAccounts = accounts.forUser(username);
+        section(b, lang, "Money accounts", myAccounts.length, "id | name | kind | app | confirmed balance | confirmed on");
+        for (int i = 0; i < myAccounts.length; i++) {
+            MoneyAccount a = myAccounts[i];
+            b.append(a.getId()).append(" | ").append(Transaction.sanitize(a.getName())).append(" | ").append(a.getKind())
+                    .append(" | ").append(a.getApp()).append(" | ").append(Money.format(a.getConfirmedSen())).append(" | ")
+                    .append(a.getConfirmedDate()).append('\n');
+        }
+        BalanceChange[] history = balanceLog.forUser(username);
+        section(b, lang, "Balance history", history.length, "date and time | account | kind | estimated | actual");
+        for (int i = 0; i < history.length; i++) {
+            BalanceChange c = history[i];
+            b.append(c.getDateTime()).append(" | ").append(Transaction.sanitize(c.getAccountName())).append(" | ")
+                    .append(c.getKind()).append(" | ").append(Money.format(c.getEstimatedSen())).append(" | ")
+                    .append(Money.format(c.getActualSen())).append('\n');
+        }
+        String[] directions = new String[moves.size()];
+        int n = 0;
+        for (int i = 0; i < moves.size(); i++) {
+            String[] parts = moves.lineAt(i).split("\\|", -1);
+            if (parts.length == 4 && parts[1].equals(username)) {
+                directions[n++] = parts[0] + " | " + parts[2] + " | " + parts[3];
+            }
+        }
+        section(b, lang, "Transfer directions", n, "payment id | direction | other side");
+        for (int i = 0; i < n; i++) {
+            b.append(directions[i]).append('\n');
+        }
+        String[] shops = new String[rules.merchantRuleCount()];
+        n = 0;
+        for (int i = 0; i < rules.merchantRuleCount(); i++) {
+            MerchantRule r = rules.merchantRuleAt(i);
+            if (r.getUsername().equals(username)) {
+                shops[n++] = r.getMerchantNorm() + " | " + r.getCategory();
+            }
+        }
+        section(b, lang, "Shop categories you set", n, "shop | category");
+        for (int i = 0; i < n; i++) {
+            b.append(shops[i]).append('\n');
+        }
+        String[] answered = reviews.keysFor(username);
+        section(b, lang, "Alerts and checks you answered", answered.length, "key");
+        for (int i = 0; i < answered.length; i++) {
+            b.append(answered[i]).append('\n');
+        }
+        String[] ai = files.aiLogFor(username);
+        section(b, lang, "AI replies", ai.length, "date and time | feature | reply");
+        for (int i = 0; i < ai.length; i++) {
+            String[] parts = ai[i].split("\\|", 4);
+            b.append(parts[0]).append(" | ").append(parts.length > 2 ? parts[2] : "").append(" | ")
+                    .append(parts.length > 3 ? parts[3] : "").append('\n');
+        }
+        return b.toString();
+    }
+
+    /** A section title with its count, and the column names when there is something to list. */
+    private static void section(StringBuilder b, String lang, String title, int count, String columns) {
+        b.append('\n').append(I18n.t(lang, title)).append(" (").append(count).append(")\n");
+        if (count > 0) {
+            b.append(columns).append('\n');
+        }
+    }
+
+    /**
+     * Deletes everything stored for this user: payments, budgets, goals, money accounts and their
+     * history, transfer directions, shop categories, income, answered alerts and their AI replies.
+     * With withLogin the login goes too (never an admin's).
+     *
+     * @return how many records were deleted
+     */
+    public synchronized int deleteAllData(String username, boolean withLogin) {
+        int deleted = transactions.deleteAllForUser(username) + budgets.deleteAllForUser(username)
+                + goals.deleteAllForUser(username) + accounts.deleteAllForUser(username)
+                + balanceLog.deleteAllForUser(username) + moves.deleteAllForUser(username)
+                + rules.deleteAllForUser(username) + files.deleteAiLogFor(username) + reviews.keysFor(username).length;
+        if (profiles.deleteForUser(username)) {
+            deleted++;
+        }
+        reviews.deleteForUser(username);
+        User user = users.find(username);
+        if (withLogin && user != null && !(user instanceof AdminUser)) {
+            users.delete(username);
+        }
+        save();
+        return deleted;
     }
 
     // ----- services -----
