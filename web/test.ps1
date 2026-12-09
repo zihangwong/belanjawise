@@ -12,4 +12,8 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 java -cp out/web-test-classes belanjawise.web.WebFeaturesTest
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 java -cp out/web-test-classes belanjawise.web.AssistantTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+java -cp out/web-test-classes belanjawise.web.MoneyTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+java -cp out/web-test-classes belanjawise.web.PlanTest
 exit $LASTEXITCODE

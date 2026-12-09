@@ -75,6 +75,32 @@ final class Cards {
         return fix + form("/review/keep", -1, f.key, month, back, keep, "secondary", null);
     }
 
+    /**
+     * The buttons for a finding outside the review list: the fixes for a record to check, otherwise
+     * its link (open the budget, the payment...) and "Got it", which hides it.
+     */
+    static String actions(String lang, Finding f, String back) {
+        String review = reviewActions(lang, f, "", back);
+        if (!review.isEmpty()) {
+            return review;
+        }
+        StringBuilder b = new StringBuilder();
+        if (f.actionHref != null && f.actionLabel != null) {
+            b.append("<a class=\"button secondary\" href=\"").append(Html.esc(f.actionHref)).append("\">")
+                    .append(Html.esc(f.actionLabel)).append("</a>");
+        }
+        return b.append(form("/review/keep", -1, f.key, "", back, I18n.t(lang, "Got it"), "link", null)).toString();
+    }
+
+    /** Findings from position from to position to (not included) as cards with their actions. */
+    static String list(String lang, Finding[] list, int from, int to, String back) {
+        StringBuilder b = new StringBuilder();
+        for (int i = from; i < to && i < list.length; i++) {
+            b.append(finding(lang, list[i], actions(lang, list[i], back)));
+        }
+        return b.toString();
+    }
+
     /** A small POST form with one button. */
     private static String form(String action, int id, String key, String month, String back, String label, String style,
                                String confirm) {

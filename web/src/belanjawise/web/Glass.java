@@ -14,8 +14,8 @@ final class Glass {
 
     /** The app's bottom tabs: path, label, icon. The middle slot is the round ledger button. */
     private static final String[][] TABS = {
-        {"/home", "Home", "home"}, {"/report", "Report", "chart"}, {"/transactions", "Transactions", "wallet"},
-        {"/subscriptions", "Subs", "repeat"}, {"/settings", "Me", "user"}
+        {"/home", "Home", "home"}, {"/insights", "Insights", "chart"}, {"/transactions", "Transactions", "wallet"},
+        {"/planning", "Planning", "gauge"}, {"/settings", "Me", "user"}
     };
 
     /** Lucide icons (ISC licence) used by the app shell and home page. */
@@ -55,8 +55,9 @@ final class Glass {
         StringBuilder b = new StringBuilder("<nav class=\"g-tabs glass liquid\" aria-label=\"")
                 .append(Html.esc(I18n.t(lang, "Main"))).append("\">");
         for (int i = 0; i < TABS.length; i++) {
-            boolean on = path.equals(TABS[i][0]) || ("/".equals(path) && i == 0)
-                    || (i == 1 && path.equals("/advice"));
+            boolean on = path.equals(TABS[i][0]) || (i == 0 && ("/".equals(path) || "/money".equals(path)))
+                    || (i == 1 && ("/advice".equals(path) || "/report".equals(path) || "/subscriptions".equals(path)))
+                    || (i == 3 && "/add".equals(path));
             String label = I18n.t(lang, TABS[i][1]);
             if (i == 2) {
                 b.append("<a class=\"g-ledger\" href=\"").append(TABS[i][0]).append("\" aria-label=\"").append(Html.esc(label))

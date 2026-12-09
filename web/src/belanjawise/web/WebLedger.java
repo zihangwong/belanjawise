@@ -10,7 +10,10 @@ import java.time.LocalDate;
 
 import belanjawise.AIAdvisor;
 import belanjawise.AIHelper;
+import belanjawise.AccountStore;
 import belanjawise.AdminUser;
+import belanjawise.BalanceChange;
+import belanjawise.BalanceLog;
 import belanjawise.BudgetStore;
 import belanjawise.Category;
 import belanjawise.Expense;
@@ -22,6 +25,8 @@ import belanjawise.InvalidInputException;
 import belanjawise.MemberUser;
 import belanjawise.MerchantClassifier;
 import belanjawise.Money;
+import belanjawise.MoneyAccount;
+import belanjawise.MoneyMoves;
 import belanjawise.NotificationParser;
 import belanjawise.NotificationReader;
 import belanjawise.ParsedNotification;
@@ -34,6 +39,7 @@ import belanjawise.TngNotificationParser;
 import belanjawise.Transaction;
 import belanjawise.TransactionStore;
 import belanjawise.Transfer;
+import belanjawise.TransferDirection;
 import belanjawise.User;
 import belanjawise.UserStore;
 
@@ -50,6 +56,9 @@ public class WebLedger {
     private final TransactionStore transactions = new TransactionStore();
     private final BudgetStore budgets = new BudgetStore();
     private final GoalStore goals = new GoalStore();
+    private final AccountStore accounts = new AccountStore();
+    private final BalanceLog balanceLog = new BalanceLog();
+    private final MoneyMoves moves = new MoneyMoves();
     private final ReviewStore reviews;
     private final RuleStore rules = new RuleStore();
     private final ProfileStore profiles = new ProfileStore();
@@ -93,7 +102,8 @@ public class WebLedger {
                         + "). Not starting, so nothing there gets overwritten.", e);
             }
         }
-        skippedLines = files.loadAll(users, transactions, budgets, rules, profiles) + files.loadGoals(goals);
+        skippedLines = files.loadAll(users, transactions, budgets, rules, profiles) + files.loadGoals(goals)
+                + files.loadMoney(accounts, balanceLog, moves);
         reviews = new ReviewStore(new File(dataDir, "reviews.txt"), this::pushToCloud);
         if (users.size() == 0) {
             users.add(new AdminUser("admin", PasswordUtil.hashSecure(adminPassword())));
@@ -121,6 +131,7 @@ public class WebLedger {
     public synchronized void save() {
         files.saveAll(users, transactions, budgets, rules, profiles);
         files.saveGoals(goals);
+        files.saveMoney(accounts, balanceLog, moves);
         if (cloud != null) {
             cloud.push();
         }
@@ -356,6 +367,9 @@ public class WebLedger {
         Transfer transfer = new Transfer(t.getId(), username, t.getDate(), t.getAmountSen(), Category.INTERNAL,
                 t.getDescription(), t.getSource());
         transactions.add(transfer);
+        // the money still went the same way: received means in, paid means out
+        moves.record(id, username, "INCOME".equals(t.getType()) ? MoneyMoves.IN : MoneyMoves.OUT,
+                TransferDirection.counterpart(t.getDescription(), t.getSource()));
         save();
         return transfer;
     }
@@ -380,6 +394,7 @@ public class WebLedger {
         Expense expense = new Expense(t.getId(), username, t.getDate(), t.getAmountSen(), category, t.getDescription(),
                 t.getSource());
         transactions.add(expense);
+        moves.forget(id);
         save();
         return expense;
     }
@@ -468,8 +483,118 @@ public class WebLedger {
     /** Deletes one of the user's transactions and saves. */
     public synchronized boolean delete(String username, int id) {
         boolean deleted = transactions.delete(id, username);
+        if (deleted) {
+            moves.forget(id);
+        }
         save();
         return deleted;
+    }
+
+    // ----- Unified Money -----
+
+    /** All users' money accounts. */
+    public AccountStore accounts() {
+        return accounts;
+    }
+
+    /** The history of confirmed balances. */
+    public BalanceLog balanceLog() {
+        return balanceLog;
+    }
+
+    /** What notifications said about money moving. */
+    public MoneyMoves moneyMoves() {
+        return moves;
+    }
+
+    /** This user's balances now, worked out from their accounts and transactions. */
+    public synchronized UnifiedMoney money(String username) {
+        return UnifiedMoney.of(accounts.forUser(username), transactions.forUser(username), moves, LocalDate.now());
+    }
+
+    /**
+     * Adds a bank, e-wallet or cash account with its balance now.
+     *
+     * @param kind        MoneyAccount.BANK, EWALLET or CASH
+     * @param app         the PaymentApp code of its notifications, or "" for none
+     * @param balanceText the balance now, e.g. "1250.40" or "0"
+     * @return null when added, otherwise what is wrong
+     */
+    public synchronized String addAccount(String username, String kind, String app, String name, String balanceText) {
+        long balance;
+        try {
+            balance = parseBalance(balanceText);
+        } catch (InvalidInputException e) {
+            return e.getMessage();
+        }
+        try {
+            MoneyAccount account = accounts.create(kind, username, name, app, balance, LocalDate.now().toString(),
+                    transactions.nextId() - 1);
+            balanceLog.record(account, now(), BalanceChange.OPENED, balance, balance);
+        } catch (InvalidInputException e) {
+            return e.getMessage();
+        }
+        save();
+        return null;
+    }
+
+    /**
+     * Sets an account's real balance (and name): the estimate is replaced, and both are kept in the
+     * history.
+     *
+     * @return the history line, or null when the account does not exist or the input is wrong
+     *         (problem[0] then says what is wrong)
+     */
+    public synchronized BalanceChange reconcile(String username, int id, String balanceText, String name, String[] problem) {
+        MoneyAccount account = accounts.find(id, username);
+        if (account == null) {
+            problem[0] = "That account does not exist.";
+            return null;
+        }
+        long balance;
+        try {
+            balance = parseBalance(balanceText);
+        } catch (InvalidInputException e) {
+            problem[0] = e.getMessage();
+            return null;
+        }
+        String clean = name == null ? "" : name.trim();
+        if (!clean.isEmpty() && clean.length() <= 40) {
+            account.setName(clean);
+        }
+        long estimate = money(username).balanceOf(id);
+        account.confirm(balance, LocalDate.now().toString(), transactions.nextId() - 1);
+        BalanceChange change = balanceLog.record(account, now(), BalanceChange.RECONCILED, estimate, balance);
+        save();
+        return change;
+    }
+
+    /** Deletes one of the user's accounts and its history (transactions stay). False when there is none. */
+    public synchronized boolean deleteAccount(String username, int id) {
+        if (!accounts.delete(id, username)) {
+            return false;
+        }
+        balanceLog.deleteForAccount(username, id);
+        save();
+        return true;
+    }
+
+    /** A balance: "0" is allowed, otherwise a normal amount. */
+    static long parseBalance(String text) throws InvalidInputException {
+        String clean = text == null ? "" : text.trim().replace(",", "");
+        if (clean.startsWith("RM") || clean.startsWith("rm")) {
+            clean = clean.substring(2).trim();
+        }
+        if (clean.equals("0") || clean.equals("0.0") || clean.equals("0.00")) {
+            return 0;
+        }
+        return Money.parseSen(clean);
+    }
+
+    /** Now as yyyy-MM-dd HH:mm, Malaysia time. */
+    private static String now() {
+        return java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Kuala_Lumpur")).toString().replace('T', ' ')
+                .substring(0, 16);
     }
 
     /** Sets the monthly income (0 clears it) and saves. */
@@ -648,12 +773,29 @@ public class WebLedger {
                 } else {
                     r.transaction = addTransfer(username, merchant, n.getAmountSen(), date, app);
                 }
+                rememberMove(username, r.transaction, blocks[i]);
             } catch (InvalidInputException | RuntimeException e) {
                 r.error = e.getMessage();
             }
             results[i] = r;
         }
         return results;
+    }
+
+    /**
+     * Keeps what the notification said about where the money went, for Unified Money: the direction
+     * and other side of an own-account transfer, or that a payment was made with a credit card.
+     */
+    private synchronized void rememberMove(String username, Transaction t, String text) {
+        if ("TRANSFER".equals(t.getType())) {
+            moves.record(t.getId(), username, TransferDirection.of(text, t.getSource()),
+                    TransferDirection.counterpart(text, t.getSource()));
+        } else if (TransferDirection.mentionsCard(text)) {
+            moves.record(t.getId(), username, MoneyMoves.CARD, "");
+        } else {
+            return;
+        }
+        save();
     }
 
     /** The AI's category for this merchant, or Other when the AI is unavailable or unsure. */
