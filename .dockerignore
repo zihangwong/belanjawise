@@ -1,0 +1,6 @@
+# Keep private and generated files out of Docker builds.
+.git
+config.txt
+data/
+out/
+*.class

@@ -33,6 +33,7 @@ These steps are for the evaluator. Nothing needs to be installed except a JDK.
    - **NetBeans:** File > New Project > Java with Ant > *Java Project with Existing Sources*. Set the source folder to `src` and the test folder to `test`, then run `belanjawise.Main`. The working directory must be the project folder, so that `config.txt` and `data/` are found.
    - **Git Bash / macOS / Linux:** `./scripts/run.sh`
    - **PowerShell:** `./scripts/run.ps1`
+   - **Web version (optional):** `./web/run.ps1` or `./web/run.sh`, then open http://localhost:8080. A phone on the same Wi-Fi can open the address it prints. See [web/README.md](web/README.md).
 5. On the first run an admin account is created: username `admin`, password `admin123`. Register a member account from the start menu to try the member features.
 6. Optional: run the automated tests with `./scripts/test.sh` or `./scripts/test.ps1`. They must print `FAILED 0`. The tests never call the real AI.
 
