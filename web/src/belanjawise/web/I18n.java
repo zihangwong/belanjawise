@@ -88,6 +88,9 @@ public final class I18n {
             "Hidup: pembayaran baharu disimpan secara automatik."},
         {"Off: allow BelanjaWise to read notifications.", "未开启：请允许 BelanjaWise 读取通知。",
             "Mati: benarkan BelanjaWise membaca notifikasi."},
+        {"Allow notification access once. New supported payment notifications are imported after that.",
+            "只需授权一次通知读取权限，此后支持的应用发来的新付款通知会自动导入。",
+            "Benarkan akses notifikasi sekali. Selepas itu, notifikasi pembayaran baharu yang disokong akan diimport."},
         {"Notification access settings", "通知读取权限设置", "Tetapan akses notifikasi"},
 
         // login

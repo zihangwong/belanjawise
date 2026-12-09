@@ -338,7 +338,9 @@ public class WebServer implements HttpHandler {
         StringBuilder b = new StringBuilder();
         b.append("<h1>").append(esc(t("Add"))).append("</h1>");
 
-        // paste notifications: the main way in, so it comes first; the preview parses as you type
+        if (inApp && shared == null) {
+            b.append(phoneAppCard());
+        }
         b.append(pasteCard(shared));
 
         // add expense
@@ -607,13 +609,18 @@ public class WebServer implements HttpHandler {
         }
         b.append("</section>");
 
+        if (inApp) {
+            b.append(phoneAppCard());
+        }
         if (mtd == 0 && in.lastMonthTotal() == 0) {
-            b.append("<div class=\"card\"><h2>").append(esc(t("Get started"))).append("</h2><ol class=\"steps\">")
-                    .append("<li><div><b>").append(esc(t("Paste your own notifications"))).append("</b><span>")
+            b.append("<div class=\"card\"><h2>").append(esc(t("Get started"))).append("</h2><ol class=\"steps\">");
+            if (!inApp) {
+                b.append("<li><div><b>").append(esc(t("Paste your own notifications"))).append("</b><span>")
                     .append(esc(t("From Touch 'n Go, ShopeePay, GrabPay, Boost or your bank. You see what will be saved before you "
                             + "import."))).append("</span></div><a class=\"button secondary\" href=\"/add#paste\">")
-                    .append(esc(t("Paste"))).append("</a></li>")
-                    .append("<li").append(income > 0 ? " class=\"done\"" : "").append("><div><b>")
+                    .append(esc(t("Paste"))).append("</a></li>");
+            }
+            b.append("<li").append(income > 0 ? " class=\"done\"" : "").append("><div><b>")
                     .append(esc(t("Set your monthly income"))).append("</b><span>")
                     .append(esc(t("Unlocks your savings rate and savings tips."))).append("</span></div>")
                     .append(income > 0 ? "<span>" + esc(t("Done")) + "</span>" : "<a class=\"button secondary\" href=\"/settings\">"
@@ -1416,7 +1423,7 @@ public class WebServer implements HttpHandler {
     }
 
     /**
-     * The Settings card inside the Android app: whether it may read payment notifications, with a
+     * Shows whether the Android app may read payment notifications, with a
      * button to the phone's setting. The app gives the page window.BelanjaWise with
      * hasNotificationAccess() and openNotificationAccess().
      */
@@ -1424,13 +1431,18 @@ public class WebServer implements HttpHandler {
         return "<div class=\"card\"><h2>" + esc(t("Automatic import")) + "</h2>"
                 + "<p>" + esc(t("The app reads the payment notifications of Touch 'n Go, ShopeePay, GrabPay, Boost, MAE, "
                 + "CIMB and other banks, and saves each payment for you. Other notifications are ignored.")) + "</p>"
+                + "<p>" + esc(t("Allow notification access once. New supported payment notifications are imported after that.")) + "</p>"
                 + "<p><strong id=\"access-on\" hidden>" + esc(t("On: new payments are saved automatically.")) + "</strong>"
                 + "<strong id=\"access-off\" class=\"warn\" hidden>" + esc(t("Off: allow BelanjaWise to read notifications."))
-                + "</strong></p><button id=\"access\" class=\"secondary\">" + esc(t("Notification access settings"))
+                + "</strong></p><button type=\"button\" id=\"access\" class=\"secondary\" hidden>" + esc(t("Notification access settings"))
                 + "</button><script>(function(){const a=window.BelanjaWise;if(!a){return;}"
-                + "const on=a.hasNotificationAccess();document.getElementById('access-on').hidden=!on;"
-                + "document.getElementById('access-off').hidden=on;"
-                + "document.getElementById('access').onclick=()=>a.openNotificationAccess();})();</script></div>";
+                + "const refresh=()=>{const on=a.hasNotificationAccess();"
+                + "document.getElementById('access-on').hidden=!on;"
+                + "document.getElementById('access-off').hidden=on;};"
+                + "const button=document.getElementById('access');button.hidden=false;"
+                + "button.onclick=()=>a.openNotificationAccess();"
+                + "window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);"
+                + "refresh();})();</script></div>";
     }
 
     private void setIncome(HttpExchange ex, User user, String token, Form form) throws IOException {
