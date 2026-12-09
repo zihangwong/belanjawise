@@ -72,7 +72,7 @@ public class Viz {
      */
     public static String dumbbell(String lang, long[] now, long[] before) {
         int n = now.length;
-        Integer[] order = new Integer[n];
+        int[] order = new int[n];
         long max = 0;
         int rows = 0;
         for (int i = 0; i < n; i++) {
@@ -85,7 +85,7 @@ public class Viz {
         if (rows == 0 || max <= 0) {
             return "<p class=\"muted\">" + esc(t(lang, "Nothing to compare yet.")) + "</p>";
         }
-        java.util.Arrays.sort(order, (a, b) -> Long.compare(now[b], now[a]));
+        sortLargestFirst(order, now);
         StringBuilder b = new StringBuilder("<div class=\"legend-row\"><span><i class=\"dot now\"></i>")
                 .append(esc(t(lang, "This month"))).append("</span><span><i class=\"dot before\"></i>")
                 .append(esc(t(lang, "Last month"))).append("</span></div><div class=\"db\">");
@@ -176,6 +176,35 @@ public class Viz {
         return b.append("</div>").toString();
     }
 
+    /**
+     * Orders the indexes in order so that values[order[k]] goes from largest to smallest. Insertion
+     * sort on a plain array; equal values keep their order.
+     */
+    static void sortLargestFirst(int[] order, long[] values) {
+        for (int k = 1; k < order.length; k++) {
+            int item = order[k];
+            int j = k - 1;
+            while (j >= 0 && values[order[j]] < values[item]) {
+                order[j + 1] = order[j];
+                j--;
+            }
+            order[j + 1] = item;
+        }
+    }
+
+    /** Orders the indexes in order so that keys[order[k]] goes A to Z (yyyy-MM-dd dates: oldest first). */
+    static void sortByText(int[] order, String[] keys) {
+        for (int k = 1; k < order.length; k++) {
+            int item = order[k];
+            int j = k - 1;
+            while (j >= 0 && String.valueOf(keys[order[j]]).compareTo(String.valueOf(keys[item])) > 0) {
+                order[j + 1] = order[j];
+                j--;
+            }
+            order[j + 1] = item;
+        }
+    }
+
     /** Budgets as meters, one row per budget (see meter). */
     public static String meters(String lang, String[] categories, long[] spent, long[] limits) {
         StringBuilder b = new StringBuilder("<div class=\"meters\">");
@@ -227,11 +256,11 @@ public class Viz {
         for (int i = 0; i < values.length; i++) {
             max = Math.max(max, values[i]);
         }
-        Integer[] order = new Integer[values.length];
+        int[] order = new int[values.length];
         for (int i = 0; i < order.length; i++) {
             order[i] = i;
         }
-        java.util.Arrays.sort(order, (a, b) -> Long.compare(values[b], values[a]));
+        sortLargestFirst(order, values);
         StringBuilder b = new StringBuilder("<div class=\"rk\">");
         for (int k = 0; k < order.length; k++) {
             int i = order[k];
@@ -263,11 +292,11 @@ public class Viz {
         }
         b.append("</span><span></span></div>");
         int shown = 0;
-        Integer[] order = new Integer[names.length];
+        int[] order = new int[names.length];
         for (int i = 0; i < order.length; i++) {
             order[i] = i;
         }
-        java.util.Arrays.sort(order, (x, y) -> String.valueOf(dates[x]).compareTo(String.valueOf(dates[y])));
+        sortByText(order, dates);
         for (int k = 0; k < order.length; k++) {
             int i = order[k];
             LocalDate when;

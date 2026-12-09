@@ -1,9 +1,8 @@
 package belanjawise.web;
 
+import java.net.DatagramSocket;
 import java.net.Inet4Address;
 import java.net.InetAddress;
-import java.net.NetworkInterface;
-import java.util.Enumeration;
 
 /**
  * Starts the BelanjaWise web app. Uses the same data/ folder and config.txt as the console version,
@@ -50,26 +49,17 @@ public class WebMain {
         System.out.println("Press Ctrl+C to stop.");
     }
 
-    /** This computer's address on the local network, or null. */
+    /**
+     * This computer's address on the local network, or null. Connecting a UDP socket only picks the
+     * route out of this computer; no packet is sent.
+     */
     private static String lanAddress() {
-        try {
-            Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
-            while (interfaces.hasMoreElements()) {
-                NetworkInterface ni = interfaces.nextElement();
-                if (!ni.isUp() || ni.isLoopback() || ni.isVirtual()) {
-                    continue;
-                }
-                Enumeration<InetAddress> addresses = ni.getInetAddresses();
-                while (addresses.hasMoreElements()) {
-                    InetAddress a = addresses.nextElement();
-                    if (a instanceof Inet4Address && a.isSiteLocalAddress()) {
-                        return a.getHostAddress();
-                    }
-                }
-            }
+        try (DatagramSocket socket = new DatagramSocket()) {
+            socket.connect(InetAddress.getByName("8.8.8.8"), 10002);
+            InetAddress a = socket.getLocalAddress();
+            return a instanceof Inet4Address && a.isSiteLocalAddress() ? a.getHostAddress() : null;
         } catch (Exception e) {
             return null;
         }
-        return null;
     }
 }

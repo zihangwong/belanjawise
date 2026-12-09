@@ -4,7 +4,7 @@ Malaysia's e-payment ecosystem is booming. Besides e-wallets like Touch 'n Go, b
 
 **BelanjaWise ("spend wisely") reads payment notifications from every app, consolidates them into one ledger, categorises each payment automatically, and gives monthly improvement points. Users can optionally enter their income to receive savings and investment-education guidance.**
 
-On a phone, notifications would be forwarded automatically (for example by Android notification forwarding, or a future app or Telegram bot). This hackathon deliverable is the Java console core. A member pastes one notification, or imports a file of notifications collected from real phones (`data/inbox.txt`). BelanjaWise also warns when a budget is nearly used up, saves monthly reports, and uses AI to classify unfamiliar merchants and give advice. When the AI is unavailable, it falls back to rule-based tips.
+**Track 8: Fintech & Personal Finance.** The program logic, data storage, file I/O and exceptions are all Java. The GUI is a web interface (HTML/CSS) served by a Java HTTP server (`com.sun.net.httpserver`): every page is built by the Java backend, and every form posts back to it. The same interface runs in a browser and inside the Android app, a Java WebView app that also reads payment notifications from the phone and sends them to the backend. A member can also paste a notification, or import a file of them (`data/inbox.txt`). BelanjaWise warns when a budget is used too fast or nearly used up, shows how much is safe to spend for the rest of the month, saves monthly reports, and uses AI to classify unfamiliar merchants and give advice. When the AI is unavailable, it falls back to rule-based tips. A console menu (`belanjawise.Main`) uses the same backend classes and data files.
 
 ## Team
 
@@ -29,15 +29,17 @@ These steps are for the evaluator. Nothing needs to be installed except a JDK.
 1. Install **JDK 17 or newer** (for example Eclipse Temurin 17). Check with `java -version` and `javac -version`.
 2. Get the project folder (unzip it, or `git clone` the repository).
 3. **AI key (optional):** in the project folder, copy `config.example.txt` to `config.txt` and fill in your API details (see *AI configuration* below). Without `config.txt` the program still works: the AI features show a fallback message, you choose the category yourself, and monthly advice shows rule-based tips instead.
-4. Run the program:
-   - **NetBeans:** File > New Project > Java with Ant > *Java Project with Existing Sources*. Set the source folder to `src` and the test folder to `test`, then run `belanjawise.Main`. The working directory must be the project folder, so that `config.txt` and `data/` are found.
-   - **Git Bash / macOS / Linux:** `./scripts/run.sh`
-   - **PowerShell:** `./scripts/run.ps1`
-   - **Web version (optional):** `./web/run.ps1` or `./web/run.sh`, then open http://localhost:8080. A phone on the same Wi-Fi can open the address it prints. See [web/README.md](web/README.md).
-5. On the first run an admin account is created: username `admin`, password `admin123`. Register a member account from the start menu to try the member features.
-6. Optional: run the automated tests with `./scripts/test.sh` or `./scripts/test.ps1`. They must print `FAILED 0`. The tests never call the real AI.
+4. Start the GUI from the project folder:
+   - **PowerShell:** `./web/run.ps1`
+   - **Git Bash / macOS / Linux:** `./web/run.sh`
 
-All data is saved in the `data/` folder, which is created automatically. Delete it to start fresh.
+   Then open http://localhost:8080 in a browser. A phone on the same Wi-Fi can open the address the program prints. See [web/README.md](web/README.md).
+5. Log in with the demo member **`demo1` / `demo123`** (four months of made-up payments, an income and budgets), or the admin **`admin` / `admin123`**, or register a new member.
+6. Android app (optional): install `BelanjaWise.apk` from the repository's Releases page. See [android/README.md](android/README.md).
+7. Console menu (optional, same backend and data files): `./scripts/run.ps1` or `./scripts/run.sh`, or in NetBeans run `belanjawise.Main` with the project folder as the working directory.
+8. Optional: run the automated tests with `./scripts/test.ps1` and `./web/test.ps1` (or the `.sh` versions). They must print `FAILED 0`. The tests never call the real AI.
+
+All data is saved as `.txt` files in the `data/` folder and loaded again when the program starts. On the first run the run scripts copy the made-up data in `demo-data/` to `data/` (see [demo-data/README.md](demo-data/README.md)). Delete `data/` to start again from the demo data.
 
 ## AI configuration
 
@@ -106,5 +108,6 @@ All files are in `data/`, UTF-8, one record per line, with fields separated by `
 
 - Source: `src/belanjawise/`, tests: `test/belanjawise/`
 - Run all tests: `./scripts/test.sh` (Git Bash, macOS, Linux) or `./scripts/test.ps1` (PowerShell). It must print `FAILED 0`.
-- Run the program: `./scripts/run.sh` or `./scripts/run.ps1`
+- GUI: `./web/run.ps1` or `./web/run.sh`. Console menu: `./scripts/run.ps1` or `./scripts/run.sh`
+- Web pages: `web/src/belanjawise/web/`, web tests: `web/test/belanjawise/web/`
 - Plan and task owners: `docs/superpowers/plans/2026-12-03-belanjawise.md`

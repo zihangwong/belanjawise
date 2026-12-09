@@ -3,6 +3,8 @@
 param([int]$Port = 8080)
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
+# first run: start from the made-up demo data (see demo-data/README.md)
+if (-not (Test-Path data)) { Copy-Item -Recurse demo-data data }
 if (Test-Path out/web-classes) { Remove-Item -Recurse -Force out/web-classes }
 # Relative paths: Windows PowerShell 5.1 garbles non-ASCII folder names in absolute paths.
 $files = @(Get-ChildItem -Recurse -Path src, web/src -Filter *.java | Resolve-Path -Relative)
