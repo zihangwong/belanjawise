@@ -381,6 +381,10 @@ public class WebLedger {
             n = new ParsedNotification(guessApp(text), tng.getType(), tng.getAmountSen(), tng.getMerchant(),
                     tng.getFixedCategory());
         }
+        return normalizeTransfer(n, text);
+    }
+
+    private static ParsedNotification normalizeTransfer(ParsedNotification n, String text) {
         // Money moved between the user's own accounts is never spending or income.
         if (!"TRANSFER".equals(n.getType()) && isOwnTransfer(text)) {
             return new ParsedNotification(n.getApp(), "TRANSFER", n.getAmountSen(), n.getMerchant(),
@@ -516,7 +520,9 @@ public class WebLedger {
         for (int i = 0; i < blocks.length; i++) {
             Imported r = new Imported();
             try {
-                ParsedNotification n = parseNotification(blocks[i]);
+                ParsedNotification n = PaymentApp.isBank(appHint)
+                        ? normalizeTransfer(new NotificationReader().readBankAlert(appHint, blocks[i]), blocks[i])
+                        : parseNotification(blocks[i]);
                 String app = useHint ? appHint : n.getApp();
                 String merchant = n.getMerchant() == null || n.getMerchant().isEmpty()
                         ? PaymentApp.label(app) : n.getMerchant();

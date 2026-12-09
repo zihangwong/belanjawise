@@ -76,9 +76,10 @@ public final class Html {
      * @param here     this page's path and query, so the language links come back to it
      * @param username the logged-in user for the top bar, or null when nobody is logged in
      * @param isAdmin  shows the admin link instead of the member links
+     * @param inApp    whether the page is inside the Android app
      * @param flash    a one-time message, or null
      */
-    public static String page(String lang, String here, String title, String username, boolean isAdmin, String flash,
+    public static String page(String lang, String here, String title, String username, boolean isAdmin, boolean inApp, String flash,
                               String body) {
         StringBuilder html = new StringBuilder(head(lang, title));
         html.append("<body><a class=\"skip\" href=\"#main\">").append(esc(I18n.t(lang, "Skip to content"))).append("</a>");
@@ -89,6 +90,9 @@ public final class Html {
                 html.append("<a href=\"/admin\" aria-current=\"page\">").append(esc(I18n.t(lang, "Admin"))).append("</a>");
             } else {
                 for (int i = 0; i < NAV.length; i++) {
+                    if (inApp && "/add".equals(NAV[i][0])) {
+                        continue;
+                    }
                     String label = I18n.t(lang, NAV[i][1]);
                     html.append("<a href=\"").append(NAV[i][0]).append('"');
                     if (title.startsWith(label)) {

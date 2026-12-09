@@ -5,13 +5,16 @@ import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
+import belanjawise.BankNotification;
+import belanjawise.PaymentApp;
+
 import java.time.Instant;
 import java.time.ZoneId;
 
 /**
  * Runs in the background once the user allows BelanjaWise to read notifications. For every
- * notification of a known payment app that shows an RM amount, it queues the title and text and
- * sends them to the server, which reads the payment and saves it. Everything else is ignored.
+ * recognized payment alert from a supported app, it queues the title and text and sends them to
+ * the server. Bank alerts must describe a completed payment before they leave the phone.
  */
 public class PaymentListener extends NotificationListenerService {
 
@@ -36,7 +39,8 @@ public class PaymentListener extends NotificationListenerService {
             return; // "3 new notifications": the single ones come separately
         }
         String text = textOf(n);
-        if (text.isEmpty() || !PaymentApps.hasAmount(text)) {
+        boolean payment = PaymentApp.isBank(app) ? BankNotification.looksCompleted(text) : PaymentApps.hasAmount(text);
+        if (!payment) {
             return;
         }
         long when = n.when > 0 ? n.when : sbn.getPostTime();

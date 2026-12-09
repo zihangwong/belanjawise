@@ -15,12 +15,36 @@ public final class PaymentApp {
     public static final String CIMB = "CIMB";
     public static final String OTHER_BANK = "OTHER_BANK";
 
+    public static final String RHB = "RHB";
+    public static final String HLB = "HLB";
+    public static final String PUBLIC_BANK = "PUBLIC_BANK";
+    public static final String AMBANK = "AMBANK";
+    public static final String BANK_ISLAM = "BANK_ISLAM";
+    public static final String UOB_MY = "UOB_MY";
+    public static final String BSN = "BSN";
+    public static final String ALLIANCE = "ALLIANCE";
+    public static final String GXBANK = "GXBANK";
+    public static final String AEON_BANK = "AEON_BANK";
+    public static final String RYT_BANK = "RYT_BANK";
+    public static final String BOOST_BANK = "BOOST_BANK";
+    public static final String BIGPAY = "BIGPAY";
+
     /** Every source code, in report order. */
-    public static final String[] ALL = {TNG, SHOPEEPAY, GRABPAY, BOOST, MAE, CIMB, OTHER_BANK, MANUAL};
+    public static final String[] ALL = {TNG, SHOPEEPAY, GRABPAY, BOOST, MAE, CIMB,
+        RHB, HLB, PUBLIC_BANK, AMBANK, BANK_ISLAM, UOB_MY, BSN, ALLIANCE, GXBANK, AEON_BANK,
+        RYT_BANK, BOOST_BANK, BIGPAY, OTHER_BANK, MANUAL};
 
     private static final String[] LABELS = {
-        "Touch 'n Go", "ShopeePay", "GrabPay", "Boost", "Maybank MAE", "CIMB", "Other bank / DuitNow", "Manual entry"
+        "Touch 'n Go", "ShopeePay", "GrabPay", "Boost", "Maybank MAE", "CIMB",
+        "RHB", "Hong Leong Bank", "Public Bank MyPB", "AmBank", "Bank Islam", "UOB Malaysia", "BSN",
+        "Alliance Bank", "GXBank", "AEON Bank", "Ryt Bank", "Boost Bank", "BigPay", "Other bank / DuitNow", "Manual entry"
     };
+
+    /** Whether this source uses the completed bank payment alert format. */
+    public static boolean isBank(String code) {
+        return isKnown(code) && !MANUAL.equals(code) && !TNG.equals(code)
+                && !SHOPEEPAY.equals(code) && !GRABPAY.equals(code) && !BOOST.equals(code);
+    }
 
     private PaymentApp() {
     }

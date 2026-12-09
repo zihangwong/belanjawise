@@ -1,5 +1,7 @@
 package my.belanjawise.app;
 
+import belanjawise.PaymentApp;
+
 /**
  * The payment apps whose notifications BelanjaWise reads, by Android package name, with the
  * PaymentApp code the server uses. Notifications of every other app are ignored and never leave the
@@ -9,18 +11,31 @@ final class PaymentApps {
 
     /** {package name, PaymentApp code on the server}. */
     private static final String[][] KNOWN = {
-        {"my.com.tngdigital.ewallet", "TNG"},          // Touch 'n Go eWallet
-        {"com.shopeepay.my", "SHOPEEPAY"},             // ShopeePay
-        {"com.shopee.my", "SHOPEEPAY"},                // Shopee (ShopeePay inside Shopee)
-        {"com.grabtaxi.passenger", "GRABPAY"},         // Grab (GrabPay)
-        {"my.com.myboost", "BOOST"},                   // Boost
-        {"com.maybank2u.life", "MAE"},                 // MAE by Maybank2u
-        {"com.cimbmalaysia", "CIMB"},                  // CIMB Clicks
-        {"com.cimb.octo.my", "CIMB"},                  // CIMB OCTO
-        {"com.rhbgroup.rhbmobilebanking", "OTHER_BANK"}, // RHB Mobile Banking
-        {"com.hongleong.hlb.connect", "OTHER_BANK"},   // Hong Leong Connect
-        {"my.com.pbebank.pbengage", "OTHER_BANK"},     // Public Bank PB engage
-        {"com.bigpay.android", "OTHER_BANK"},          // BigPay
+        {"my.com.tngdigital.ewallet", PaymentApp.TNG},
+        {"com.shopeepay.my", PaymentApp.SHOPEEPAY},
+        {"com.shopee.my", PaymentApp.SHOPEEPAY},
+        {"com.grabtaxi.passenger", PaymentApp.GRABPAY},
+        {"my.com.myboost", PaymentApp.BOOST},
+        {"com.maybank2u.life", PaymentApp.MAE},
+        {"com.cimbmalaysia", PaymentApp.CIMB},
+        {"com.cimb.octo.my", PaymentApp.CIMB},
+        {"com.cimb.cimbocto", PaymentApp.CIMB},
+        {"com.rhbgroup.rhbmobilebanking", PaymentApp.RHB},
+        {"com.hongleong.hlb.connect", PaymentApp.HLB},
+        {"my.com.hongleongconnect.mobileconnect", PaymentApp.HLB},
+        {"my.com.pbebank.pbengage", PaymentApp.PUBLIC_BANK},
+        {"com.pbb.mypb", PaymentApp.PUBLIC_BANK},
+        {"com.ambank.ambankonline", PaymentApp.AMBANK},
+        {"com.bankislam.bimbmobile", PaymentApp.BANK_ISLAM},
+        {"com.uob.mightymy", PaymentApp.UOB_MY},
+        {"com.bsn.mybsn", PaymentApp.BSN},
+        {"com.alliance.AOPMobileApp", PaymentApp.ALLIANCE},
+        {"my.com.gxbank.app", PaymentApp.GXBANK},
+        {"com.personal.adb", PaymentApp.AEON_BANK},
+        {"my.rytbank.app", PaymentApp.RYT_BANK},
+        {"co.myboostbank.boostberhad", PaymentApp.BOOST_BANK},
+        {"com.bigpay.android", PaymentApp.BIGPAY},
+        {"com.tpaay.bigpay", PaymentApp.BIGPAY},
     };
 
     /** In test builds, notifications posted with "adb shell cmd notification post" count too. */

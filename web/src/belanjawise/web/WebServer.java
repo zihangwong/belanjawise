@@ -543,8 +543,10 @@ public class WebServer implements HttpHandler {
                 .append("</span></div>").append(delta(mtd, in.lastMonthSameDay(), "last month by this day"))
                 .append("<span class=\"d\">").append(esc(appsUsed == 0 ? t("No payments yet this month")
                         : appsUsed == 1 ? t("across 1 app") : t("across {0} apps", appsUsed))).append("</span>")
-                .append("<div class=\"actions\"><a class=\"button\" href=\"/add#paste\">").append(esc(t("Paste notifications")))
-                .append("</a><a class=\"button secondary\" href=\"/add\">").append(esc(t("Add expense"))).append("</a></div></div>")
+                .append(inApp ? "" : "<div class=\"actions\"><a class=\"button\" href=\"/add#paste\">"
+                        + esc(t("Paste notifications")) + "</a><a class=\"button secondary\" href=\"/add\">"
+                        + esc(t("Add expense")) + "</a></div>")
+                .append("</div>")
                 .append("<div class=\"art-mini\">").append(Note.rosette(false, weights)).append("</div>")
                 .append("<div class=\"apps-key\">")
                 .append(appsUsed == 0 ? "<p class=\"muted\">" + esc(t("Each app you pay with becomes one strand of this rosette."))
@@ -1099,9 +1101,16 @@ public class WebServer implements HttpHandler {
                 .append(esc(I18n.monthName(lang, month))).append("</span><a class=\"button secondary\" href=\"/transactions?month=")
                 .append(ym.plusMonths(1)).append("\">").append(esc(I18n.monthName(lang, ym.plusMonths(1).toString())))
                 .append(" &gt;</a></div>");
+        if (inApp) {
+            b.append("<div class=\"actions\"><a class=\"button secondary\" href=\"/add\">")
+                    .append(esc(t("Add manually"))).append("</a></div>");
+        }
         if (rows.length == 0) {
-            b.append("<div class=\"card\"><p class=\"muted\">").append(esc(t("No transactions in this month."))).append(" <a href=\"/add#paste\">")
-                    .append(esc(t("Paste notifications"))).append("</a></p></div>");
+            b.append("<div class=\"card\"><p class=\"muted\">").append(esc(t("No transactions in this month.")));
+            if (!inApp) {
+                b.append(" <a href=\"/add#paste\">").append(esc(t("Paste notifications"))).append("</a>");
+            }
+            b.append("</p></div>");
             return page(t("Transactions"), user.getUsername(), false, sessions.takeFlash(token), b.toString());
         }
 
@@ -1638,7 +1647,7 @@ public class WebServer implements HttpHandler {
     }
 
     private String page(String title, String username, boolean isAdmin, String flash, String body) {
-        return Html.page(lang, here, title, username, isAdmin, flash, body);
+        return Html.page(lang, here, title, username, isAdmin, inApp, flash, body);
     }
 
     private static boolean contains(String[] items, int count, String value) {
