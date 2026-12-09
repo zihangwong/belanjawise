@@ -159,7 +159,7 @@ public final class Charts {
             }
             double length = perCategory[i] * circumference / total;
             double drawn = Math.max(0.5, length - gap);
-            svg.append("<circle class=\"seg\" cx=\"100\" cy=\"100\" r=\"70\" stroke=\"")
+            svg.append("<circle class=\"seg\" data-i=\"").append(i).append("\" cx=\"100\" cy=\"100\" r=\"70\" stroke=\"")
                     .append(categoryColor(Category.EXPENSE[i])).append("\" stroke-dasharray=\"")
                     .append(fmt(drawn)).append(' ').append(fmt(circumference - drawn)).append("\" stroke-dashoffset=\"")
                     .append(fmt(-offset)).append("\" transform=\"rotate(-90 100 100)\"><title>")
@@ -176,7 +176,7 @@ public final class Charts {
             if (perCategory[i] <= 0) {
                 continue;
             }
-            svg.append("<tr><td><span class=\"swatch\" style=\"background:").append(categoryColor(Category.EXPENSE[i]))
+            svg.append("<tr data-i=\"").append(i).append("\"><td><span class=\"swatch\" style=\"background:").append(categoryColor(Category.EXPENSE[i]))
                     .append("\"></span>").append(Html.esc(Category.label(Category.EXPENSE[i]))).append("</td><td class=\"num\">")
                     .append(Money.format(perCategory[i])).append("</td><td class=\"num\">")
                     .append(percent(perCategory[i], total)).append("%</td></tr>");

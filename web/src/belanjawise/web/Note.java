@@ -19,13 +19,25 @@ public final class Note {
      * @param animate adds the class that draws each strand in once on load
      */
     public static String rosette(boolean animate) {
+        return rosette(animate, null);
+    }
+
+    /**
+     * The rosette with each strand's weight (0 to 1, in INKS order) given as the CSS variable --w, so a
+     * strand is drawn as thick as that app's share of the spending.
+     */
+    public static String rosette(boolean animate, double[] weights) {
         StringBuilder svg = new StringBuilder();
         svg.append("<svg class=\"rosette").append(animate ? " draw" : "")
                 .append("\" viewBox=\"-600 -600 1200 1200\" aria-hidden=\"true\" focusable=\"false\">");
         // each app gets its own wavy ring at a slightly different radius and phase, so the six inks cross
         // each other and weave into one band; a shared inner band ties them together in the middle
         for (int k = 0; k < INKS.length; k++) {
-            svg.append("<g class=\"strand s").append(k).append("\" style=\"--strand:var(").append(INKS[k]).append(")\">");
+            svg.append("<g class=\"strand s").append(k).append("\" style=\"--strand:var(").append(INKS[k]).append(')');
+            if (weights != null) {
+                svg.append(";--w:").append(String.format(java.util.Locale.ROOT, "%.3f", weights[k]));
+            }
+            svg.append("\">");
             svg.append(band(330 + k * 26, 105, 16, k * 0.42, k * 0.9, 640));
             svg.append(band(170 + k * 7, 52, 8, k * (Math.PI * 2 / 8) / INKS.length, k * 0.5, 360));
             svg.append("</g>");
