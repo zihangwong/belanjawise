@@ -27,11 +27,12 @@ public final class Charts {
      * Spending per day of the month as vertical bars, today's bar in full color, with a dashed line
      * at the average per day.
      *
+     * @param lang       I18n language for the labels
      * @param days       amount per day, index 0 = the 1st
      * @param todayIndex index of today (bars after it are not drawn)
-     * @param monthLabel e.g. "Dec", used in the tooltips
+     * @param month      month number 1-12, used in the tooltips
      */
-    public static String dailyBars(long[] days, int todayIndex, long averagePerDay, String monthLabel) {
+    public static String dailyBars(String lang, long[] days, int todayIndex, long averagePerDay, int month) {
         int n = days.length;
         int slot = 24;
         int barWidth = 14;
@@ -45,7 +46,7 @@ public final class Charts {
         }
         StringBuilder svg = new StringBuilder();
         svg.append("<svg class=\"chart daily\" viewBox=\"0 0 ").append(width).append(' ').append(height)
-                .append("\" role=\"img\" aria-label=\"Spending per day this month\">");
+                .append("\" role=\"img\" aria-label=\"").append(Html.esc(I18n.t(lang, "Spending per day"))).append("\">");
         int base = top + plot;
         svg.append("<line class=\"axis\" x1=\"0\" x2=\"").append(width).append("\" y1=\"").append(base)
                 .append("\" y2=\"").append(base).append("\"/>");
@@ -56,15 +57,18 @@ public final class Charts {
             int h = (int) Math.max(2, days[i] * plot / max);
             int x = i * slot + (slot - barWidth) / 2;
             svg.append("<path class=\"").append(i == todayIndex ? "mark today" : "mark").append("\" d=\"")
-                    .append(roundedTop(x, base - h, barWidth, h, 3)).append("\"><title>").append(i + 1).append(' ')
-                    .append(monthLabel).append(": ").append(Money.format(days[i])).append("</title></path>");
+                    .append(roundedTop(x, base - h, barWidth, h, 3)).append("\"><title>")
+                    .append(Html.esc(I18n.dayMonth(lang, month, i + 1))).append(": ").append(Money.format(days[i]))
+                    .append("</title></path>");
         }
         if (averagePerDay > 0 && max > 0) {
             int y = (int) (base - averagePerDay * plot / max);
             svg.append("<line class=\"avg\" x1=\"0\" x2=\"").append(width).append("\" y1=\"").append(y)
-                    .append("\" y2=\"").append(y).append("\"><title>Average per day: ").append(Money.format(averagePerDay))
+                    .append("\" y2=\"").append(y).append("\"><title>")
+                    .append(Html.esc(I18n.t(lang, "{0} a day on average", Money.format(averagePerDay))))
                     .append("</title></line><text class=\"lbl\" x=\"").append(width - 2).append("\" y=\"").append(y - 4)
-                    .append("\" text-anchor=\"end\">avg ").append(Money.format(averagePerDay)).append("/day</text>");
+                    .append("\" text-anchor=\"end\">").append(Html.esc(I18n.t(lang, "avg {0}/day", Money.format(averagePerDay))))
+                    .append("</text>");
         }
         for (int i = 0; i < n; i++) {
             int day = i + 1;
@@ -81,7 +85,7 @@ public final class Charts {
      * Weekly totals as vertical bars, oldest on the left; the last bar is this week so far and is
      * drawn in full color. Only this week and last week get value labels.
      */
-    public static String weeklyBars(long[] totals, String[] labels) {
+    public static String weeklyBars(String lang, long[] totals, String[] labels) {
         int n = totals.length;
         int slot = 92;
         int barWidth = 40;
@@ -96,7 +100,7 @@ public final class Charts {
         int base = top + plot;
         StringBuilder svg = new StringBuilder();
         svg.append("<svg class=\"chart weekly\" viewBox=\"0 0 ").append(width).append(' ').append(height)
-                .append("\" role=\"img\" aria-label=\"Spending per week\">");
+                .append("\" role=\"img\" aria-label=\"").append(Html.esc(I18n.t(lang, "Week by week"))).append("\">");
         svg.append("<line class=\"axis\" x1=\"0\" x2=\"").append(width).append("\" y1=\"").append(base)
                 .append("\" y2=\"").append(base).append("\"/>");
         for (int i = 0; i < n; i++) {
@@ -105,9 +109,9 @@ public final class Charts {
             if (totals[i] > 0 && max > 0) {
                 int h = (int) Math.max(2, totals[i] * plot / max);
                 svg.append("<path class=\"").append(current ? "mark today" : "mark").append("\" d=\"")
-                        .append(roundedTop(x, base - h, barWidth, h, 4)).append("\"><title>Week of ")
-                        .append(labels[i]).append(current ? " (so far)" : "").append(": ")
-                        .append(Money.format(totals[i])).append("</title></path>");
+                        .append(roundedTop(x, base - h, barWidth, h, 4)).append("\"><title>")
+                        .append(Html.esc(I18n.t(lang, current ? "Week of {0} (so far)" : "Week of {0}", labels[i])))
+                        .append(": ").append(Money.format(totals[i])).append("</title></path>");
                 if (i >= n - 2) {
                     svg.append("<text class=\"lbl strong\" x=\"").append(x + barWidth / 2).append("\" y=\"")
                             .append(base - h - 6).append("\" text-anchor=\"middle\">").append(Money.format(totals[i]))
@@ -116,7 +120,7 @@ public final class Charts {
             }
             svg.append("<text class=\"lbl").append(current ? " strong" : "").append("\" x=\"").append(x + barWidth / 2)
                     .append("\" y=\"").append(height - 6).append("\" text-anchor=\"middle\">")
-                    .append(current ? "This wk" : labels[i]).append("</text>");
+                    .append(Html.esc(current ? I18n.t(lang, "This week") : labels[i])).append("</text>");
         }
         return svg.append("</svg>").toString();
     }
@@ -125,7 +129,7 @@ public final class Charts {
      * A donut of spending per expense category (Category.EXPENSE order) with the total in the
      * middle, plus a legend table with amount and share, so identity never rests on color alone.
      */
-    public static String categoryDonut(long[] perCategory) {
+    public static String categoryDonut(String lang, long[] perCategory) {
         long total = 0;
         for (int i = 0; i < perCategory.length; i++) {
             total += perCategory[i];
@@ -134,7 +138,7 @@ public final class Charts {
         double circumference = 2 * Math.PI * r;
         StringBuilder svg = new StringBuilder();
         svg.append("<div class=\"donut-wrap\"><svg class=\"donut\" viewBox=\"0 0 200 200\" role=\"img\" ")
-                .append("aria-label=\"Spending by category\"><circle class=\"track\" cx=\"100\" cy=\"100\" r=\"70\"/>");
+                .append("aria-label=\"").append(Html.esc(I18n.t(lang, "Where the money went"))).append("\"><circle class=\"track\" cx=\"100\" cy=\"100\" r=\"70\"/>");
         double offset = 0;
         int segments = 0;
         for (int i = 0; i < perCategory.length; i++) {
@@ -153,21 +157,23 @@ public final class Charts {
                     .append(categoryColor(Category.EXPENSE[i])).append("\" stroke-dasharray=\"")
                     .append(fmt(drawn)).append(' ').append(fmt(circumference - drawn)).append("\" stroke-dashoffset=\"")
                     .append(fmt(-offset)).append("\" transform=\"rotate(-90 100 100)\"><title>")
-                    .append(Html.esc(Category.label(Category.EXPENSE[i]))).append(": ").append(Money.format(perCategory[i]))
+                    .append(Html.esc(I18n.category(lang, Category.EXPENSE[i]))).append(": ").append(Money.format(perCategory[i]))
                     .append(" (").append(percent(perCategory[i], total)).append("%)</title></circle>");
             offset += length;
         }
         svg.append("<text class=\"donut-total\" x=\"100\" y=\"98\" text-anchor=\"middle\">").append(Money.format(total))
-                .append("</text><text class=\"lbl\" x=\"100\" y=\"120\" text-anchor=\"middle\">spent</text></svg>");
+                .append("</text><text class=\"lbl\" x=\"100\" y=\"120\" text-anchor=\"middle\">")
+                .append(Html.esc(I18n.t(lang, "spent"))).append("</text></svg>");
 
-        svg.append("<table class=\"legend\"><thead><tr><th>Category</th><th class=\"num\">Amount</th>")
-                .append("<th class=\"num\">Share</th></tr></thead><tbody>");
+        svg.append("<table class=\"legend\"><thead><tr><th>").append(Html.esc(I18n.t(lang, "Category")))
+                .append("</th><th class=\"num\">").append(Html.esc(I18n.t(lang, "Amount")))
+                .append("</th><th class=\"num\">").append(Html.esc(I18n.t(lang, "Share"))).append("</th></tr></thead><tbody>");
         for (int i = 0; i < perCategory.length; i++) {
             if (perCategory[i] <= 0) {
                 continue;
             }
             svg.append("<tr><td><span class=\"swatch\" style=\"background:").append(categoryColor(Category.EXPENSE[i]))
-                    .append("\"></span>").append(Html.esc(Category.label(Category.EXPENSE[i]))).append("</td><td class=\"num\">")
+                    .append("\"></span>").append(Html.esc(I18n.category(lang, Category.EXPENSE[i]))).append("</td><td class=\"num\">")
                     .append(Money.format(perCategory[i])).append("</td><td class=\"num\">")
                     .append(percent(perCategory[i], total)).append("%</td></tr>");
         }

@@ -35,39 +35,71 @@ public final class Html {
     }
 
     /**
-     * A whole page.
+     * A whole page, in the user's language, installable as an app (manifest and service worker).
      *
+     * @param lang     I18n language code
+     * @param here     this page's path and query, so the language links come back to it
      * @param username the logged-in user for the top bar, or null on the login page
      * @param isAdmin  shows the admin link instead of the member links
      * @param flash    a one-time message, or null
      */
-    public static String page(String title, String username, boolean isAdmin, String flash, String body) {
+    public static String page(String lang, String here, String title, String username, boolean isAdmin, String flash,
+                              String body) {
         StringBuilder html = new StringBuilder();
-        html.append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">")
-                .append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
+        html.append("<!doctype html><html lang=\"").append(I18n.htmlLang(lang)).append("\"><head><meta charset=\"utf-8\">")
+                .append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">")
                 .append("<title>").append(esc(title)).append(" - BelanjaWise</title>")
+                .append("<link rel=\"manifest\" href=\"/manifest.webmanifest\">")
+                .append("<meta name=\"theme-color\" content=\"").append(Pwa.THEME_COLOR).append("\">")
+                .append("<link rel=\"icon\" href=\"/icon-192.png\" type=\"image/png\">")
+                .append("<link rel=\"apple-touch-icon\" href=\"/apple-touch-icon.png\">")
+                .append("<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">")
+                .append("<meta name=\"apple-mobile-web-app-title\" content=\"BelanjaWise\">")
                 .append("<style>").append(CSS).append(CHART_CSS).append("</style></head><body>");
         html.append("<header class=\"top\"><a class=\"brand\" href=\"/\">BelanjaWise</a>");
         if (username != null) {
             html.append("<nav>");
             if (isAdmin) {
-                html.append("<a href=\"/admin\">Admin</a>");
+                html.append(link("/admin", I18n.t(lang, "Admin")));
             } else {
-                html.append("<a href=\"/home\">Dashboard</a><a href=\"/add\">Add</a>")
-                        .append("<a href=\"/transactions\">Transactions</a><a href=\"/subscriptions\">Subscriptions</a>")
-                        .append("<a href=\"/report\">Report</a><a href=\"/advice\">Advice</a>")
-                        .append("<a href=\"/settings\">Settings</a>");
+                html.append(link("/home", I18n.t(lang, "Dashboard"))).append(link("/add", I18n.t(lang, "Add")))
+                        .append(link("/transactions", I18n.t(lang, "Transactions")))
+                        .append(link("/subscriptions", I18n.t(lang, "Subscriptions")))
+                        .append(link("/report", I18n.t(lang, "Report"))).append(link("/advice", I18n.t(lang, "Advice")))
+                        .append(link("/settings", I18n.t(lang, "Settings")));
             }
-            html.append("<form method=\"post\" action=\"/logout\"><button class=\"link\">Log out (")
-                    .append(esc(username)).append(")</button></form></nav>");
+            html.append("<form method=\"post\" action=\"/logout\"><button class=\"link\">")
+                    .append(esc(I18n.t(lang, "Log out ({0})", username))).append("</button></form></nav>");
         }
         html.append("</header><main>");
         if (flash != null && !flash.isEmpty()) {
-            html.append("<div class=\"flash\">").append(nl2br(esc(flash))).append("</div>");
+            html.append("<div class=\"flash\" role=\"status\">").append(nl2br(esc(flash))).append("</div>");
         }
-        html.append(body).append("</main><footer>BelanjaWise - all your payment apps in one ledger.")
-                .append(" Data stays in the data/ folder of this computer.</footer></body></html>");
+        html.append(body).append("</main><footer><div>").append(esc(I18n.t(lang, "All your payment apps in one ledger.")))
+                .append("</div><div class=\"langs\">");
+        for (int i = 0; i < I18n.LANGS.length; i++) {
+            String code = I18n.LANGS[i];
+            if (code.equals(lang)) {
+                html.append("<strong>").append(esc(I18n.NAMES[i])).append("</strong>");
+            } else {
+                html.append("<a lang=\"").append(I18n.htmlLang(code)).append("\" href=\"/lang?to=").append(code)
+                        .append("&amp;back=").append(esc(urlEncode(here == null ? "/" : here))).append("\">")
+                        .append(esc(I18n.NAMES[i])).append("</a>");
+            }
+        }
+        html.append("</div></footer>")
+                .append("<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}</script>")
+                .append("</body></html>");
         return html.toString();
+    }
+
+    private static String link(String href, String text) {
+        return "<a href=\"" + href + "\">" + esc(text) + "</a>";
+    }
+
+    /** Percent-encodes text for a URL query value. */
+    static String urlEncode(String s) {
+        return java.net.URLEncoder.encode(s, java.nio.charset.StandardCharsets.UTF_8);
     }
 
     /** Line breaks as &lt;br&gt; (for text that is already escaped). */
@@ -75,34 +107,37 @@ public final class Html {
         return escaped.replace("\n", "<br>");
     }
 
-    /** A &lt;select&gt; of category codes, labelled, with one selected (or none). */
-    public static String categorySelect(String name, String[] codes, String selected) {
+    /** A &lt;select&gt; of category codes, labelled in the user's language, with one selected (or none). */
+    public static String categorySelect(String lang, String name, String[] codes, String selected) {
         StringBuilder s = new StringBuilder("<select name=\"" + name + "\" required>");
         if (selected == null) {
-            s.append("<option value=\"\">Choose a category</option>");
+            s.append("<option value=\"\">").append(esc(I18n.t(lang, "Choose a category"))).append("</option>");
         }
         for (int i = 0; i < codes.length; i++) {
             s.append("<option value=\"").append(codes[i]).append('"');
             if (codes[i].equals(selected)) {
                 s.append(" selected");
             }
-            s.append('>').append(esc(Category.label(codes[i]))).append("</option>");
+            s.append('>').append(esc(I18n.category(lang, codes[i]))).append("</option>");
         }
         return s.append("</select>").toString();
     }
 
-    /** A &lt;select&gt; of payment apps (Manual first). */
-    public static String appSelect(String name) {
+    /** A &lt;select&gt; of payment apps (Manual first), with one selected (null = Manual). */
+    public static String appSelect(String name, String selected) {
         StringBuilder s = new StringBuilder("<select name=\"" + name + "\">");
-        s.append("<option value=\"").append(PaymentApp.MANUAL).append("\">")
-                .append(esc(PaymentApp.label(PaymentApp.MANUAL))).append("</option>");
+        s.append(appOption(PaymentApp.MANUAL, selected));
         for (int i = 0; i < PaymentApp.ALL.length; i++) {
             if (!PaymentApp.MANUAL.equals(PaymentApp.ALL[i])) {
-                s.append("<option value=\"").append(PaymentApp.ALL[i]).append("\">")
-                        .append(esc(PaymentApp.label(PaymentApp.ALL[i]))).append("</option>");
+                s.append(appOption(PaymentApp.ALL[i], selected));
             }
         }
         return s.append("</select>").toString();
+    }
+
+    private static String appOption(String code, String selected) {
+        return "<option value=\"" + code + "\"" + (code.equals(selected) ? " selected" : "") + ">"
+                + esc(PaymentApp.label(code)) + "</option>";
     }
 
     /** A hidden form field. */
@@ -185,5 +220,16 @@ public final class Html {
             + ".tag.bad{background:var(--warn-bg);color:var(--warn)}.tag.ok{background:var(--flash);color:var(--good)}"
             + ".tag.off{background:var(--line);color:var(--muted)}.scroll{overflow-x:auto}"
             + ".head-row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}"
-            + ".head-row h1{margin:0}.head-row .actions .button{margin-top:0}";
+            + ".head-row h1{margin:0}.head-row .actions .button{margin-top:0}"
+            + ":root{--near:#9a5b00;--near-bg:#fff3d6}@media (prefers-color-scheme:dark){:root{--near:#f2b84b;--near-bg:#3a2c10}}"
+            + ".tag.near{background:var(--near-bg);color:var(--near)}"
+            + ".hbar-fill.bud-ok{background:var(--mark)}.hbar-fill.bud-near{background:var(--near)}"
+            + ".hbar-fill.bud-over{background:var(--bad)}"
+            + ".tx-actions{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:6px}"
+            + ".tx-actions form{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0}"
+            + ".tx-actions select{width:auto}.tx-actions .button,.tx-actions button{margin-top:0}"
+            + ".steps{padding-left:20px;margin:8px 0 0}.steps li{margin:4px 0}"
+            + "footer{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between}"
+            + ".langs{display:flex;gap:12px}.langs a{color:var(--muted)}"
+            + "main{padding-bottom:max(16px,env(safe-area-inset-bottom))}";
 }

@@ -32,7 +32,7 @@ public class SupabaseSync {
     /** The data files that are kept in Supabase (reports are generated, so they are not). */
     public static final String[] FILES = {
         "users.txt", "transactions.txt", "budgets.txt", "keywords.txt", "merchant_rules.txt", "profiles.txt",
-        "ai_log.txt",
+        "ai_log.txt", "sessions.txt",
     };
 
     private static final int TIMEOUT_MS = 15000;
