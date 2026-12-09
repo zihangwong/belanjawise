@@ -23,6 +23,18 @@ public class NotificationReader {
     }
 
     /**
+     * Reads a completed bank alert from a bank app identified by the Android listener.
+     *
+     * @throws InvalidInputException when the notification does not describe a completed payment
+     */
+    public ParsedNotification readBankAlert(String app, String text) throws InvalidInputException {
+        if (!PaymentApp.isBank(app) || !BankNotification.looksCompleted(text)) {
+            throw new InvalidInputException("This notification is not a completed bank payment.");
+        }
+        return NotificationParser.read(app, text);
+    }
+
+    /**
      * Reads one notification from any supported app.
      *
      * @throws InvalidInputException if no parser recognises the text, or the parser cannot read it

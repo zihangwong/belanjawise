@@ -10,17 +10,17 @@ package belanjawise;
 public abstract class NotificationParser {
 
     /** Words that start the merchant or person, e.g. "paid RM5.00 to KEDAI ALI". */
-    private static final String[] MERCHANT_MARKERS = {" to ", " from ", " at ", "给", "向"};
+    private static final String[] MERCHANT_MARKERS = {" to ", " from ", " at ", " kepada ", " daripada ", "给", "向"};
 
     /** Words that end the merchant, e.g. "to 99 Speedmart successful" or "to SHOP via DuitNow". */
     private static final String[] MERCHANT_ENDINGS = {
-        " to ", " from ", " at ", " via ", " using ", " with ", " on ", " is successful", " was successful",
+        " to ", " from ", " at ", " via ", " melalui ", " using ", " with ", " on ", " is successful", " was successful",
         " successful", " has been", " ref", ". ", "!", "\n"
     };
 
     /** Words that mean the money moved between the user's own accounts (counted once, not as spending). */
     private static final String[] OWN_ACCOUNT_WORDS = {
-        "reload", "top up", "top-up", "topup", "go+", "own account", "充值",
+        "reload", "top up", "top-up", "topup", "go+", "own account", "akaun sendiri", "充值",
         "to touch 'n go", "to touch n go", "to tng", "to shopeepay", "to grabpay", "to boost"
     };
 
@@ -68,10 +68,10 @@ public abstract class NotificationParser {
         if (containsAny(lower, OWN_ACCOUNT_WORDS)) {
             type = "TRANSFER";
             fixedCategory = Category.INTERNAL;
-        } else if (containsAny(lower, "refund", "cashback", "退款")) {
+        } else if (containsAny(lower, "refund", "cashback", "bayaran balik", "退款")) {
             type = "INCOME";
             fixedCategory = Category.REFUND;
-        } else if (containsAny(lower, "received", "receive", "收到")) {
+        } else if (containsAny(lower, "received", "receive", "credited", "diterima", "dikreditkan", "收到")) {
             type = "INCOME";
             fixedCategory = Category.TRANSFER_IN;
         } else {
@@ -82,16 +82,18 @@ public abstract class NotificationParser {
     }
 
     /**
-     * The first RM amount in sen, or 0 when there is none. "RM" only counts when no letter is
+     * The first RM or MYR amount in sen, or 0 when there is none. "RM" only counts when no letter is
      * right before it (so "confirm 2 items RM5.00" is 500). "RM12.5" is 1250, "RM 1,234.50" is 123450.
      */
     protected static long findFirstAmount(String text) {
-        String lower = text.toLowerCase();
+        text = text.replaceAll("(?iu)(?<![\\p{L}\\p{N}])MYR(?=[\\s\\p{Z}]*[0-9])", "RM");
+        String lower = text.toLowerCase(java.util.Locale.ROOT);
         int at = lower.indexOf("rm");
         while (at >= 0) {
             boolean startOk = at == 0 || !Character.isLetter(text.charAt(at - 1));
             int i = at + 2;
-            while (i < text.length() && text.charAt(i) == ' ') {
+            while (i < text.length()
+                    && (Character.isWhitespace(text.charAt(i)) || Character.isSpaceChar(text.charAt(i)))) {
                 i++;
             }
             long sen = 0;

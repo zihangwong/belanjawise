@@ -32,12 +32,16 @@ Settings in the app shows whether automatic import is on.
 
 ## Which notifications are read
 
-Only these apps (`PaymentApps.java`), and only notifications that contain an amount like `RM12.50`:
+Automatic import accepts notifications from known Android package names. Supported apps include
 Touch 'n Go eWallet, ShopeePay / Shopee, Grab, Boost, MAE, CIMB Clicks / OCTO, RHB, Hong Leong
-Connect, Public Bank PB engage and BigPay. Everything else (chats, promotions without an amount, other
-apps) is ignored and never leaves the phone. The package names of the banks other than TNG, Shopee,
-Grab, Boost and MAE should be checked on a real phone (the Play Store link of the app ends with
-`id=<package name>`), and others can be added to the list.
+Connect, Public Bank MyPB / PB engage, AmOnline, iRakyat Mobile Banking, BIMB Mobile, UOB TMRW Malaysia,
+myBSN, allianceonline,
+GXBank, AEON Bank, Ryt Bank, Boost Bank, and BigPay.
+
+Bank alerts with an RM or MYR amount must describe a completed transaction. The phone filters out
+recognized pending, failed, approval, verification, and promotional notices before upload. Successful
+incoming and outgoing payments are recorded under the originating app. Notification wording can
+vary by bank and app version.
 
 A notification that can't be sent (no internet, the free server is waking up) waits on the phone and
 is sent with the next one or when the app is opened. The same notification is never sent twice.

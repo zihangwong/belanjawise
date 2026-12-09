@@ -302,6 +302,36 @@ public class WebFeaturesTest {
             check("saved with the app and date from the phone", mine.length == 1 && "TNG".equals(mine[0].getSource())
                     && "2026-12-08".equals(mine[0].getDate()) && mine[0].getAmountSen() == 900);
 
+            String[] bankPayment = post(base + "/api/notifications",
+                    "text=Your+card+was+charged+MYR12.50+at+Kedai+Ali&date=2026-12-08&app=GXBANK", cookie);
+            check("bank app hint accepts a completed debit without the bank name",
+                    "200".equals(bankPayment[0]) && bankPayment[1].contains("\"imported\":1")
+                    && bankPayment[1].contains("\"title\":\"-RM12.50 ") && bankPayment[1].contains("GXBank"));
+
+            String[] bankCredit = post(base + "/api/notifications",
+                    "text=MYR+20.00+diterima+daripada+Fatimah&date=2026-12-08&app=BANK_ISLAM", cookie);
+            check("Malay bank credit is recorded as income",
+                    bankCredit[1].contains("\"imported\":1") && bankCredit[1].contains("\"title\":\"+RM20.00 ")
+                    && bankCredit[1].contains("Fatimah") && bankCredit[1].contains("Bank Islam"));
+
+            String[] bankTransfer = post(base + "/api/notifications",
+                    "text=Your+payment+of+RM42.00+to+Kedai+was+successful&app=AMBANK", cookie);
+            check("a bank payment with confirmation after the amount is recorded",
+                    bankTransfer[1].contains("\"imported\":1") && bankTransfer[1].contains("AmBank"));
+
+            String[] approval = post(base + "/api/notifications",
+                    "text=Your+payment+of+RM42.00+will+be+completed+when+you+approve+it&app=AMBANK", cookie);
+            check("bank approval requests do not become transactions", approval[1].contains("\"imported\":0"));
+
+            String[][] banks = {{"RHB", "RHB"}, {"HLB", "Hong Leong Bank"}, {"BANK_RAKYAT", "Bank Rakyat"}};
+            for (String[] bank : banks) {
+                String[] debit = post(base + "/api/notifications",
+                        "text=Akaun+anda+didebitkan+RM15.00&app=" + bank[0], cookie);
+                check(bank[0] + " debit is recorded with its bank source",
+                        debit[1].contains("\"imported\":1") && debit[1].contains("\"title\":\"-RM15.00 ")
+                        && debit[1].contains(bank[1]));
+            }
+
             String[] promo = post(base + "/api/notifications", "text=Get+50%25+cashback+this+weekend%21", cookie);
             check("a promotion is skipped", "200".equals(promo[0]) && promo[1].contains("\"imported\":0"));
             String[] empty = post(base + "/api/notifications", "text=", cookie);
