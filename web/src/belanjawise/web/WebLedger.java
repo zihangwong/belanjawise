@@ -249,6 +249,46 @@ public class WebLedger {
         save();
     }
 
+    /**
+     * Turns one of the user's expenses or incomes into an internal transfer (same id, date, amount and
+     * description), for money moved between the user's own accounts. Returns the new transfer, or null.
+     */
+    public synchronized Transaction convertToTransfer(String username, int id) {
+        Transaction t = findOwn(username, id);
+        if (t == null || "TRANSFER".equals(t.getType())) {
+            return null;
+        }
+        transactions.delete(id, username);
+        Transfer transfer = new Transfer(t.getId(), username, t.getDate(), t.getAmountSen(), Category.INTERNAL,
+                t.getDescription(), t.getSource());
+        transactions.add(transfer);
+        save();
+        return transfer;
+    }
+
+    /**
+     * Adds four months of demo transactions to an account that has none yet.
+     *
+     * @return how many were added (0 when the account already has transactions)
+     */
+    public synchronized int addDemoData(String username, java.time.LocalDate today) {
+        if (transactions.forUser(username).length > 0) {
+            return 0;
+        }
+        Transaction[] demo = DemoData.generate(username, today, transactions.nextId());
+        for (int i = 0; i < demo.length; i++) {
+            transactions.add(demo[i]);
+            if ("EXPENSE".equals(demo[i].getType())) {
+                classifier.learn(username, demo[i].getDescription(), demo[i].getCategory());
+            }
+        }
+        if (profiles.getIncome(username) == 0) {
+            profiles.setIncome(username, 350000);
+        }
+        save();
+        return demo.length;
+    }
+
     /** Deletes one of the user's transactions and saves. */
     public synchronized boolean delete(String username, int id) {
         boolean deleted = transactions.delete(id, username);
@@ -275,13 +315,38 @@ public class WebLedger {
      * finished it falls back to the TNG parser and guesses the app from the text.
      */
     public static ParsedNotification parseNotification(String text) throws InvalidInputException {
+        ParsedNotification n;
         try {
-            return new NotificationReader().read(text);
+            n = new NotificationReader().read(text);
         } catch (RuntimeException notReadyYet) {
-            ParsedNotification n = new TngNotificationParser().parse(text);
-            return new ParsedNotification(guessApp(text), n.getType(), n.getAmountSen(), n.getMerchant(),
-                    n.getFixedCategory());
+            ParsedNotification tng = new TngNotificationParser().parse(text);
+            n = new ParsedNotification(guessApp(text), tng.getType(), tng.getAmountSen(), tng.getMerchant(),
+                    tng.getFixedCategory());
         }
+        // Money moved between the user's own accounts is never spending or income.
+        if (!"TRANSFER".equals(n.getType()) && isOwnTransfer(text)) {
+            return new ParsedNotification(n.getApp(), "TRANSFER", n.getAmountSen(), n.getMerchant(),
+                    Category.INTERNAL);
+        }
+        return n;
+    }
+
+    /** Words that mean money went to another of the user's own accounts or wallets. */
+    private static final String[] OWN_TRANSFER_WORDS = {
+        "own account", "own acc", "to own", "to my account", "transfer to touch 'n go", "transferred to touch 'n go",
+        "to touch 'n go ewallet", "to tng ewallet", "to shopeepay wallet", "to grabpay wallet", "to boost wallet",
+        "top up", "top-up", "topup", "reload",
+    };
+
+    /** True when the notification moves money between the user's own accounts (bank to e-wallet, reload...). */
+    static boolean isOwnTransfer(String text) {
+        String lower = text == null ? "" : text.toLowerCase();
+        for (int i = 0; i < OWN_TRANSFER_WORDS.length; i++) {
+            if (lower.contains(OWN_TRANSFER_WORDS[i])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The payment app a notification's text most likely came from (TNG when unsure). */
