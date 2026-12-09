@@ -1322,11 +1322,125 @@ public class WebServer implements HttpHandler {
 
     private String reportPage(User user, String token, String monthParam) {
         String month = validMonth(monthParam);
-        String report = ledger.reports().monthlyReport(user.getUsername(), month);
-        ledger.files().saveReport(user.getUsername() + "_" + month + ".txt", report);
-        String body = monthPicker("/report", month) + englishNote() + "<div class=\"card\"><pre>" + esc(report)
-                + "</pre></div>";
-        return page(t("Report"), user.getUsername(), false, sessions.takeFlash(token), body);
+        String name = user.getUsername();
+        String report = ledger.reports().monthlyReport(name, month);
+        String file = ledger.files().saveReport(name + "_" + month + ".txt", report);
+        YearMonth ym = YearMonth.parse(month);
+        LocalDate now = LocalDate.now();
+        boolean current = ym.equals(YearMonth.from(now));
+        LocalDate asOf = current ? now : ym.atEndOfMonth();
+        int lastDay = ym.isAfter(YearMonth.from(now)) ? 0 : asOf.getDayOfMonth();
+        Transaction[] mine = ledger.transactions().forUser(name);
+        Insights in = new Insights(mine, asOf);
+        Insights prev = new Insights(mine, ym.minusMonths(1).atEndOfMonth());
+        long total = lastDay == 0 ? 0 : in.monthToDate();
+        long[] cats = in.categoryMonthToDate();
+        long[] catsBefore = prev.categoryMonthToDate();
+        long before = current ? in.lastMonthSameDay() : in.lastMonthTotal();
+        String mon = I18n.monthName(lang, month);
+
+        StringBuilder b = new StringBuilder(monthPicker("/report", month));
+        // the month as one number
+        b.append("<section class=\"dash-note rep-hero\" id=\"r-total\"><div><span class=\"k\">Spent in ")
+                .append(Html.esc(mon)).append(current ? " so far" : "").append("</span><div class=\"big\" data-count=\"")
+                .append(total).append("\" data-dec=\"2\"><small>RM</small>").append(Html.esc(Money.format(total).substring(2)))
+                .append("</div><span class=\"cap\">").append(before > 0 ? delta(total, before, current
+                        ? "last month by this day" : "last month") : "Nothing to compare with last month.").append("</span></div>")
+                .append("<div class=\"tiles\">")
+                .append(tile("Per day", Money.format(lastDay == 0 ? 0 : total / lastDay), "<span class=\"d\">over "
+                        + lastDay + (lastDay == 1 ? " day" : " days") + "</span>"))
+                .append(tile("Money in", Money.format(in.receivedMonthToDate()), "<span class=\"d\">income received</span>"))
+                .append(tile("Between my accounts", Money.format(in.internalMonthToDate()), "<span class=\"d\">not counted as spending</span>"))
+                .append("</div></section>");
+
+        // where it went
+        int top = -1;
+        for (int i = 0; i < cats.length; i++) {
+            if (cats[i] > 0 && (top < 0 || cats[i] > cats[top])) {
+                top = i;
+            }
+        }
+        b.append("<section class=\"chap\" id=\"r-where\">").append(Chapters.head(1, 5, top < 0 ? "Nothing spent yet."
+                : "<b>" + Html.esc(Category.label(Category.EXPENSE[top])) + "</b> took the most: "
+                + Charts.percent(cats[top], total) + "% of the month."))
+                .append("<div class=\"card\"><h2>Where the money went</h2>").append(Viz.split(cats)).append("</div></section>");
+
+        // against last month
+        long change = total - before;
+        b.append("<section class=\"chap\" id=\"r-compare\">").append(Chapters.head(2, 5, before <= 0
+                ? "No spending last month to compare with."
+                : change > 0 ? "Up <b>" + Html.esc(Money.format(change)) + "</b> on last month."
+                : "Down <b>" + Html.esc(Money.format(-change)) + "</b> on last month."))
+                .append("<div class=\"card\"><h2>").append(Html.esc(mon)).append(" against ")
+                .append(Html.esc(I18n.monthName(lang, ym.minusMonths(1).toString()))).append("</h2>")
+                .append(Viz.dumbbell(cats, catsBefore)).append("</div></section>");
+
+        // day by day
+        long[] daily = in.dailyThisMonth();
+        int spentDays = 0;
+        for (int i = 0; i < daily.length && i < lastDay; i++) {
+            if (daily[i] > 0) {
+                spentDays++;
+            }
+        }
+        b.append("<section class=\"chap\" id=\"r-days\">").append(Chapters.head(3, 5, lastDay == 0 ? "This month has not started."
+                : "Money went out on <b>" + spentDays + " of " + lastDay + "</b> days."))
+                .append("<div class=\"card\"><h2>Day by day</h2>").append(Viz.calendar(daily, ym, lastDay)).append("</div></section>");
+
+        // which app paid
+        String[] apps = PaymentApp.ALL;
+        String[] appNames = new String[apps.length];
+        String[] inks = new String[apps.length];
+        long[] appSpent = new long[apps.length];
+        String[] appFig = new String[apps.length];
+        int used = 0;
+        for (int i = 0; i < apps.length; i++) {
+            appNames[i] = PaymentApp.label(apps[i]);
+            inks[i] = Html.appInk(apps[i]);
+            appSpent[i] = in.appSpent(apps[i]);
+            int n = in.appCount(apps[i]);
+            appFig[i] = Money.format(appSpent[i]) + " · " + n + (n == 1 ? " payment" : " payments");
+            if (appSpent[i] > 0) {
+                used++;
+            }
+        }
+        b.append("<section class=\"chap\" id=\"r-apps\">").append(Chapters.head(4, 5, used == 0 ? "No payments yet."
+                : "Paid through <b>" + used + (used == 1 ? " app" : " apps") + "</b>."))
+                .append("<div class=\"card\"><h2>Which app paid</h2>")
+                .append(used == 0 ? "<p class=\"muted\">No payments in this month.</p>" : Viz.ranked(appNames, inks, appSpent, appFig))
+                .append("</div></section>");
+
+        // budgets
+        Budget[] budgets = ledger.budgets().forUser(name);
+        String[] bc = new String[budgets.length];
+        long[] bs = new long[budgets.length];
+        long[] bl = new long[budgets.length];
+        int over = 0;
+        for (int i = 0; i < budgets.length; i++) {
+            bc[i] = budgets[i].getCategory();
+            bl[i] = budgets[i].getLimitSen();
+            for (int c = 0; c < Category.EXPENSE.length; c++) {
+                if (Category.EXPENSE[c].equals(bc[i])) {
+                    bs[i] = cats[c];
+                }
+            }
+            if (bs[i] > bl[i]) {
+                over++;
+            }
+        }
+        b.append("<section class=\"chap\" id=\"r-budgets\"").append(over > 0 ? " data-tone=\"warn\"" : "").append(">")
+                .append(Chapters.head(5, 5, budgets.length == 0 ? "No budgets set."
+                        : over == 0 ? "Every budget held." : "<b>" + over + (over == 1 ? " budget" : " budgets") + "</b> went over."))
+                .append("<div class=\"card\"><h2>Budgets</h2>")
+                .append(budgets.length == 0 ? "<p class=\"muted\">No budgets yet. <a href=\"/add#budgets\">Set one</a> and it shows here as a meter.</p>"
+                        : Viz.meters(bc, bs, bl))
+                .append("</div></section>");
+
+        b.append("<details class=\"plain\"><summary>").append(esc(t("Read it as text"))).append("</summary>").append(englishNote()).append("<div class=\"card\"><pre>").append(Html.esc(report))
+                .append("</pre></div><p class=\"muted\">Also saved to ").append(Html.esc(file)).append(".</p></details>");
+        b.append(Chapters.rail(lang, new String[][] {{"r-total", t("The month")}, {"r-where", t("Where it went")}, {"r-compare", t("Against last month")},
+            {"r-days", t("Day by day")}, {"r-apps", t("Which app")}, {"r-budgets", t("Budgets")}}));
+        return page(t("Report"), name, false, sessions.takeFlash(token), b.toString());
     }
 
     private String advicePage(User user, String token, String monthParam) {
@@ -1345,11 +1459,43 @@ public class WebServer implements HttpHandler {
             advice = AdviceRules.basicAdvice(ledger.transactions().forUserInMonth(name, month), income);
             source = t("AI advice is unavailable right now. Here are basic tips instead.");
         }
-        String body = monthPicker("/advice", month) + englishNote() + "<div class=\"card\"><p class=\"muted\">" + esc(source)
-                + "</p><pre>" + esc(advice) + "</pre></div>"
-                + (income > 0 ? "" : "<p class=\"muted\"><a href=\"/settings\">" + esc(t("Tip: set your monthly income in "
-                + "Settings to see your savings rate and savings tips.")) + "</a></p>");
-        return page(t("Advice"), name, false, sessions.takeFlash(token), body);
+        YearMonth ym = YearMonth.parse(month);
+        LocalDate now = LocalDate.now();
+        LocalDate asOf = ym.equals(YearMonth.from(now)) ? now : ym.atEndOfMonth();
+        Insights in = new Insights(ledger.transactions().forUser(name), asOf);
+        long spent = ym.isAfter(YearMonth.from(now)) ? 0 : in.monthToDate();
+
+        StringBuilder b = new StringBuilder(monthPicker("/advice", month));
+        b.append("<div class=\"grid2 section\"><div class=\"card\"><h2>Income against spending</h2>");
+        if (income > 0) {
+            long kept = income - spent;
+            b.append("<div class=\"rep-hero\" style=\"grid-template-columns:1fr\"><div><span class=\"k\">")
+                    .append(kept >= 0 ? "Left of your income" : "Spent beyond your income").append("</span><div class=\"big\">")
+                    .append("<small>RM</small>").append(Html.esc(Money.format(Math.abs(kept)).substring(2))).append("</div>")
+                    .append("<span class=\"cap\">Savings rate ").append(kept <= 0 ? 0 : kept * 100 / income).append("%</span></div></div>")
+                    .append("<div class=\"meters\">").append(Viz.meter("Spent", spent, income, "of your income")).append("</div>");
+        } else {
+            b.append("<p class=\"muted\">Set your monthly income in <a href=\"/settings\">Settings</a> to see how much of it is left ")
+                    .append("and your savings rate.</p>");
+        }
+        b.append("</div><div class=\"card\"><h2>Where it went</h2>").append(Viz.split(in.categoryMonthToDate()))
+                .append("</div></div>");
+
+        b.append("<div class=\"card\"><h2>What to try</h2><p class=\"muted\">").append(Html.esc(source)).append("</p>").append(englishNote()).append("<ol class=\"tips\">");
+        String[] lines = advice.split("\r?\n");
+        int shown = 0;
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i].trim().replace("**", "").replaceFirst("^([-*\u2022]|[0-9]+[.)])[ \t]*", "");
+            if (!line.isEmpty()) {
+                b.append("<li><span>").append(Html.esc(line)).append("</span></li>");
+                shown++;
+            }
+        }
+        if (shown == 0) {
+            b.append("<li><span>No tips for this month yet.</span></li>");
+        }
+        b.append("</ol></div>");
+        return page(t("Advice"), name, false, sessions.takeFlash(token), b.toString());
     }
 
     /** Says that the report and advice text is still in English (when the page is in another language). */

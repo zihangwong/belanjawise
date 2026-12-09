@@ -61,7 +61,7 @@ public final class Html {
                 + "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
                 + "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>"
                 + "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap\">"
-                + "<style>" + CSS + CHART_CSS + LANDING_CSS + UX_CSS + Story.CSS + Chapters.CSS + CONTROLS_CSS + "</style></head>";
+                + "<style>" + CSS + CHART_CSS + LANDING_CSS + UX_CSS + Story.CSS + Chapters.CSS + Viz.CSS + CONTROLS_CSS + "</style></head>";
     }
 
     /** The BelanjaWise mark and wordmark. */
@@ -238,7 +238,7 @@ public final class Html {
             face.classList.add('lit');if(ros&&!reduce)ros.style.transform='rotate('+(((e.clientX-r.left)/r.width-.5)*16).toFixed(2)+'deg)'});
             face.addEventListener('pointerleave',function(){face.classList.remove('lit');if(ros)ros.style.transform=''})}
             var tip=document.createElement('div');tip.className='tip';tip.setAttribute('aria-hidden','true');document.body.appendChild(tip);
-            var mark=function(e){return e.target.closest?e.target.closest('svg .mark,svg .seg'):null};
+            var mark=function(e){return e.target.closest?e.target.closest('svg .mark,svg .seg,[data-tip]'):null};
             document.addEventListener('pointerover',function(e){var t=mark(e);if(!t)return;var ti=t.querySelector('title');
             if(ti){t.setAttribute('data-tip',ti.textContent);ti.remove()}if(t.getAttribute('data-tip')){tip.textContent=t.getAttribute('data-tip');tip.classList.add('on')}});
             document.addEventListener('pointermove',function(e){if(tip.classList.contains('on')){tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'}});
