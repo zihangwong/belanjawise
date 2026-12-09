@@ -28,6 +28,8 @@ public class UserData {
     /** Totals, habits and subscriptions from the transactions. */
     public final Insights insights;
     private final ReviewStore reviews;
+    private Forecast forecast;
+    private SafeToSpend safe;
 
     /**
      * @param reviews the answered findings, or null when none are stored
@@ -42,6 +44,22 @@ public class UserData {
         this.goals = goals == null ? new Goal[0] : goals;
         this.reviews = reviews;
         this.insights = new Insights(this.mine, today);
+    }
+
+    /** This month's forecast (worked out on first use). */
+    public Forecast forecast() {
+        if (forecast == null) {
+            forecast = Forecast.of(this);
+        }
+        return forecast;
+    }
+
+    /** This month's safe-to-spend amount (worked out on first use). */
+    public SafeToSpend safeToSpend() {
+        if (safe == null) {
+            safe = SafeToSpend.of(this, forecast());
+        }
+        return safe;
     }
 
     /** True when the user already answered the finding with this key. */

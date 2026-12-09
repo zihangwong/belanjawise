@@ -64,6 +64,8 @@ public class Insights {
     }
 
     private final Transaction[] all;
+    /** subscriptions(), kept after the first call (callers only read it). */
+    private Subscription[] subscriptionsFound;
     private final LocalDate today;
     private final YearMonth month;
 
@@ -352,6 +354,13 @@ public class Insights {
      * Still charging first, then highest monthly cost.
      */
     public Subscription[] subscriptions() {
+        if (subscriptionsFound == null) {
+            subscriptionsFound = findSubscriptions();
+        }
+        return subscriptionsFound;
+    }
+
+    private Subscription[] findSubscriptions() {
         // Group the expenses by normalised merchant, in parallel arrays.
         String[] names = new String[all.length];
         long[] minAmount = new long[all.length];

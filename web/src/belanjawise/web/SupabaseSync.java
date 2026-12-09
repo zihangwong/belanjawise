@@ -33,6 +33,7 @@ public class SupabaseSync {
     public static final String[] FILES = {
         "users.txt", "transactions.txt", "budgets.txt", "keywords.txt", "merchant_rules.txt", "profiles.txt",
         "ai_log.txt", "sessions.txt", "goals.txt", "reviews.txt", "upload_keys.txt",
+        "accounts.txt", "balance_log.txt", "money_moves.txt",
     };
 
     private static final int TIMEOUT_MS = 15000;

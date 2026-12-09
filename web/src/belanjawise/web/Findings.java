@@ -14,6 +14,19 @@ public final class Findings {
         return run(new Detector[] {new DuplicateDetector(), new TransferCheckDetector()}, d, lang);
     }
 
+    /** Blind spots: small payments that add up, unusual payments, slow creep and habits above usual. */
+    public static Finding[] blindSpots(UserData d, String lang) {
+        return run(new Detector[] {new SmallLeaksDetector(), new SpikeDetector(), new TrendDetectors.Creep(),
+            new TrendDetectors.Habit()}, d, lang);
+    }
+
+    /** Everything worth the user's attention, most important first (the home page shows the first few). */
+    public static Finding[] alerts(UserData d, String lang) {
+        return run(new Detector[] {new PlanDetectors.Income(), new PlanDetectors.Budgets(), new DuplicateDetector(),
+            new TransferCheckDetector(), new TrendDetectors.Habit(), new SpikeDetector(), new SmallLeaksDetector(),
+            new TrendDetectors.Creep()}, d, lang);
+    }
+
     /**
      * Runs each detector and joins their findings, leaving out the ones this user already answered,
      * sorted by level (alerts first), then by the money at stake.

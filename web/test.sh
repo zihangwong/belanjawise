@@ -9,3 +9,5 @@ java -cp out/web-test-classes belanjawise.web.InsightsTest
 java -cp out/web-test-classes belanjawise.web.SupabaseSyncTest
 java -cp out/web-test-classes belanjawise.web.WebFeaturesTest
 java -cp out/web-test-classes belanjawise.web.AssistantTest
+java -cp out/web-test-classes belanjawise.web.MoneyTest
+java -cp out/web-test-classes belanjawise.web.PlanTest

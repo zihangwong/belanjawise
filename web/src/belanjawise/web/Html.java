@@ -36,8 +36,8 @@ public final class Html {
 
     /** The member menu: path and label. */
     private static final String[][] NAV = {
-        {"/home", "Dashboard"}, {"/add", "Add"}, {"/transactions", "Transactions"},
-        {"/subscriptions", "Subscriptions"}, {"/report", "Report"}, {"/advice", "Advice"}, {"/settings", "Settings"}
+        {"/home", "Home"}, {"/money", "Money"}, {"/insights", "Insights"}, {"/transactions", "Transactions"},
+        {"/planning", "Planning"}, {"/add", "Add"}, {"/settings", "Settings"}
     };
 
     /** The repeated microprint line printed along the edges of the note, like on a ringgit note. */
@@ -69,7 +69,7 @@ public final class Html {
      * pass the class file's 64 KB limit for a single string.
      */
     private static final String STYLE = String.join("", "<style>", Html.CSS, Html.CHART_CSS, Html.LANDING_CSS, Html.UX_CSS, Story.CSS,
-            Chapters.CSS, Viz.CSS, Html.CONTROLS_CSS, Cards.CSS, Glass.CSS, "</style></head>");
+            Chapters.CSS, Viz.CSS, Html.CONTROLS_CSS, Cards.CSS, HomeCards.CSS, MoneyView.CSS, PlanningView.CSS, Glass.CSS, "</style></head>");
 
     /** The BelanjaWise mark and wordmark. */
     private static String brand() {

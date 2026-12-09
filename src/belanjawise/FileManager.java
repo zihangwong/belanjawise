@@ -41,6 +41,9 @@ public class FileManager {
     private static final String AI_LOG = "ai_log.txt";
     private static final String INBOX = "inbox.txt";
     private static final String GOALS = "goals.txt";
+    private static final String ACCOUNTS = "accounts.txt";
+    private static final String BALANCE_LOG = "balance_log.txt";
+    private static final String MONEY_MOVES = "money_moves.txt";
     private static final DateTimeFormatter LOG_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final String dataDir;
@@ -219,6 +222,74 @@ public class FileManager {
             lines[i] = goals.get(i).toFileLine();
         }
         writeLines(GOALS, lines);
+    }
+
+    /**
+     * Loads the Unified Money files (accounts.txt, balance_log.txt, money_moves.txt) into the stores.
+     * Missing files mean no data.
+     *
+     * @return how many lines were skipped
+     */
+    public int loadMoney(AccountStore accounts, BalanceLog log, MoneyMoves moves) {
+        int skipped = 0;
+        String[] lines = readLines(ACCOUNTS);
+        for (int i = 0; i < lines.length; i++) {
+            String[] f = lines[i].split("\\|", -1);
+            try {
+                if (f.length != 8 || f[1].isEmpty() || f[4].isEmpty()) {
+                    throw new InvalidInputException("wrong number of fields");
+                }
+                accounts.add(MoneyAccount.create(f[2], Integer.parseInt(f[0]), f[1], f[4], f[3], Long.parseLong(f[5]), f[6],
+                        Integer.parseInt(f[7])));
+            } catch (InvalidInputException | NumberFormatException e) {
+                skipped++;
+            }
+        }
+        lines = readLines(BALANCE_LOG);
+        for (int i = 0; i < lines.length; i++) {
+            String[] f = lines[i].split("\\|", -1);
+            try {
+                if (f.length != 8 || f[1].isEmpty()) {
+                    throw new NumberFormatException("wrong number of fields");
+                }
+                log.add(new BalanceChange(Integer.parseInt(f[0]), f[1], Integer.parseInt(f[2]), f[7], f[3], f[4],
+                        Long.parseLong(f[5]), Long.parseLong(f[6])));
+            } catch (NumberFormatException e) {
+                skipped++;
+            }
+        }
+        lines = readLines(MONEY_MOVES);
+        for (int i = 0; i < lines.length; i++) {
+            String[] f = lines[i].split("\\|", -1);
+            try {
+                if (f.length != 4 || f[1].isEmpty()) {
+                    throw new NumberFormatException("wrong number of fields");
+                }
+                moves.record(Integer.parseInt(f[0]), f[1], f[2].isEmpty() ? null : f[2], f[3]);
+            } catch (NumberFormatException e) {
+                skipped++;
+            }
+        }
+        return skipped;
+    }
+
+    /** Writes accounts.txt, balance_log.txt and money_moves.txt. */
+    public void saveMoney(AccountStore accounts, BalanceLog log, MoneyMoves moves) {
+        String[] lines = new String[accounts.size()];
+        for (int i = 0; i < accounts.size(); i++) {
+            lines[i] = accounts.get(i).toFileLine();
+        }
+        writeLines(ACCOUNTS, lines);
+        lines = new String[log.size()];
+        for (int i = 0; i < log.size(); i++) {
+            lines[i] = log.get(i).toFileLine();
+        }
+        writeLines(BALANCE_LOG, lines);
+        lines = new String[moves.size()];
+        for (int i = 0; i < moves.size(); i++) {
+            lines[i] = moves.lineAt(i);
+        }
+        writeLines(MONEY_MOVES, lines);
     }
 
     /**
