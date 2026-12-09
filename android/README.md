@@ -49,7 +49,15 @@ If the login has expired, the app shows "Log in to BelanjaWise again".
 
 ## Build
 
-Needs the Android SDK (Android Studio installs it) and JDK 17.
+**On GitHub (no setup needed):** every push to `main` that changes the app builds `BelanjaWise.apk` and
+publishes it on the repository's Releases page as `app-v<versionName>` (workflow
+`.github/workflows/android.yml`). You can also run it by hand from the Actions tab. For a new
+version, raise `versionCode` and `versionName` in `app/build.gradle`.
+
+The app's screens are the website, so a change to the web pages reaches every installed app as soon
+as the server is deployed. A new APK is only needed for changes to the Android code itself.
+
+**On your computer:** needs the Android SDK (Android Studio installs it) and JDK 17.
 
 - Android Studio: *Open* the `android/` folder, then *Build > Build APK(s)*.
 - Command line, with Gradle 8.14 installed: `gradle assembleRelease` in `android/`. The APK is

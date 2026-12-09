@@ -50,6 +50,7 @@ public class WebServer implements HttpHandler {
     private String here = "/";
     /** True when the request comes from the BelanjaWise Android app (its WebView adds APP_AGENT to the user agent). */
     private boolean inApp = false;
+    private static final boolean APP_PREVIEW = "1".equals(System.getenv("BELANJAWISE_APP_PREVIEW"));
 
     /** What the Android app adds to its user agent. */
     static final String APP_AGENT = "BelanjaWiseApp/";
@@ -87,7 +88,8 @@ public class WebServer implements HttpHandler {
             String raw = ex.getRequestURI().getRawQuery();
             here = ex.getRequestURI().getPath() + (raw == null ? "" : "?" + raw);
             String agent = ex.getRequestHeaders().getFirst("User-Agent");
-            inApp = agent != null && agent.contains(APP_AGENT);
+            // BELANJAWISE_APP_PREVIEW=1 shows the app pages in a desktop browser, for local design checks
+            inApp = agent != null && agent.contains(APP_AGENT) || APP_PREVIEW;
             route(ex);
         } catch (RuntimeException e) {
             send(ex, 500, page(t("Something went wrong"), null, false, null,
@@ -537,21 +539,25 @@ public class WebServer implements HttpHandler {
                     .append("</span><b>").append(Money.format(spent)).append(" \u00b7 ").append(Charts.percent(spent, mtd))
                     .append("%</b></div>");
         }
-        b.append("<section class=\"dash-note\" id=\"c-month\" aria-labelledby=\"m-title\"><div><h1 id=\"m-title\">")
-                .append(esc(t("Spent in {0}", I18n.monthName(lang, month)))).append("</h1><div class=\"rm\"><small>RM</small>")
-                .append("<span data-count=\"").append(mtd).append("\">").append(Money.format(mtd).replaceFirst("^RM", ""))
-                .append("</span></div>").append(delta(mtd, in.lastMonthSameDay(), "last month by this day"))
-                .append("<span class=\"d\">").append(esc(appsUsed == 0 ? t("No payments yet this month")
-                        : appsUsed == 1 ? t("across 1 app") : t("across {0} apps", appsUsed))).append("</span>")
-                .append(inApp ? "" : "<div class=\"actions\"><a class=\"button\" href=\"/add#paste\">"
-                        + esc(t("Paste notifications")) + "</a><a class=\"button secondary\" href=\"/add\">"
-                        + esc(t("Add expense")) + "</a></div>")
-                .append("</div>")
-                .append("<div class=\"art-mini\">").append(Note.rosette(false, weights)).append("</div>")
-                .append("<div class=\"apps-key\">")
-                .append(appsUsed == 0 ? "<p class=\"muted\">" + esc(t("Each app you pay with becomes one strand of this rosette."))
-                        + "</p>" : key.toString())
-                .append("</div></section>");
+        if (inApp) {
+            b.append(appHome(name, in, mine, now, income, mtd, forecast, daily, month));
+        } else {
+            b.append("<section class=\"dash-note\" id=\"c-month\" aria-labelledby=\"m-title\"><div><h1 id=\"m-title\">")
+                    .append(esc(t("Spent in {0}", I18n.monthName(lang, month)))).append("</h1><div class=\"rm\"><small>RM</small>")
+                    .append("<span data-count=\"").append(mtd).append("\">").append(Money.format(mtd).replaceFirst("^RM", ""))
+                    .append("</span></div>").append(delta(mtd, in.lastMonthSameDay(), "last month by this day"))
+                    .append("<span class=\"d\">").append(esc(appsUsed == 0 ? t("No payments yet this month")
+                            : appsUsed == 1 ? t("across 1 app") : t("across {0} apps", appsUsed))).append("</span>")
+                    .append(inApp ? "" : "<div class=\"actions\"><a class=\"button\" href=\"/add#paste\">"
+                            + esc(t("Paste notifications")) + "</a><a class=\"button secondary\" href=\"/add\">"
+                            + esc(t("Add expense")) + "</a></div>")
+                    .append("</div>")
+                    .append("<div class=\"art-mini\">").append(Note.rosette(false, weights)).append("</div>")
+                    .append("<div class=\"apps-key\">")
+                    .append(appsUsed == 0 ? "<p class=\"muted\">" + esc(t("Each app you pay with becomes one strand of this rosette."))
+                            + "</p>" : key.toString())
+                    .append("</div></section>");
+        }
 
         // budget alerts right under the total: they need action
         BudgetAlerts.Status[] budgets = BudgetAlerts.forMonth(ledger.budgets().forUser(name), mine, month);
@@ -759,6 +765,123 @@ public class WebServer implements HttpHandler {
             {"c-look", t("Worth a look")}}));
 
         return page(t("Dashboard"), name, false, sessions.takeFlash(token), b.toString());
+    }
+
+    /**
+     * The home page top inside the Android app (liquid glass): greeting, the month's total on a dark
+     * glass card, quick actions, one suggestion from the user's own numbers, and the latest payments.
+     */
+    private String appHome(String name, Insights in, Transaction[] mine, LocalDate now, long income, long mtd, long forecast,
+                           long[] daily, String month) {
+        int hour = java.time.LocalTime.now(java.time.ZoneId.of("Asia/Kuala_Lumpur")).getHour();
+        String hello = hour < 12 ? "Good morning, {0}" : hour < 18 ? "Good afternoon, {0}" : "Good evening, {0}";
+        StringBuilder b = new StringBuilder("<section class=\"g-home\" id=\"c-month\">");
+        b.append("<div class=\"g-head\"><div><div class=\"g-brand\">BELANJAWISE<i></i><em>ledger</em></div><h1 class=\"g-hello\">")
+                .append(esc(t(hello, name))).append("</h1><p class=\"muted small\" style=\"margin:0\">")
+                .append(esc(t("Every payment app, one calm ledger."))).append("</p></div>")
+                .append("<a class=\"g-round glass liquid\" href=\"/settings\" aria-label=\"").append(esc(t("Settings"))).append("\">")
+                .append(Glass.icon("settings")).append("</a></div>");
+
+        // the month on dark glass, with the running total as a small line
+        String money = Money.format(mtd).replaceFirst("^RM", "");
+        int dot = money.lastIndexOf('.');
+        StringBuilder spark = new StringBuilder();
+        int days = Math.min(now.getDayOfMonth(), daily.length);
+        if (days >= 2 && mtd > 0) {
+            long run = 0;
+            spark.append("<svg width=\"60\" height=\"26\" viewBox=\"0 0 60 26\" aria-hidden=\"true\"><path d=\"");
+            double x = 0;
+            double y = 0;
+            for (int d = 0; d < days; d++) {
+                run += daily[d];
+                x = 2 + 52.0 * d / (days - 1);
+                y = 23 - 20.0 * run / mtd;
+                spark.append(d == 0 ? "M" : " L").append(String.format(java.util.Locale.ROOT, "%.1f %.1f", x, y));
+            }
+            spark.append("\" fill=\"none\" stroke=\"#7cc3a3\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>")
+                    .append(String.format(java.util.Locale.ROOT, "<circle cx=\"%.1f\" cy=\"%.1f\" r=\"3\" fill=\"#2fa77a\" stroke=\"#101917\" "
+                            + "stroke-width=\"2\"/></svg>", x, y));
+        }
+        b.append("<div class=\"g-hero\">").append(Glass.OBJECTS).append("<div class=\"g-spend glass dark\"><div class=\"k\">")
+                .append(esc(t("Spent in {0}", I18n.monthName(lang, month)))).append("</div><div class=\"rm\"><small>RM</small>")
+                .append("<span data-count=\"").append(mtd).append("\">").append(money).append("</span></div>")
+                .append("<div class=\"trend\">").append(delta(mtd, in.lastMonthSameDay(), "last month by this day")).append(spark)
+                .append("</div></div>");
+        b.append("<div class=\"g-fore\"><span>").append(esc(t("Month ends near"))).append("</span><b>")
+                .append(Money.format(forecast)).append("</b></div></div>");
+
+        // quick actions
+        String[][] quick = {{"/add", "Add", "plus"}, {"/add#budgets", "Budgets", "gauge"}, {"/transactions", "Transactions", "list"},
+            {"/advice", "Advice", "sparkle"}, {"/report", "Report", "chart"}};
+        b.append("<nav class=\"g-qa glass\" aria-label=\"").append(esc(t("Quick actions"))).append("\">");
+        for (int i = 0; i < quick.length; i++) {
+            b.append("<a href=\"").append(quick[i][0]).append("\">").append(Glass.icon(quick[i][2])).append(esc(t(quick[i][1])))
+                    .append("</a>");
+        }
+        b.append("</nav>");
+
+        // one suggestion, always from the user's own numbers
+        String title;
+        String line;
+        String figure;
+        String href = "/advice";
+        Insights.Habit[] habits = in.risingHabits();
+        if (income > 0 && forecast > income) {
+            title = t("Slow down to stay within your income");
+            line = t("At this pace the month ends at");
+            figure = Money.format(forecast);
+        } else if (habits.length > 0) {
+            title = t("{0} is above your usual", I18n.category(lang, habits[0].category));
+            line = t("So far this month, usually {0} by now", Money.format(habits[0].usual));
+            figure = Money.format(habits[0].thisMonth);
+        } else if (income > 0 && mtd > 0) {
+            title = t("You are on track this month");
+            line = t("Expected savings by month end");
+            figure = Money.format(Math.max(0, income - forecast));
+        } else {
+            title = t("Set your income to see what you keep");
+            line = t("Takes a few seconds in Settings");
+            figure = "";
+            href = "/settings";
+        }
+        b.append("<a class=\"g-ai glass\" href=\"").append(href).append("\"><span class=\"g-orb\" aria-hidden=\"true\"></span>")
+                .append("<span class=\"txt\"><span class=\"lab\">").append(Glass.icon("sparkle")).append(esc(t("BelanjaWise suggests")))
+                .append("</span><span class=\"ttl\">").append(esc(title)).append("</span><span class=\"ln\">").append(esc(line))
+                .append("</span>").append(figure.isEmpty() ? "" : "<span class=\"fig\">" + figure + "</span>").append("</span></a>");
+
+        // the latest payments, newest first
+        b.append("<div class=\"g-sec\"><h2>").append(esc(t("Just captured"))).append("<span class=\"g-live\">")
+                .append(esc(t("auto"))).append("</span></h2><a href=\"/transactions\">").append(esc(t("See all"))).append("</a></div>");
+        StringBuilder cards = new StringBuilder();
+        int shown = 0;
+        for (int i = mine.length - 1; i >= 0 && shown < 8; i--) {
+            Transaction tx = mine[i];
+            if (!"EXPENSE".equals(tx.getType())) {
+                continue;
+            }
+            shown++;
+            String when;
+            LocalDate d;
+            try {
+                d = LocalDate.parse(tx.getDate());
+                when = d.equals(now) ? t("Today") : d.equals(now.minusDays(1)) ? t("Yesterday")
+                        : I18n.dayMonth(lang, d.getMonthValue(), d.getDayOfMonth());
+            } catch (DateTimeParseException e) {
+                when = tx.getDate();
+            }
+            cards.append("<a class=\"g-cap glass\" href=\"/transactions\" style=\"--app:").append(Html.appInk(tx.getSource()))
+                    .append("\"><span class=\"g-app\"><i></i>").append(esc(PaymentApp.label(tx.getSource()))).append("</span>")
+                    .append("<span class=\"m\">").append(esc(tx.getDescription())).append("</span><span><span class=\"a\">")
+                    .append(Money.format(tx.getAmountSen())).append("</span><br><span class=\"w\">").append(esc(when))
+                    .append(" \u00b7 ").append(esc(I18n.category(lang, tx.getCategory()))).append("</span></span></a>");
+        }
+        if (shown == 0) {
+            b.append("<p class=\"muted\">").append(esc(t("No payments captured yet. New payment notifications appear here.")))
+                    .append("</p>");
+        } else {
+            b.append("<div class=\"g-cards\">").append(cards).append("</div>");
+        }
+        return b.append("</section>").toString();
     }
 
     /** "7 Dec" style labels for the Mondays of the last n weeks, oldest first. */
@@ -1620,6 +1743,11 @@ public class WebServer implements HttpHandler {
                 ? t("AI is set up.")
                 : t("AI is not set up. BelanjaWise still works: you choose categories yourself and advice uses built-in rules."))
                 + "</p></div>";
+        if (inApp) {
+            // the app hides the top bar, so logging out lives here
+            body += "<form method=\"post\" action=\"/logout\"><button class=\"secondary\">" + esc(t("Log out")) + " · "
+                    + esc(user.getUsername()) + "</button></form>";
+        }
         return page(t("Settings"), user.getUsername(), false, sessions.takeFlash(token), body);
     }
 

@@ -61,7 +61,7 @@ public final class Html {
                 + "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
                 + "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>"
                 + "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap\">"
-                + "<style>" + CSS + CHART_CSS + LANDING_CSS + UX_CSS + Story.CSS + Chapters.CSS + Viz.CSS + CONTROLS_CSS + "</style></head>";
+                + "<style>" + CSS + CHART_CSS + LANDING_CSS + UX_CSS + Story.CSS + Chapters.CSS + Viz.CSS + CONTROLS_CSS + Glass.CSS + "</style></head>";
     }
 
     /** The BelanjaWise mark and wordmark. */
@@ -82,7 +82,8 @@ public final class Html {
     public static String page(String lang, String here, String title, String username, boolean isAdmin, boolean inApp, String flash,
                               String body) {
         StringBuilder html = new StringBuilder(head(lang, title));
-        html.append("<body><a class=\"skip\" href=\"#main\">").append(esc(I18n.t(lang, "Skip to content"))).append("</a>");
+        html.append(inApp ? "<body class=\"app\">" + Glass.SPRITE + Glass.BACKDROP : "<body>")
+                .append("<a class=\"skip\" href=\"#main\">").append(esc(I18n.t(lang, "Skip to content"))).append("</a>");
         html.append("<header class=\"top\"><div class=\"top-in\">").append(brand());
         if (username != null) {
             html.append("<nav aria-label=\"Main\">");
@@ -109,7 +110,11 @@ public final class Html {
             html.append("<div class=\"flash\" role=\"status\"><span class=\"stamp\">BELANJAWISE \u00b7 NOTED</span>")
                     .append(nl2br(esc(flash))).append("</div>");
         }
-        html.append(body).append("</main>").append(footer(lang, here)).append("<script>").append(SCRIPT).append(Chapters.SCRIPT)
+        html.append(body).append("</main>");
+        if (inApp && username != null && !isAdmin) {
+            html.append(Glass.tabBar(lang, here));
+        }
+        html.append(footer(lang, here)).append("<script>").append(SCRIPT).append(Chapters.SCRIPT)
                 .append("</script></body></html>");
         return html.toString();
     }
