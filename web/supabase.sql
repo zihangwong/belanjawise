@@ -14,8 +14,7 @@ begin
   return new;
 end $$;
 
-drop trigger if exists belanjawise_files_touch on public.belanjawise_files;
-create trigger belanjawise_files_touch before update on public.belanjawise_files
+create or replace trigger belanjawise_files_touch before update on public.belanjawise_files
   for each row execute function public.belanjawise_touch();
 
 -- Row Level Security on with no policies: the public (anon / publishable) key can't read or write it.
