@@ -192,6 +192,15 @@ public class SupabaseSyncTest {
         equal("legacy JWT key also sent as Bearer", "Bearer eyJhbGciOiJIUzI1NiJ9.legacy.jwt", lastAuthorization);
         SupabaseSync.create(url, "sb_secret_abc", dir.getPath()).pull();
         equal("new secret key: no Authorization header", null, lastAuthorization);
+        SupabaseSync.create(" " + url + "/\n", "sb_secret_P9r\nWQ iu\r\n", dir.getPath()).pull();
+        equal("line breaks and spaces pasted into the key are dropped", "sb_secret_P9rWQiu", lastApiKey);
+        boolean safe = true; // fine if it is sent; if it fails, the message must not show the key
+        try {
+            SupabaseSync.create(url, "sb_secret_bad\u0001key", dir.getPath()).pull();
+        } catch (IOException e) {
+            safe = !e.getMessage().contains("sb_secret_bad");
+        }
+        isTrue("a bad key fails without printing the key", safe);
     }
 
     // ----- helpers -----

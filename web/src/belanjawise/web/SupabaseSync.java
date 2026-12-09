@@ -57,14 +57,32 @@ public class SupabaseSync {
      * @param dataDir the folder FileManager uses
      */
     public static SupabaseSync create(String url, String key, String dataDir) {
-        if (url == null || url.isBlank() || key == null || key.isBlank()) {
+        String base = withoutWhitespace(url);
+        String cleanKey = withoutWhitespace(key);
+        if (base.isEmpty() || cleanKey.isEmpty()) {
             return null;
         }
-        String base = url.trim();
         while (base.endsWith("/")) {
             base = base.substring(0, base.length() - 1);
         }
-        return new SupabaseSync(base, key.trim(), dataDir);
+        return new SupabaseSync(base, cleanKey, dataDir);
+    }
+
+    /**
+     * The text with every space, tab and line break removed ("" for null). URLs and keys never
+     * contain any, but a pasted key often picks up a line break in the middle.
+     */
+    static String withoutWhitespace(String s) {
+        if (s == null) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            if (!Character.isWhitespace(s.charAt(i))) {
+                out.append(s.charAt(i));
+            }
+        }
+        return out.toString();
     }
 
     /** A sync from the SUPABASE_URL and SUPABASE_SECRET_KEY environment variables, or null. */
@@ -152,10 +170,15 @@ public class SupabaseSync {
         c.setRequestMethod(method);
         c.setConnectTimeout(TIMEOUT_MS);
         c.setReadTimeout(TIMEOUT_MS);
-        c.setRequestProperty("apikey", key);
-        if (key.startsWith("eyJ")) {
-            // Legacy service_role keys are JWTs and also go in Authorization; new sb_secret_ keys must not.
-            c.setRequestProperty("Authorization", "Bearer " + key);
+        try {
+            c.setRequestProperty("apikey", key);
+            if (key.startsWith("eyJ")) {
+                // Legacy service_role keys are JWTs and also go in Authorization; new sb_secret_ keys must not.
+                c.setRequestProperty("Authorization", "Bearer " + key);
+            }
+        } catch (IllegalArgumentException e) {
+            // Java's message would contain the key itself, so it is never passed on or logged.
+            throw new IOException("SUPABASE_SECRET_KEY contains characters that can't be sent. Copy it again.");
         }
         c.setRequestProperty("Accept", "application/json");
         if (body != null) {
