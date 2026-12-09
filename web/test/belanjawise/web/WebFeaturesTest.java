@@ -47,6 +47,7 @@ public class WebFeaturesTest {
             pwaFiles();
             translations();
             helpers();
+            phoneApi(dir);
         } finally {
             deleteAll(dir);
         }
@@ -270,6 +271,70 @@ public class WebFeaturesTest {
         check("shared text without repeats", "Paid RM5.00".equals(WebServer.sharedText(new Form(
                 "title=Paid+RM5.00&text=Paid+RM5.00"))));
         check("nothing shared", "".equals(WebServer.sharedText(new Form(""))));
+    }
+
+    // ----- the Android app's endpoint, over real HTTP on localhost -----
+
+    private static void phoneApi(File dir) throws Exception {
+        File data = new File(dir, "api");
+        data.mkdirs();
+        WebLedger ledger = new WebLedger(data.getPath(), new File(dir, "no-config.txt").getPath());
+        ledger.register("dina", "secret4", "");
+        ledger.setBudget("dina", Category.FOOD, 1000);
+        WebServer server = new WebServer(ledger);
+        server.start(0);
+        String base = "http://127.0.0.1:" + server.port();
+        try {
+            String[] noLogin = post(base + "/api/notifications", "text=You+have+paid+RM5.00+to+Kedai", null);
+            check("api needs a login", "401".equals(noLogin[0]) && noLogin[1].contains("login"));
+
+            String[] login = post(base + "/login", "username=dina&password=secret4", null);
+            String cookie = login[2];
+            check("login gives a cookie", cookie != null && cookie.startsWith("bw_session="));
+
+            String[] saved = post(base + "/api/notifications",
+                    "text=Touch+%27n+Go+eWallet%0AYou+have+paid+RM9.00+to+Restoran+Ali&date=2026-12-08&app=TNG", cookie);
+            check("api saves the payment", "200".equals(saved[0]) && saved[1].contains("\"imported\":1")
+                    && saved[1].contains("\"skipped\":0"));
+            check("api answer has a title", saved[1].contains("\"title\":\"-RM9.00 "));
+            check("api answer has the budget alert", saved[1].contains("RM9.00 of RM10.00"));
+            Transaction[] mine = ledger.transactions().forUser("dina");
+            check("saved with the app and date from the phone", mine.length == 1 && "TNG".equals(mine[0].getSource())
+                    && "2026-12-08".equals(mine[0].getDate()) && mine[0].getAmountSen() == 900);
+
+            String[] promo = post(base + "/api/notifications", "text=Get+50%25+cashback+this+weekend%21", cookie);
+            check("a promotion is skipped", "200".equals(promo[0]) && promo[1].contains("\"imported\":0"));
+            String[] empty = post(base + "/api/notifications", "text=", cookie);
+            check("empty text is refused", "400".equals(empty[0]));
+            check("only POST", "405".equals(get(base + "/api/notifications", cookie)));
+        } finally {
+            server.stop();
+        }
+    }
+
+    /** POSTs a form; returns {status, body, the bw_session cookie set (or null)}. */
+    private static String[] post(String url, String form, String cookie) throws Exception {
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+        c.setInstanceFollowRedirects(false);
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+        if (cookie != null) {
+            c.setRequestProperty("Cookie", cookie);
+        }
+        c.getOutputStream().write(form.getBytes(StandardCharsets.UTF_8));
+        int status = c.getResponseCode();
+        java.io.InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
+        String body = in == null ? "" : new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        String set = c.getHeaderField("Set-Cookie");
+        String session = set == null ? null : set.substring(0, set.indexOf(';'));
+        return new String[] {"" + status, body, session};
+    }
+
+    private static String get(String url, String cookie) throws Exception {
+        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+        c.setRequestProperty("Cookie", cookie);
+        return "" + c.getResponseCode();
     }
 
     private static int readInt(byte[] b, int at) {

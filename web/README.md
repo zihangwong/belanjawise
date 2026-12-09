@@ -68,7 +68,7 @@ Good to know about the free plans:
 
 **Languages.** Every page is in English, 中文 or Bahasa Melayu. The browser's language is used first; the links at the bottom of every page change it (kept in a cookie for a year). The monthly report and the advice text are still English only.
 
-**Install on a phone (PWA).** Android Chrome: menu > *Install app*. iPhone Safari: Share > *Add to Home Screen*. It then opens like an app with its own icon. On Android, sharing text (a receipt or a copied notification) to BelanjaWise opens the paste form with that text. Without internet it shows an offline page; no data is stored on the phone. A website cannot read other apps' notifications by itself: that needs a native Android app (see the notes below).
+**Install on a phone (PWA).** Android Chrome: menu > *Install app*. iPhone Safari: Share > *Add to Home Screen*. It then opens like an app with its own icon. On Android, sharing text (a receipt or a copied notification) to BelanjaWise opens the paste form with that text. Without internet it shows an offline page; no data is stored on the phone. A website cannot read other apps' notifications by itself: the **Android app** in [`../android`](../android/README.md) shows these same pages and records payment notifications automatically, through `POST /api/notifications`.
 
 ## How the numbers are worked out
 

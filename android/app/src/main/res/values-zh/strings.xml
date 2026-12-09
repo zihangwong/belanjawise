@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BelanjaWise</string>
+    <string name="loading">正在打开 BelanjaWise…\n\n免费服务器唤醒可能需要一分钟。</string>
+    <string name="offline">连不上 BelanjaWise。请检查网络，然后点这里重试。</string>
+    <string name="access_title">自动记录付款？</string>
+    <string name="access_text">BelanjaWise 可以读取 Touch \'n Go、ShopeePay、GrabPay、Boost、MAE、CIMB 和其他银行的通知，帮你自动记下每一笔付款。其他应用的通知一律不读。\n\n在下一个画面里打开 BelanjaWise 的开关。\n\n如果开关是灰色的（Android 13 及以上）：打开 设置 > 应用 > BelanjaWise，点右上角 ⋮，选“允许受限制的设置”，再回来重试。</string>
+    <string name="access_allow">允许</string>
+    <string name="access_later">以后再说</string>
+    <string name="access_never">不再询问</string>
+    <string name="saved">已记录：%1$s</string>
+    <string name="login_title">请重新登录 BelanjaWise</string>
+    <string name="login_text">登录前无法记录付款。等待中：%1$d 笔。点这里打开 App。</string>
+    <string name="channel">已记录的付款</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Small status bar icon (one color). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFF" android:pathData="M6.93,12.53h1.17a1.00,1.00 0,0 1,1.00,1.00v4.07a1.00,1.00 0,0 1,-1.00,1.00h-1.17a1.00,1.00 0,0 1,-1.00,-1.00v-4.07a1.00,1.00 0,0 1,1.00,-1.00zM11.42,9.36h1.17a1.00,1.00 0,0 1,1.00,1.00v7.24a1.00,1.00 0,0 1,-1.00,1.00h-1.17a1.00,1.00 0,0 1,-1.00,-1.00v-7.24a1.00,1.00 0,0 1,1.00,-1.00zM15.90,5.93h1.17a1.00,1.00 0,0 1,1.00,1.00v10.67a1.00,1.00 0,0 1,-1.00,1.00h-1.17a1.00,1.00 0,0 1,-1.00,-1.00v-10.67a1.00,1.00 0,0 1,1.00,-1.00z" />
+</vector>

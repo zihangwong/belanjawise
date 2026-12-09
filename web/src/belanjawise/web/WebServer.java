@@ -47,6 +47,11 @@ public class WebServer implements HttpHandler {
     private String lang = I18n.EN;
     /** The path and query of the request being handled, for the language switcher. */
     private String here = "/";
+    /** True when the request comes from the BelanjaWise Android app (its WebView adds APP_AGENT to the user agent). */
+    private boolean inApp = false;
+
+    /** What the Android app adds to its user agent. */
+    static final String APP_AGENT = "BelanjaWiseApp/";
 
     /** @param ledger the data and services the pages use; logins are kept in its data folder */
     public WebServer(WebLedger ledger) {
@@ -59,6 +64,11 @@ public class WebServer implements HttpHandler {
         server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/", this);
         server.start();
+    }
+
+    /** The port the server listens on (useful after start(0), which picks a free one). */
+    public int port() {
+        return server.getAddress().getPort();
     }
 
     /** Stops the server. */
@@ -75,6 +85,8 @@ public class WebServer implements HttpHandler {
             lang = I18n.pick(cookie(ex, LANG_COOKIE), ex.getRequestHeaders().getFirst("Accept-Language"));
             String raw = ex.getRequestURI().getRawQuery();
             here = ex.getRequestURI().getPath() + (raw == null ? "" : "?" + raw);
+            String agent = ex.getRequestHeaders().getFirst("User-Agent");
+            inApp = agent != null && agent.contains(APP_AGENT);
             route(ex);
         } catch (RuntimeException e) {
             send(ex, 500, page(t("Something went wrong"), null, false, null,
@@ -123,7 +135,9 @@ public class WebServer implements HttpHandler {
             sessions.end(token); // the account was deleted
         }
 
-        if (path.equals("/login") && post) {
+        if (path.equals("/api/notifications")) {
+            apiNotifications(ex, user, post, form);
+        } else if (path.equals("/login") && post) {
             login(ex, form);
         } else if (path.equals("/register") && post) {
             register(ex, form);
@@ -856,6 +870,68 @@ public class WebServer implements HttpHandler {
         send(ex, 200, page(t("Import result"), name, false, null, b.toString()));
     }
 
+    // ----- the Android app -----
+
+    /**
+     * POST /api/notifications: the Android app sends each payment notification it reads, with the
+     * login cookie of its built-in browser. Form fields: text (the notification's title and text),
+     * date (yyyy-MM-dd, the day it was shown; default today) and app (a PaymentApp code, optional).
+     * Answers JSON: {"imported":1,"skipped":0,"title":"...","message":"..."}; the app shows title and
+     * message as a phone notification when something was saved. 401 when not logged in.
+     */
+    private void apiNotifications(HttpExchange ex, User user, boolean post, Form form) throws IOException {
+        if (!post) {
+            sendJson(ex, 405, "{\"error\":\"POST only\"}");
+            return;
+        }
+        if (user == null || user instanceof AdminUser) {
+            sendJson(ex, 401, "{\"error\":\"login\"}");
+            return;
+        }
+        String text = form.get("text").trim();
+        if (text.isEmpty()) {
+            sendJson(ex, 400, "{\"error\":\"text\"}");
+            return;
+        }
+        String date = dateOrToday(form.get("date"));
+        if (date == null || date.compareTo(LocalDate.now().plusDays(1).toString()) > 0) {
+            date = today();
+        }
+        String name = user.getUsername();
+        WebLedger.Imported[] results = ledger.importEach(name, text, date, form.get("app"));
+        int imported = 0;
+        StringBuilder title = new StringBuilder();
+        StringBuilder message = new StringBuilder();
+        for (int i = 0; i < results.length; i++) {
+            Transaction t = results[i].transaction;
+            if (t == null) {
+                continue;
+            }
+            imported++;
+            String sign = "EXPENSE".equals(t.getType()) ? "-" : "INCOME".equals(t.getType()) ? "+" : "~";
+            if (title.length() > 0) {
+                title.append(", ");
+            }
+            title.append(sign).append(Money.format(t.getAmountSen())).append(' ').append(I18n.category(lang, t.getCategory()));
+            if (message.length() > 0) {
+                message.append('\n');
+            }
+            message.append(t.getDescription()).append(" · ").append(PaymentApp.label(t.getSource()));
+            if (results[i].checkCategory) {
+                message.append(" (").append(t("check the category")).append(')');
+            }
+            if ("EXPENSE".equals(t.getType())) {
+                String alert = budgetAlertAfter(name, t.getCategory(), t.getDate());
+                if (alert != null) {
+                    message.append('\n').append(alert);
+                }
+            }
+        }
+        sendJson(ex, 200, "{\"imported\":" + imported + ",\"skipped\":" + (results.length - imported)
+                + ",\"title\":\"" + belanjawise.AIHelper.escapeJson(title.toString()) + "\",\"message\":\""
+                + belanjawise.AIHelper.escapeJson(message.toString()) + "\"}");
+    }
+
     // ----- transactions -----
 
     private String transactionsPage(User user, String token, String monthParam) {
@@ -1135,7 +1211,7 @@ public class WebServer implements HttpHandler {
         }
         String body = "<h1>" + esc(t("Settings")) + "</h1>"
                 + "<div class=\"card\"><h2>" + esc(t("Language")) + "</h2><div class=\"actions\">" + languages + "</div></div>"
-                + "<div class=\"card\"><h2>" + esc(t("Install on your phone")) + "</h2>"
+                + (inApp ? phoneAppCard() : "<div class=\"card\"><h2>" + esc(t("Install on your phone")) + "</h2>"
                 + "<p>" + esc(t("BelanjaWise can be added to your home screen and opens like an app.")) + "</p>"
                 + "<button id=\"install\" class=\"secondary\" hidden>" + esc(t("Install BelanjaWise")) + "</button>"
                 + "<ul class=\"steps\"><li>" + esc(t("Android (Chrome): menu (three dots) > Install app or Add to Home screen."))
@@ -1144,7 +1220,7 @@ public class WebServer implements HttpHandler {
                 + "and it opens the import form.")) + "</li></ul>"
                 + "<script>let installPrompt;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;"
                 + "document.getElementById('install').hidden=false;});document.getElementById('install').onclick=()=>{"
-                + "if(installPrompt){installPrompt.prompt();installPrompt=null;}};</script></div>"
+                + "if(installPrompt){installPrompt.prompt();installPrompt=null;}};</script></div>")
                 + "<div class=\"card\"><h2>" + esc(t("Monthly income")) + "</h2>"
                 + "<form method=\"post\" action=\"/settings/income\"><label for=\"inc\">"
                 + esc(t("Monthly income in RM (blank = not set)")) + "</label><input id=\"inc\" name=\"income\" "
@@ -1160,6 +1236,24 @@ public class WebServer implements HttpHandler {
                 + "</p><form method=\"post\" action=\"/settings/demo\"><button class=\"secondary\">" + esc(t("Load demo data"))
                 + "</button></form></div>";
         return page(t("Settings"), user.getUsername(), false, sessions.takeFlash(token), body);
+    }
+
+    /**
+     * The Settings card inside the Android app: whether it may read payment notifications, with a
+     * button to the phone's setting. The app gives the page window.BelanjaWise with
+     * hasNotificationAccess() and openNotificationAccess().
+     */
+    private String phoneAppCard() {
+        return "<div class=\"card\"><h2>" + esc(t("Automatic import")) + "</h2>"
+                + "<p>" + esc(t("The app reads the payment notifications of Touch 'n Go, ShopeePay, GrabPay, Boost, MAE, "
+                + "CIMB and other banks, and saves each payment for you. Other notifications are ignored.")) + "</p>"
+                + "<p><strong id=\"access-on\" hidden>" + esc(t("On: new payments are saved automatically.")) + "</strong>"
+                + "<strong id=\"access-off\" class=\"warn\" hidden>" + esc(t("Off: allow BelanjaWise to read notifications."))
+                + "</strong></p><button id=\"access\" class=\"secondary\">" + esc(t("Notification access settings"))
+                + "</button><script>(function(){const a=window.BelanjaWise;if(!a){return;}"
+                + "const on=a.hasNotificationAccess();document.getElementById('access-on').hidden=!on;"
+                + "document.getElementById('access-off').hidden=on;"
+                + "document.getElementById('access').onclick=()=>a.openNotificationAccess();})();</script></div>";
     }
 
     private void setIncome(HttpExchange ex, User user, String token, Form form) throws IOException {
@@ -1300,12 +1394,22 @@ public class WebServer implements HttpHandler {
         }
     }
 
+    /** Sends a JSON answer (for the Android app). */
+    private static void sendJson(HttpExchange ex, int status, String json) throws IOException {
+        sendBytesWithStatus(ex, status, "application/json; charset=utf-8", json.getBytes(StandardCharsets.UTF_8), "no-store");
+    }
+
     /** Sends a file (manifest, script, icon). */
     private static void sendBytes(HttpExchange ex, String type, byte[] body, String cache) throws IOException {
+        sendBytesWithStatus(ex, 200, type, body, cache);
+    }
+
+    private static void sendBytesWithStatus(HttpExchange ex, int status, String type, byte[] body, String cache)
+            throws IOException {
         ex.getResponseHeaders().set("Content-Type", type);
         ex.getResponseHeaders().set("Cache-Control", cache);
         ex.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
-        ex.sendResponseHeaders(200, body.length);
+        ex.sendResponseHeaders(status, body.length);
         try (OutputStream out = ex.getResponseBody()) {
             out.write(body);
         }

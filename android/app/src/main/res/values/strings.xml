@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BelanjaWise</string>
+    <string name="loading">Opening BelanjaWise…\n\nThe free server may take up to a minute to wake up.</string>
+    <string name="offline">Can\'t reach BelanjaWise. Check your internet connection, then tap here to try again.</string>
+    <string name="access_title">Save payments automatically?</string>
+    <string name="access_text">BelanjaWise can read the notifications of Touch \'n Go, ShopeePay, GrabPay, Boost, MAE, CIMB and other banks and record each payment for you. Notifications of other apps are never read.\n\nOn the next screen, turn on BelanjaWise.\n\nIf the switch is greyed out (Android 13 and newer): open Settings > Apps > BelanjaWise, tap the ⋮ menu, choose "Allow restricted settings", then try again.</string>
+    <string name="access_allow">Allow</string>
+    <string name="access_later">Not now</string>
+    <string name="access_never">Don\'t ask again</string>
+    <string name="saved">Saved: %1$s</string>
+    <string name="login_title">Log in to BelanjaWise again</string>
+    <string name="login_text">Payments can\'t be saved until you log in. Waiting: %1$d. Tap to open the app.</string>
+    <string name="channel">Saved payments</string>
+</resources>

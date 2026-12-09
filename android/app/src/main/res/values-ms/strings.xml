@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">BelanjaWise</string>
+    <string name="loading">Membuka BelanjaWise…\n\nPelayan percuma mungkin mengambil masa sehingga seminit untuk bangun.</string>
+    <string name="offline">Tidak dapat menghubungi BelanjaWise. Semak sambungan internet anda, kemudian ketik di sini untuk cuba lagi.</string>
+    <string name="access_title">Simpan pembayaran secara automatik?</string>
+    <string name="access_text">BelanjaWise boleh membaca notifikasi Touch \'n Go, ShopeePay, GrabPay, Boost, MAE, CIMB dan bank lain serta merekod setiap pembayaran untuk anda. Notifikasi aplikasi lain tidak pernah dibaca.\n\nPada skrin seterusnya, hidupkan BelanjaWise.\n\nJika suis berwarna kelabu (Android 13 dan lebih baharu): buka Tetapan > Aplikasi > BelanjaWise, ketik menu ⋮, pilih "Benarkan tetapan terhad", kemudian cuba lagi.</string>
+    <string name="access_allow">Benarkan</string>
+    <string name="access_later">Bukan sekarang</string>
+    <string name="access_never">Jangan tanya lagi</string>
+    <string name="saved">Disimpan: %1$s</string>
+    <string name="login_title">Log masuk semula ke BelanjaWise</string>
+    <string name="login_text">Pembayaran tidak dapat disimpan sehingga anda log masuk. Menunggu: %1$d. Ketik untuk membuka aplikasi.</string>
+    <string name="channel">Pembayaran disimpan</string>
+</resources>

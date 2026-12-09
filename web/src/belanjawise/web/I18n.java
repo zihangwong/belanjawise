@@ -78,6 +78,17 @@ public final class I18n {
             "Di Android anda kemudian boleh berkongsi resit pembayaran atau notifikasi yang disalin kepada BelanjaWise "
                 + "dan ia membuka borang import."},
         {"Paste notifications", "粘贴通知", "Tampal notifikasi"},
+        {"Automatic import", "自动导入", "Import automatik"},
+        {"The app reads the payment notifications of Touch 'n Go, ShopeePay, GrabPay, Boost, MAE, CIMB and other banks, "
+            + "and saves each payment for you. Other notifications are ignored.",
+            "App 会读取 Touch 'n Go、ShopeePay、GrabPay、Boost、MAE、CIMB 和其他银行的付款通知，自动帮你记下每一笔。其他通知一律不读。",
+            "Aplikasi ini membaca notifikasi pembayaran Touch 'n Go, ShopeePay, GrabPay, Boost, MAE, CIMB dan bank lain, "
+                + "dan menyimpan setiap pembayaran untuk anda. Notifikasi lain diabaikan."},
+        {"On: new payments are saved automatically.", "已开启：新的付款会自动记录。",
+            "Hidup: pembayaran baharu disimpan secara automatik."},
+        {"Off: allow BelanjaWise to read notifications.", "未开启：请允许 BelanjaWise 读取通知。",
+            "Mati: benarkan BelanjaWise membaca notifikasi."},
+        {"Notification access settings", "通知读取权限设置", "Tetapan akses notifikasi"},
 
         // login
         {"This is a student project on the public internet. Don't reuse a password from another site and don't enter "

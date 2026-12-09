@@ -524,14 +524,25 @@ public class WebLedger {
      * one result per notification so the page can show them in the user's language.
      */
     public Imported[] importEach(String username, String pasted, String date) {
+        return importEach(username, pasted, date, null);
+    }
+
+    /**
+     * Like importEach, but every notification is saved under this payment app (when it is a known app
+     * other than Manual) instead of the app guessed from the text. The phone app sends it, because it
+     * knows which app showed the notification.
+     */
+    public Imported[] importEach(String username, String pasted, String date, String appHint) {
+        boolean useHint = PaymentApp.isKnown(appHint) && !PaymentApp.MANUAL.equals(appHint);
         String[] blocks = splitBlocks(pasted);
         Imported[] results = new Imported[blocks.length];
         for (int i = 0; i < blocks.length; i++) {
             Imported r = new Imported();
             try {
                 ParsedNotification n = parseNotification(blocks[i]);
+                String app = useHint ? appHint : n.getApp();
                 String merchant = n.getMerchant() == null || n.getMerchant().isEmpty()
-                        ? PaymentApp.label(n.getApp()) : n.getMerchant();
+                        ? PaymentApp.label(app) : n.getMerchant();
                 if ("EXPENSE".equals(n.getType())) {
                     String category = classify(username, merchant);
                     if (category == null) {
@@ -539,12 +550,11 @@ public class WebLedger {
                         r.checkCategory = Category.OTHER.equals(category);
                         r.categoryFromAi = !r.checkCategory;
                     }
-                    r.transaction = addExpense(username, merchant, n.getAmountSen(), date, n.getApp(), category);
+                    r.transaction = addExpense(username, merchant, n.getAmountSen(), date, app, category);
                 } else if ("INCOME".equals(n.getType())) {
-                    r.transaction = addIncome(username, merchant, n.getAmountSen(), date, n.getApp(),
-                            n.getFixedCategory());
+                    r.transaction = addIncome(username, merchant, n.getAmountSen(), date, app, n.getFixedCategory());
                 } else {
-                    r.transaction = addTransfer(username, merchant, n.getAmountSen(), date, n.getApp());
+                    r.transaction = addTransfer(username, merchant, n.getAmountSen(), date, app);
                 }
             } catch (InvalidInputException | RuntimeException e) {
                 r.error = e.getMessage();
