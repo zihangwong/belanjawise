@@ -56,7 +56,7 @@ public final class Html {
                 + "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
                 + "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>"
                 + "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap\">"
-                + "<style>" + CSS + CHART_CSS + LANDING_CSS + UX_CSS + Story.CSS + Chapters.CSS + "</style></head>";
+                + "<style>" + CSS + CHART_CSS + LANDING_CSS + UX_CSS + Story.CSS + Chapters.CSS + CONTROLS_CSS + "</style></head>";
     }
 
     /** The BelanjaWise mark and wordmark. */
@@ -598,4 +598,65 @@ public final class Html {
             }
             """;
 
+    /**
+     * Controls as printed marks. A button is a hand-cut slip of ink with a second ink printed out of
+     * register behind it: on hover the cut shifts and the inks drift apart, on press they snap into
+     * register. Neighbouring buttons get different cuts and inks. Secondary buttons are engraved
+     * hatching over a slanted stroke; filter chips are pebbles; the current page is marked by a wave.
+     */
+    private static final String CONTROLS_CSS = """
+            :is(button,.button):not(.link,.linkish,.chips *){position:relative;isolation:isolate;background:transparent;border:0;
+            border-radius:0;color:var(--on-ink);box-shadow:none;outline-offset:5px;
+            --cut:polygon(0 10%,97% 0,100% 84%,3% 100%);--cut2:polygon(2% 0,100% 8%,96% 100%,0 88%);--off:var(--ink-boost);--fill:var(--ink)}
+            :is(button,.button):not(.link,.linkish,.chips *)::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--fill);
+            clip-path:var(--cut);transition:clip-path .35s cubic-bezier(.16,1,.3,1)}
+            :is(button,.button):not(.link,.linkish,.chips *)::after{content:"";position:absolute;inset:0;z-index:-2;background:var(--off);
+            clip-path:var(--cut2);transform:translate(4px,4px);transition:transform .3s cubic-bezier(.16,1,.3,1),clip-path .35s cubic-bezier(.16,1,.3,1)}
+            :is(button,.button):not(.link,.linkish,.chips *):hover{background:transparent;box-shadow:none}
+            :is(button,.button):not(.link,.linkish,.chips *):hover::before{clip-path:var(--cut2)}
+            :is(button,.button):not(.link,.linkish,.chips *):hover::after{clip-path:var(--cut);transform:translate(8px,-4px)}
+            :is(button,.button):not(.link,.linkish,.chips *):active{transform:translateY(1px)}
+            :is(button,.button):not(.link,.linkish,.chips *):active::after{transform:translate(0,0);transition-duration:.08s}
+            :is(button,.button):not(.link,.linkish,.chips *):nth-child(2n){--cut:polygon(4% 0,100% 6%,97% 100%,0 90%);--cut2:polygon(0 4%,95% 0,100% 100%,5% 92%);--off:var(--ink-tng)}
+            :is(button,.button):not(.link,.linkish,.chips *):nth-child(3n){--cut:polygon(0 0,100% 12%,98% 92%,2% 100%);--cut2:polygon(3% 10%,100% 0,97% 100%,0 96%);--off:var(--ink-grab)}
+
+            /* secondary: engraved hatching over a slanted ink stroke */
+            :is(button,.button):not(.link,.linkish,.chips *).secondary,:is(button,.button):not(.link,.linkish,.chips *).danger{color:var(--ink);--fill:repeating-linear-gradient(-55deg,color-mix(in srgb,var(--ink) 24%,transparent) 0 1.3px,transparent 1.3px 5px)}
+            :is(button,.button):not(.link,.linkish,.chips *).danger{color:var(--bad);--fill:repeating-linear-gradient(-55deg,color-mix(in srgb,var(--bad) 26%,transparent) 0 1.3px,transparent 1.3px 5px)}
+            :is(button,.button):not(.link,.linkish,.chips *).secondary::after,:is(button,.button):not(.link,.linkish,.chips *).danger::after{inset:auto 18% 1px 0;height:3px;background:var(--ink);clip-path:none;transform:skewX(-30deg)}
+            :is(button,.button):not(.link,.linkish,.chips *).danger::after{background:var(--bad)}
+            :is(button,.button):not(.link,.linkish,.chips *).secondary:hover::after,:is(button,.button):not(.link,.linkish,.chips *).danger:hover::after{right:0;clip-path:none;transform:skewX(-30deg) translateY(-2px)}
+            :is(button,.button):not(.link,.linkish,.chips *).secondary:hover,:is(button,.button):not(.link,.linkish,.chips *).danger:hover{background:transparent}
+            :is(button,.button):not(.link,.linkish,.chips *).secondary:hover::before{--fill:repeating-linear-gradient(-55deg,color-mix(in srgb,var(--ink) 40%,transparent) 0 1.3px,transparent 1.3px 4px)}
+            :is(button,.button):not(.link,.linkish,.chips *).secondary:active::after,:is(button,.button):not(.link,.linkish,.chips *).danger:active::after{transform:skewX(-30deg) translateY(0)}
+
+            /* a busy button keeps its shape and shows the spinner on top */
+            :is(button,.button):not(.link,.linkish,.chips *)[aria-busy=true]::after{inset:auto!important;left:calc(50% - 8px)!important;top:calc(50% - 8px)!important;
+            width:16px!important;height:16px!important;background:none!important;clip-path:none!important;z-index:1}
+
+            /* filter chips are pebbles */
+            .chips button{border-radius:46% 54% 41% 59% / 60% 44% 56% 40%;padding:7px 16px;transition:border-radius .4s cubic-bezier(.16,1,.3,1),background-color .15s,color .15s}
+            .chips button:nth-child(2n){border-radius:58% 42% 55% 45% / 42% 58% 42% 58%}
+            .chips button:nth-child(3n){border-radius:40% 60% 62% 38% / 55% 45% 55% 45%}
+            .chips button:hover{border-radius:52% 48% 58% 42% / 46% 54% 46% 54%;border-color:var(--ink)}
+            .chips button:active{transform:scale(.96)}
+            .chips button[aria-pressed=true]{box-shadow:3px 3px 0 color-mix(in srgb,var(--ink-tng) 55%,transparent)}
+
+            /* the current page is marked by a wave, hover draws a faint one */
+            nav a{position:relative}
+            nav a[aria-current]{box-shadow:none}
+            nav a::after{content:"";position:absolute;left:9px;right:9px;bottom:5px;height:6px;background:currentColor;opacity:0;transform:scaleX(.3);
+            transform-origin:left;transition:opacity .2s,transform .35s cubic-bezier(.16,1,.3,1);
+            -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 6'%3E%3Cpath d='M0 3 Q3.5 0 7 3 T14 3' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") 0 0/14px 6px repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 6'%3E%3Cpath d='M0 3 Q3.5 0 7 3 T14 3' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") 0 0/14px 6px repeat-x}
+            nav a:hover{background:transparent}
+            nav a:hover::after{opacity:.35;transform:none}
+            nav a[aria-current]::after{opacity:1;transform:none;background:var(--ink-tng)}
+
+            /* links and fields */
+            main a:not(.button):hover{text-decoration-style:wavy;text-decoration-thickness:1.5px}
+            .tx .linkish{text-decoration-style:wavy;text-decoration-thickness:1.5px}
+            .tx .linkish:hover{background:transparent;text-decoration-thickness:2.5px}
+            input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:5px 5px 0 color-mix(in srgb,var(--ink-tng) 30%,transparent)}
+            @media (prefers-reduced-motion:reduce){:is(button,.button):not(.link,.linkish,.chips *)::before,:is(button,.button):not(.link,.linkish,.chips *)::after,nav a::after,.chips button{transition:none}}
+            """;
 }
