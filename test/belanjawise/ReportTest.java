@@ -6,6 +6,7 @@ public class ReportTest {
     /** Runs every check in this class. Called by TestMain. */
     static void run() throws Exception {
         monthlyReportChecks();
+        spendingByAppChecks();
         budgetWarningChecks();
         systemAndSummaryChecks();
     }
@@ -36,6 +37,27 @@ public class ReportTest {
         String summary = r.monthSummaryForAi("ali", "2026-12");
         Check.isTrue("ai summary has Food", summary.contains("Food"));
         Check.isTrue("ai summary has amount", summary.contains("RM30.00"));
+    }
+
+    /** TNG RM40 + ShopeePay RM20 expenses, a TNG reload and another month: both apps, TNG gets 20 '#'. */
+    private static void spendingByAppChecks() {
+        TransactionStore t = new TransactionStore();
+        t.add(new Expense(1, "ali", "2026-12-03", 3000, "FOOD", "Restoran Ah Seng", "TNG"));
+        t.add(new Expense(2, "ali", "2026-12-04", 1000, "FOOD", "Tealive", "TNG"));
+        t.add(new Expense(3, "ali", "2026-12-05", 2000, "SHOPPING", "99 Speedmart", "SHOPEEPAY"));
+        t.add(new Transfer(4, "ali", "2026-12-06", 5000, "INTERNAL", "Reload", "MAE"));
+        t.add(new Expense(5, "ali", "2026-11-20", 9999, "FOOD", "November food", "GRABPAY"));
+        ReportGenerator r = new ReportGenerator(t, new BudgetStore(), new UserStore());
+
+        String byApp = r.spendingByApp("ali", "2026-12");
+        Check.isTrue("by app: header", byApp.startsWith("Spending by app:\n"));
+        Check.isTrue("by app: TNG RM40 with 20 #", containsBarLine(byApp, "Touch 'n Go", 20) && byApp.contains("RM40.00"));
+        Check.isTrue("by app: ShopeePay RM20 with 10 #", containsBarLine(byApp, "ShopeePay", 10) && byApp.contains("RM20.00"));
+        Check.isTrue("by app: shares", byApp.contains("67%") && byApp.contains("33%"));
+        Check.isTrue("by app: internal reload not counted", !byApp.contains("Maybank"));
+        Check.isTrue("by app: other month not counted", !byApp.contains("GrabPay"));
+        Check.isTrue("monthly report includes by app", r.monthlyReport("ali", "2026-12").contains("Spending by app:"));
+        Check.equal("by app: empty month", "Spending by app:\n", r.spendingByApp("ali", "2026-01"));
     }
 
     /** Budget at 3000; food spending 2500 warns (83%), 1000 does not. */

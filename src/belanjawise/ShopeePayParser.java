@@ -1,6 +1,6 @@
 package belanjawise;
 
-/** Reads payment notifications from ShopeePay. (Person C) */
+/** Reads payment notifications from ShopeePay (including SPayLater). (Person C) */
 public class ShopeePayParser extends NotificationParser {
 
     @Override
@@ -8,13 +8,14 @@ public class ShopeePayParser extends NotificationParser {
         return PaymentApp.SHOPEEPAY;
     }
 
+    /** True if the text names ShopeePay or SPayLater. */
     @Override
     public boolean canParse(String text) {
-        throw new UnsupportedOperationException("TODO Multi-app (Person C)");
+        return text != null && mentions(text.toLowerCase());
     }
 
-    @Override
-    public ParsedNotification parse(String text) throws InvalidInputException {
-        throw new UnsupportedOperationException("TODO Multi-app (Person C)");
+    /** True when the lower-case text names ShopeePay. "Shopee" alone is a shop, not the wallet. */
+    static boolean mentions(String lower) {
+        return containsAny(lower, "shopeepay", "shopee pay", "spaylater");
     }
 }

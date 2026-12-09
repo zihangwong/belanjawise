@@ -94,7 +94,7 @@ public class MerchantClassifier {
         String[] food = {
             "RESTORAN", "RESTAURANT", "KEDAI MAKAN", "MAMAK", "KOPITIAM", "NASI", "CAFE", "KAFE",
             "BAKERY", "MCDONALDS", "KFC", "STARBUCKS", "TEALIVE", "ZUS", "MARRYBROWN", "PIZZA",
-            "SUSHI", "OLDTOWN"
+            "SUSHI", "OLDTOWN", "GRAB FOOD", "GRABFOOD", "SHOPEE FOOD", "SHOPEEFOOD", "FOODPANDA"
         };
         String[] shopping = {
             "99 SPEEDMART", "MYDIN", "LOTUS", "AEON", "MR DIY", "WATSONS", "GUARDIAN",

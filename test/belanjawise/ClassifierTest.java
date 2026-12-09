@@ -15,6 +15,10 @@ public class ClassifierTest {
         Check.equal("keyword: petronas", "TRANSPORT", classifier.classify("ali", "Petronas SS2"));
         Check.equal("whole word: PLUSH TOYS is not PLUS", null, classifier.classify("ali", "Plush Toys"));
         Check.equal("unknown merchant", null, classifier.classify("ali", "Tan Ah Kow"));
+        Check.equal("food delivery: Grab Food is FOOD", "FOOD", classifier.classify("ali", "Grab Food"));
+        Check.equal("food delivery: ShopeeFood is FOOD", "FOOD", classifier.classify("ali", "ShopeeFood"));
+        Check.equal("food delivery: foodpanda is FOOD", "FOOD", classifier.classify("ali", "foodpanda"));
+        Check.equal("a Grab ride stays TRANSPORT", "TRANSPORT", classifier.classify("ali", "Grab Car"));
 
         classifier.learn("ali", "Restoran Ah Seng", "SHOPPING");
         Check.equal("learned rule wins for ali", "SHOPPING", classifier.classify("ali", "RESTORAN AH SENG"));

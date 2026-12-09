@@ -96,7 +96,7 @@ public class MemberUser extends User {
 
     /** Stores one parsed notification as an expense, income or transfer, with the app as its source. */
     private void storeNotification(App app, ParsedNotification n, String date) {
-        String merchant = n.getMerchant().isEmpty() ? n.getApp() : n.getMerchant();
+        String merchant = n.getMerchant().isEmpty() ? PaymentApp.label(n.getApp()) : n.getMerchant();
         if (n.getType().equals("EXPENSE")) {
             app.addExpense(this, merchant, n.getAmountSen(), date, n.getApp());
         } else {
