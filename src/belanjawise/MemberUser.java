@@ -3,7 +3,7 @@ package belanjawise;
 /** A normal user: records spending and income, sets budgets, gets reports and AI advice. (Task 3, Person B) */
 public class MemberUser extends User {
 
-    /** @param passwordHash SHA-256 hex from PasswordUtil.hash() */
+    /** @param passwordHash the stored hash from PasswordUtil.hashSecure() (older SHA-256 hashes still work) */
     public MemberUser(String username, String passwordHash) {
         super(username, passwordHash);
     }
@@ -204,7 +204,7 @@ public class MemberUser extends User {
             return;
         }
         String newPassword = app.input().readNonEmpty("New password: ");
-        setPasswordHash(PasswordUtil.hash(newPassword));
+        setPasswordHash(PasswordUtil.hashSecure(newPassword));
         app.save();
         System.out.println("Password changed.");
     }

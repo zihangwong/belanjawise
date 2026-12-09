@@ -10,4 +10,6 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 java -cp out/web-test-classes belanjawise.web.SupabaseSyncTest
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 java -cp out/web-test-classes belanjawise.web.WebFeaturesTest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+java -cp out/web-test-classes belanjawise.web.AssistantTest
 exit $LASTEXITCODE

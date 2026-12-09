@@ -39,9 +39,32 @@ public class NotificationReader {
      *
      * @throws InvalidInputException if no parser recognises the text, or the parser cannot read it
      */
+    /**
+     * The sender part of a notification: its first line when it has several, or the words before a
+     * colon near the start ("Maybank MAE: You have ..."). Null when there is none.
+     */
+    static String headerOf(String text) {
+        String t = text.trim();
+        int newline = t.indexOf('\n');
+        if (newline > 0) {
+            return t.substring(0, newline).trim();
+        }
+        int colon = t.indexOf(':');
+        return colon > 0 && colon <= 30 ? t.substring(0, colon).trim() : null;
+    }
+
     public ParsedNotification read(String text) throws InvalidInputException {
         if (text == null || text.trim().isEmpty()) {
             throw new InvalidInputException("The notification text is empty.");
+        }
+        // the sender line ("Touch 'n Go eWallet: ..." or a first line of its own) names the app most reliably
+        String header = headerOf(text);
+        if (header != null) {
+            for (int i = 0; i < parserCount; i++) {
+                if (parsers[i].namedIn(header)) {
+                    return parsers[i].parse(text);
+                }
+            }
         }
         for (int i = 0; i < parserCount; i++) {
             if (parsers[i].canParse(text)) {

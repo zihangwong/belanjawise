@@ -10,7 +10,7 @@ public abstract class User {
     private String passwordHash;
 
     /**
-     * @param passwordHash SHA-256 hex of the password, from PasswordUtil.hash()
+     * @param passwordHash the stored hash, from PasswordUtil.hashSecure() (or an older PasswordUtil.hash())
      */
     protected User(String username, String passwordHash) {
         this.username = username;
@@ -34,7 +34,7 @@ public abstract class User {
 
     /** True if the plain password matches the stored hash. */
     public boolean checkPassword(String plain) {
-        return PasswordUtil.hash(plain).equals(passwordHash);
+        return PasswordUtil.verify(plain, passwordHash);
     }
 
     /** "ADMIN" or "MEMBER". */

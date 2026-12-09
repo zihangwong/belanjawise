@@ -9,7 +9,7 @@ public class BankParser extends NotificationParser {
     /** Bank names and payment rails that mark a bank notification (besides Maybank and CIMB). */
     private static final String[] OTHER_BANK_WORDS = {
         "duitnow", "fpx", "rhb", "public bank", "hong leong", "ambank", "bank islam", "bank rakyat",
-        "bsn", "affin", "alliance bank", "uob", "ocbc", "hsbc", "gxbank", "bank"
+        "bsn", "affin", "alliance bank", "uob", "ocbc", "hsbc", "gxbank", "hlb", "bank"
     };
 
     /** OTHER_BANK: the parser covers every bank; parse() narrows it to MAE or CIMB when the text says so. */

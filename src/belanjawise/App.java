@@ -48,7 +48,7 @@ public class App {
                 System.out.println("Skipped " + skipped + " bad data line(s).");
             }
             if (users().size() == 0) {
-                users().add(new AdminUser("admin", PasswordUtil.hash("admin123")));
+                users().add(new AdminUser("admin", PasswordUtil.hashSecure("admin123")));
                 System.out.println("First run: created the admin account admin / admin123. Please change its password.");
             }
             if (rules().keywordCount() == 0) {
@@ -100,7 +100,7 @@ public class App {
         }
         String password = input().readNonEmpty("Choose a password: ");
         long incomeSen = input().readIncomeSen("Monthly income in RM (optional, press Enter to skip): ");
-        users().add(new MemberUser(username, PasswordUtil.hash(password)));
+        users().add(new MemberUser(username, PasswordUtil.hashSecure(password)));
         if (incomeSen > 0) {
             profiles().setIncome(username, incomeSen);
         }

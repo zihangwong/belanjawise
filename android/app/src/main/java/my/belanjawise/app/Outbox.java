@@ -29,11 +29,14 @@ final class Outbox {
         final String text;
         final String date;
         final String app;
+        /** Unique for this notification and the same on every try, so the server saves it only once. */
+        final String key;
 
-        Item(String text, String date, String app) {
+        Item(String text, String date, String app, String key) {
             this.text = text;
             this.date = date;
             this.app = app;
+            this.key = key;
         }
     }
 
@@ -61,7 +64,8 @@ final class Outbox {
         if (lines(queue).length >= MAX_QUEUE) {
             return false;
         }
-        String line = encode(text) + "\t" + date + "\t" + app;
+        String key = Long.toString(System.currentTimeMillis(), 36) + "-" + mark.replace(':', '-');
+        String line = encode(text) + "\t" + date + "\t" + app + "\t" + key;
         prefs.edit().putString(SEEN, newSeen.toString())
                 .putString(QUEUE, queue.isEmpty() ? line : queue + "\n" + line).apply();
         return true;
@@ -74,11 +78,12 @@ final class Outbox {
             return null;
         }
         String[] parts = queue[0].split("\t", -1);
-        if (parts.length != 3) {
+        if (parts.length != 3 && parts.length != 4) {
             removeFirst(context);
             return first(context);
         }
-        return new Item(decode(parts[0]), parts[1], parts[2]);
+        // lines queued by version 1.2 have no key: the server then saves them as before
+        return new Item(decode(parts[0]), parts[1], parts[2], parts.length == 4 ? parts[3] : "");
     }
 
     /** Forgets the oldest waiting notification (after it was sent). */

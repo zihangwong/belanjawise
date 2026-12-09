@@ -6,6 +6,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 
 import belanjawise.AIAdvisor;
 import belanjawise.AIHelper;
@@ -14,11 +15,14 @@ import belanjawise.BudgetStore;
 import belanjawise.Category;
 import belanjawise.Expense;
 import belanjawise.FileManager;
+import belanjawise.Goal;
+import belanjawise.GoalStore;
 import belanjawise.Income;
 import belanjawise.InvalidInputException;
 import belanjawise.MemberUser;
 import belanjawise.MerchantClassifier;
 import belanjawise.Money;
+import belanjawise.NotificationParser;
 import belanjawise.NotificationReader;
 import belanjawise.ParsedNotification;
 import belanjawise.PasswordUtil;
@@ -45,6 +49,8 @@ public class WebLedger {
     private final UserStore users = new UserStore();
     private final TransactionStore transactions = new TransactionStore();
     private final BudgetStore budgets = new BudgetStore();
+    private final GoalStore goals = new GoalStore();
+    private final ReviewStore reviews;
     private final RuleStore rules = new RuleStore();
     private final ProfileStore profiles = new ProfileStore();
     private final MerchantClassifier classifier;
@@ -87,9 +93,10 @@ public class WebLedger {
                         + "). Not starting, so nothing there gets overwritten.", e);
             }
         }
-        skippedLines = files.loadAll(users, transactions, budgets, rules, profiles);
+        skippedLines = files.loadAll(users, transactions, budgets, rules, profiles) + files.loadGoals(goals);
+        reviews = new ReviewStore(new File(dataDir, "reviews.txt"), this::pushToCloud);
         if (users.size() == 0) {
-            users.add(new AdminUser("admin", PasswordUtil.hash(adminPassword())));
+            users.add(new AdminUser("admin", PasswordUtil.hashSecure(adminPassword())));
         }
         if (rules.keywordCount() == 0) {
             MerchantClassifier.seedDefaultKeywords(rules);
@@ -113,6 +120,7 @@ public class WebLedger {
     /** Writes every store to its file, and to Supabase when it is set up. */
     public synchronized void save() {
         files.saveAll(users, transactions, budgets, rules, profiles);
+        files.saveGoals(goals);
         if (cloud != null) {
             cloud.push();
         }
@@ -142,6 +150,11 @@ public class WebLedger {
         User user = users.find(username == null ? "" : username.trim());
         if (user == null || password == null || !user.checkPassword(password)) {
             return null;
+        }
+        if (PasswordUtil.needsUpgrade(user.getPasswordHash())) {
+            // an older SHA-256 hash: store the password again, salted and slow
+            user.setPasswordHash(PasswordUtil.hashSecure(password));
+            save();
         }
         return user;
     }
@@ -178,7 +191,7 @@ public class WebLedger {
                 return "Monthly income: " + e.getMessage();
             }
         }
-        users.add(new MemberUser(name, PasswordUtil.hash(password)));
+        users.add(new MemberUser(name, PasswordUtil.hashSecure(password)));
         if (income > 0) {
             profiles.setIncome(name, income);
         }
@@ -347,6 +360,111 @@ public class WebLedger {
         return transfer;
     }
 
+    /**
+     * Turns one of the user's transfers or incomes into an expense (same id, date, amount and
+     * description), for a payment that was recorded as the wrong type. The category is a phone bill
+     * for a mobile reload, otherwise what the user's rules and the keywords say, otherwise Other.
+     * Returns the new expense, or null.
+     */
+    public synchronized Transaction convertToExpense(String username, int id) {
+        Transaction t = findOwn(username, id);
+        if (t == null || "EXPENSE".equals(t.getType())) {
+            return null;
+        }
+        String category = NotificationParser.telcoIn(t.getDescription().toLowerCase()) != null ? Category.BILLS
+                : classifier.classify(username, t.getDescription());
+        if (category == null) {
+            category = Category.OTHER;
+        }
+        transactions.delete(id, username);
+        Expense expense = new Expense(t.getId(), username, t.getDate(), t.getAmountSen(), category, t.getDescription(),
+                t.getSource());
+        transactions.add(expense);
+        save();
+        return expense;
+    }
+
+    // ----- savings goals -----
+
+    /** The savings goals of all users. */
+    public GoalStore goals() {
+        return goals;
+    }
+
+    /** The findings each user already answered. */
+    public ReviewStore reviews() {
+        return reviews;
+    }
+
+    /**
+     * Creates a savings goal.
+     *
+     * @param targetText   the amount, e.g. "1500"
+     * @param deadlineText yyyy-MM-dd, or blank for none
+     * @return null when created, otherwise what is wrong
+     */
+    public synchronized String createGoal(String username, String name, String targetText, String deadlineText) {
+        long target;
+        try {
+            target = Money.parseSen(targetText == null ? "" : targetText.trim());
+        } catch (InvalidInputException e) {
+            return e.getMessage();
+        }
+        String deadline = deadlineText == null ? "" : deadlineText.trim();
+        if (!deadline.isEmpty()) {
+            try {
+                if (LocalDate.parse(deadline).isBefore(LocalDate.now())) {
+                    return "The deadline is in the past.";
+                }
+            } catch (RuntimeException e) {
+                return "The deadline must be a date like 2027-06-30.";
+            }
+        }
+        try {
+            goals.create(username, name, target, deadline);
+        } catch (InvalidInputException e) {
+            return e.getMessage();
+        }
+        save();
+        return null;
+    }
+
+    /**
+     * Puts money aside for a goal (or takes it out).
+     *
+     * @return null when done, otherwise what is wrong
+     */
+    public synchronized String addToGoal(String username, int id, String amountText, boolean takeOut) {
+        Goal goal = goals.find(id, username);
+        if (goal == null) {
+            return "That goal does not exist.";
+        }
+        long amount;
+        try {
+            amount = Money.parseSen(amountText == null ? "" : amountText.trim());
+        } catch (InvalidInputException e) {
+            return e.getMessage();
+        }
+        goal.addSaved(takeOut ? -amount : amount, LocalDate.now().toString().substring(0, 7));
+        save();
+        return null;
+    }
+
+    /** Deletes one of the user's goals; false when there is no such goal. */
+    public synchronized boolean deleteGoal(String username, int id) {
+        boolean deleted = goals.delete(id, username);
+        if (deleted) {
+            save();
+        }
+        return deleted;
+    }
+
+    /** Everything the detectors and planners need about this user, as of today. */
+    public synchronized UserData userData(String username) {
+        return new UserData(username, transactions.forUser(username), LocalDate.now(), profiles.getIncome(username),
+                budgets.forUser(username), goals.forUser(username), reviews);
+    }
+
     /** Deletes one of the user's transactions and saves. */
     public synchronized boolean delete(String username, int id) {
         boolean deleted = transactions.delete(id, username);
@@ -385,30 +503,21 @@ public class WebLedger {
     }
 
     private static ParsedNotification normalizeTransfer(ParsedNotification n, String text) {
-        // Money moved between the user's own accounts is never spending or income.
-        if (!"TRANSFER".equals(n.getType()) && isOwnTransfer(text)) {
+        // Money moved between the user's own accounts is never spending.
+        if ("EXPENSE".equals(n.getType()) && n.getFixedCategory() == null && isOwnTransfer(text)) {
             return new ParsedNotification(n.getApp(), "TRANSFER", n.getAmountSen(), n.getMerchant(),
                     Category.INTERNAL);
         }
         return n;
     }
 
-    /** Words that mean money went to another of the user's own accounts or wallets. */
-    private static final String[] OWN_TRANSFER_WORDS = {
-        "own account", "own acc", "to own", "to my account", "transfer to touch 'n go", "transferred to touch 'n go",
-        "to touch 'n go ewallet", "to tng ewallet", "to shopeepay wallet", "to grabpay wallet", "to boost wallet",
-        "top up", "top-up", "topup", "reload",
-    };
-
-    /** True when the notification moves money between the user's own accounts (bank to e-wallet, reload...). */
+    /**
+     * True when the notification moves money between the user's own accounts (bank to e-wallet, a
+     * wallet reload, paying off the user's credit card). A phone-plan reload or a shop whose name has
+     * "top up" or "Boost" in it is not one.
+     */
     static boolean isOwnTransfer(String text) {
-        String lower = text == null ? "" : text.toLowerCase();
-        for (int i = 0; i < OWN_TRANSFER_WORDS.length; i++) {
-            if (lower.contains(OWN_TRANSFER_WORDS[i])) {
-                return true;
-            }
-        }
-        return false;
+        return NotificationParser.isOwnAccountMove(text);
     }
 
     /** The payment app a notification's text most likely came from (TNG when unsure). */
@@ -527,7 +636,7 @@ public class WebLedger {
                 String merchant = n.getMerchant() == null || n.getMerchant().isEmpty()
                         ? PaymentApp.label(app) : n.getMerchant();
                 if ("EXPENSE".equals(n.getType())) {
-                    String category = classify(username, merchant);
+                    String category = n.getFixedCategory() != null ? n.getFixedCategory() : classify(username, merchant);
                     if (category == null) {
                         category = askAiOrOther(username, merchant, n.getAmountSen());
                         r.checkCategory = Category.OTHER.equals(category);

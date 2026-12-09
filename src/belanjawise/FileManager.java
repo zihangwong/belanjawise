@@ -40,6 +40,7 @@ public class FileManager {
     private static final String PROFILES = "profiles.txt";
     private static final String AI_LOG = "ai_log.txt";
     private static final String INBOX = "inbox.txt";
+    private static final String GOALS = "goals.txt";
     private static final DateTimeFormatter LOG_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final String dataDir;
@@ -182,6 +183,42 @@ public class FileManager {
             lines[i] = m.getUsername() + "|" + Transaction.sanitize(m.getMerchantNorm()) + "|" + m.getCategory();
         }
         writeLines(MERCHANT_RULES, lines);
+    }
+
+    /**
+     * Loads goals.txt into the store. A missing file means no goals.
+     *
+     * @return how many lines were skipped
+     */
+    public int loadGoals(GoalStore goals) {
+        int skipped = 0;
+        String[] lines = readLines(GOALS);
+        for (int i = 0; i < lines.length; i++) {
+            String[] f = lines[i].split("\\|", -1);
+            try {
+                if (f.length != 8 || f[1].isEmpty() || f[2].isEmpty()) {
+                    throw new NumberFormatException("wrong number of fields");
+                }
+                long target = Long.parseLong(f[3]);
+                if (target <= 0) {
+                    throw new NumberFormatException("target");
+                }
+                goals.add(new Goal(Integer.parseInt(f[0]), f[1], f[2], target, Long.parseLong(f[4]), f[5], f[6],
+                        Long.parseLong(f[7])));
+            } catch (NumberFormatException e) {
+                skipped++;
+            }
+        }
+        return skipped;
+    }
+
+    /** Writes goals.txt: one goal per line, id|username|name|targetSen|savedSen|deadline|savedMonth|savedThisMonthSen. */
+    public void saveGoals(GoalStore goals) {
+        String[] lines = new String[goals.size()];
+        for (int i = 0; i < goals.size(); i++) {
+            lines[i] = goals.get(i).toFileLine();
+        }
+        writeLines(GOALS, lines);
     }
 
     /**

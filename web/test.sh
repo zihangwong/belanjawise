@@ -8,3 +8,4 @@ javac --release 17 -encoding UTF-8 -d out/web-test-classes $(find src web/src we
 java -cp out/web-test-classes belanjawise.web.InsightsTest
 java -cp out/web-test-classes belanjawise.web.SupabaseSyncTest
 java -cp out/web-test-classes belanjawise.web.WebFeaturesTest
+java -cp out/web-test-classes belanjawise.web.AssistantTest
