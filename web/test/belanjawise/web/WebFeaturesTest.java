@@ -323,6 +323,15 @@ public class WebFeaturesTest {
                     "text=Your+payment+of+RM42.00+will+be+completed+when+you+approve+it&app=AMBANK", cookie);
             check("bank approval requests do not become transactions", approval[1].contains("\"imported\":0"));
 
+            String[][] banks = {{"RHB", "RHB"}, {"HLB", "Hong Leong Bank"}, {"BANK_RAKYAT", "Bank Rakyat"}};
+            for (String[] bank : banks) {
+                String[] debit = post(base + "/api/notifications",
+                        "text=Akaun+anda+didebitkan+RM15.00&app=" + bank[0], cookie);
+                check(bank[0] + " debit is recorded with its bank source",
+                        debit[1].contains("\"imported\":1") && debit[1].contains("\"title\":\"-RM15.00 ")
+                        && debit[1].contains(bank[1]));
+            }
+
             String[] promo = post(base + "/api/notifications", "text=Get+50%25+cashback+this+weekend%21", cookie);
             check("a promotion is skipped", "200".equals(promo[0]) && promo[1].contains("\"imported\":0"));
             String[] empty = post(base + "/api/notifications", "text=", cookie);

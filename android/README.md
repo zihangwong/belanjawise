@@ -34,7 +34,8 @@ Settings in the app shows whether automatic import is on.
 
 Automatic import accepts notifications from known Android package names. Supported apps include
 Touch 'n Go eWallet, ShopeePay / Shopee, Grab, Boost, MAE, CIMB Clicks / OCTO, RHB, Hong Leong
-Connect, Public Bank MyPB / PB engage, AmOnline, BIMB Mobile, UOB TMRW Malaysia, myBSN, allianceonline,
+Connect, Public Bank MyPB / PB engage, AmOnline, iRakyat Mobile Banking, BIMB Mobile, UOB TMRW Malaysia,
+myBSN, allianceonline,
 GXBank, AEON Bank, Ryt Bank, Boost Bank, and BigPay.
 
 Bank alerts with an RM or MYR amount must describe a completed transaction. The phone filters out

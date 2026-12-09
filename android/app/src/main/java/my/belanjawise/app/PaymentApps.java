@@ -26,6 +26,7 @@ final class PaymentApps {
         {"my.com.pbebank.pbengage", PaymentApp.PUBLIC_BANK},
         {"com.pbb.mypb", PaymentApp.PUBLIC_BANK},
         {"com.ambank.ambankonline", PaymentApp.AMBANK},
+        {"com.irakyatmob.bkrm", PaymentApp.BANK_RAKYAT},
         {"com.bankislam.bimbmobile", PaymentApp.BANK_ISLAM},
         {"com.uob.mightymy", PaymentApp.UOB_MY},
         {"com.bsn.mybsn", PaymentApp.BSN},

@@ -19,6 +19,7 @@ public final class PaymentApp {
     public static final String HLB = "HLB";
     public static final String PUBLIC_BANK = "PUBLIC_BANK";
     public static final String AMBANK = "AMBANK";
+    public static final String BANK_RAKYAT = "BANK_RAKYAT";
     public static final String BANK_ISLAM = "BANK_ISLAM";
     public static final String UOB_MY = "UOB_MY";
     public static final String BSN = "BSN";
@@ -31,12 +32,12 @@ public final class PaymentApp {
 
     /** Every source code, in report order. */
     public static final String[] ALL = {TNG, SHOPEEPAY, GRABPAY, BOOST, MAE, CIMB,
-        RHB, HLB, PUBLIC_BANK, AMBANK, BANK_ISLAM, UOB_MY, BSN, ALLIANCE, GXBANK, AEON_BANK,
+        RHB, HLB, PUBLIC_BANK, AMBANK, BANK_RAKYAT, BANK_ISLAM, UOB_MY, BSN, ALLIANCE, GXBANK, AEON_BANK,
         RYT_BANK, BOOST_BANK, BIGPAY, OTHER_BANK, MANUAL};
 
     private static final String[] LABELS = {
         "Touch 'n Go", "ShopeePay", "GrabPay", "Boost", "Maybank MAE", "CIMB",
-        "RHB", "Hong Leong Bank", "Public Bank MyPB", "AmBank", "Bank Islam", "UOB Malaysia", "BSN",
+        "RHB", "Hong Leong Bank", "Public Bank MyPB", "AmBank", "Bank Rakyat", "Bank Islam", "UOB Malaysia", "BSN",
         "Alliance Bank", "GXBank", "AEON Bank", "Ryt Bank", "Boost Bank", "BigPay", "Other bank / DuitNow", "Manual entry"
     };
 
