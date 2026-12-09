@@ -114,9 +114,6 @@ public final class I18n {
         {"With your income you also get your savings rate and savings tips.", "填写收入后，还能看到储蓄率和储蓄建议。",
             "Dengan pendapatan anda, anda juga mendapat kadar simpanan dan tip simpanan."},
         {"Create account", "创建账号", "Cipta akaun"},
-        {"Tip: after you register, open Settings and press Load demo data to see the charts with sample payments.",
-            "提示：注册后打开“设置”，按“载入示例数据”，就能用示例付款看到图表。",
-            "Tip: selepas mendaftar, buka Tetapan dan tekan Muatkan data demo untuk melihat carta dengan pembayaran contoh."},
         {"Skip to content", "跳到主要内容", "Langkau ke kandungan"},
         {"Log out", "退出登录", "Log keluar"},
         {"BelanjaWise: all your payment apps in one ledger. A student project for a Java hackathon.",
@@ -211,8 +208,6 @@ public final class I18n {
             "粘贴电子钱包和银行应用的付款通知，或手动添加一笔支出，这一页就会出现你的图表。",
             "Tampal notifikasi pembayaran daripada e-dompet dan aplikasi bank anda, atau tambah perbelanjaan, dan halaman ini "
                 + "akan dipenuhi carta anda."},
-        {"Want to see it first? Load demo data in Settings.", "想先看看效果？去“设置”载入示例数据。",
-            "Mahu lihat dahulu? Muatkan data demo dalam Tetapan."},
         {"Spending per day", "每日支出", "Perbelanjaan setiap hari"},
         {"{0} a day on average", "平均每天 {0}", "purata {0} sehari"},
         {"avg {0}/day", "日均 {0}", "purata {0}/hari"},
@@ -246,11 +241,7 @@ public final class I18n {
         {"At this pace, the month ends at {0}.", "照这个速度，本月会花到 {0}。", "Pada kadar ini, bulan ini berakhir pada {0}."},
         {"That is {0} over your income.", "比你的收入多 {0}。", "Itu {0} melebihi pendapatan anda."},
         {"You keep about {0}% of your income.", "你能留下约 {0}% 的收入。", "Anda menyimpan kira-kira {0}% daripada pendapatan."},
-        {"Get started in three steps", "三步开始", "Mula dalam tiga langkah"},
-        {"See it with demo data", "用示例数据看看", "Lihat dengan data demo"},
-        {"Four months of sample payments from six apps, so every chart fills in.",
-            "六个应用、四个月的示例付款，让每个图表都有内容。",
-            "Empat bulan bayaran contoh daripada enam aplikasi, supaya setiap carta terisi."},
+        {"Get started", "开始使用", "Mula"},
         {"Done", "已完成", "Selesai"},
         {"Paste your own notifications", "粘贴你自己的通知", "Tampal pemberitahuan anda sendiri"},
         {"From Touch 'n Go, ShopeePay, GrabPay, Boost or your bank. You see what will be saved before you import.",
@@ -446,10 +437,6 @@ public final class I18n {
         {"Now counted as a transfer between your own accounts (not spending or income): {0}",
             "现在算作你自己账户之间的转账（不算支出或收入）：{0}",
             "Kini dikira sebagai pindahan antara akaun anda sendiri (bukan perbelanjaan atau pendapatan): {0}"},
-        {"Demo data is only added to an account with no transactions yet.", "示例数据只能加到还没有任何交易的账号。",
-            "Data demo hanya ditambah pada akaun yang belum mempunyai transaksi."},
-        {"Added {0} demo transactions from the last four months.", "已添加最近四个月的 {0} 笔示例交易。",
-            "{0} transaksi demo daripada empat bulan lepas telah ditambah."},
         {"Transaction deleted.", "交易已删除。", "Transaksi dipadam."},
 
         // report and advice
@@ -474,14 +461,6 @@ public final class I18n {
             "AI 未设置。BelanjaWise 仍然可以使用：类别由你自己选，建议使用内置规则。",
             "AI tidak disediakan. BelanjaWise masih berfungsi: anda memilih kategori sendiri dan nasihat menggunakan "
                 + "peraturan terbina dalam."},
-        {"Demo data", "示例数据", "Data demo"},
-        {"Fills an empty account with four months of realistic Malaysian payments (TNG, ShopeePay, GrabPay, MAE, CIMB), "
-            + "subscriptions and reloads, so you can see the charts. Only works while this account has no transactions.",
-            "给空账号填入四个月仿真的马来西亚付款记录（TNG、ShopeePay、GrabPay、MAE、CIMB）、订阅和充值，方便你看图表。只在账号还没有任何交易时可用。",
-            "Mengisi akaun kosong dengan empat bulan pembayaran Malaysia yang realistik (TNG, ShopeePay, GrabPay, MAE, CIMB), "
-                + "langganan dan tambah nilai, supaya anda boleh melihat carta. Hanya berfungsi semasa akaun ini belum "
-                + "mempunyai transaksi."},
-        {"Load demo data", "载入示例数据", "Muatkan data demo"},
         {"Monthly income cleared.", "已清除每月收入。", "Pendapatan bulanan dikosongkan."},
         {"Monthly income saved: {0}", "已保存每月收入：{0}", "Pendapatan bulanan disimpan: {0}"},
 
