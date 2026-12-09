@@ -193,7 +193,7 @@ public class WebServer implements HttpHandler {
                 .append("<label for=\"p\">Password</label><input id=\"p\" name=\"password\" type=\"password\" ")
                 .append("autocomplete=\"current-password\" required>")
                 .append("<button>Log in</button></form>")
-                .append("<details><summary>New here? Create an account</summary><form method=\"post\" action=\"/register\">")
+                .append("<details id=\"join\"><summary>New here? Create an account</summary><form method=\"post\" action=\"/register\">")
                 .append("<label for=\"ru\">Username (no spaces)</label><input id=\"ru\" name=\"username\" autocomplete=\"username\" required>")
                 .append("<label for=\"rp\">Password</label><input id=\"rp\" name=\"password\" type=\"password\" ")
                 .append("autocomplete=\"new-password\" required>")
@@ -218,20 +218,8 @@ public class WebServer implements HttpHandler {
         }
         b.append(Html.MICRO).append("</div>");
 
-        // how it works
-        b.append("<section class=\"how\" aria-labelledby=\"how-title\"><h2 id=\"how-title\">From notification to one picture</h2>")
-                .append("<article><div class=\"slip\">You have paid <b>RM12.50</b> to RESTORAN ALI MAJU via Touch 'n Go eWallet.</div>")
-                .append("<h3>Paste notifications</h3><p>Copy one or many notifications from any app, with a blank line between them, ")
-                .append("and paste them in. BelanjaWise reads the app, the amount and the shop.</p></article>")
-                .append("<article><div class=\"chain\"><span>Your earlier choices</span><span>Malaysian keywords</span><span>AI</span></div>")
-                .append("<h3>Sorted for you</h3><p>Each payment gets a category: food, shopping, transport, bills and more. ")
-                .append("If none of the three knows the shop, you pick once and it remembers.</p></article>")
-                .append("<article><div class=\"mini\" aria-hidden=\"true\"><span class=\"muted\">Sample month</span>")
-                .append("<div><span>Food &amp; Drinks</span><i style=\"background:var(--c1);width:100%\"></i><span>RM412</span></div>")
-                .append("<div><span>Shopping</span><i style=\"background:var(--c2);width:62%\"></i><span>RM255</span></div>")
-                .append("<div><span>Transport</span><i style=\"background:var(--c3);width:40%\"></i><span>RM166</span></div></div>")
-                .append("<h3>See the whole month</h3><p>Totals by category and by app, a daily chart, budget warnings, ")
-                .append("subscriptions and monthly tips, all in one place.</p></article></section>");
+        // how it works, told as a scroll story
+        b.append(Story.html());
         return Html.landing("Log in", b.toString());
     }
 

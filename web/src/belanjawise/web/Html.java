@@ -56,7 +56,7 @@ public final class Html {
                 + "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
                 + "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>"
                 + "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap\">"
-                + "<style>" + CSS + CHART_CSS + LANDING_CSS + UX_CSS + "</style></head>";
+                + "<style>" + CSS + CHART_CSS + LANDING_CSS + UX_CSS + Story.CSS + "</style></head>";
     }
 
     /** The BelanjaWise mark and wordmark. */
@@ -103,7 +103,7 @@ public final class Html {
     /** The login page shell: no menu, the body is the full-width note. */
     public static String landing(String title, String body) {
         return head(title) + "<body class=\"landing\"><a class=\"skip\" href=\"#main\">Skip to content</a>"
-                + "<main id=\"main\">" + body + "</main>" + footer() + "<script>" + SCRIPT + "</script></body></html>";
+                + "<main id=\"main\">" + body + "</main>" + footer() + "<script>" + SCRIPT + Story.SCRIPT + "</script></body></html>";
     }
 
     private static String footer() {
