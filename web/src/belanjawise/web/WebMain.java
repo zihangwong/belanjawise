@@ -7,16 +7,21 @@ import java.util.Enumeration;
 
 /**
  * Starts the BelanjaWise web app. Uses the same data/ folder and config.txt as the console version,
- * so run it from the project folder. Usage: WebMain [port] (default 8080).
+ * so run it from the project folder. Usage: WebMain [port]. Without a port argument it uses the PORT
+ * environment variable (set by cloud hosts such as Render), else 8080.
+ *
+ * Environment variables for a public server: ADMIN_PASSWORD (first-run admin password) and
+ * PUBLIC_DEMO=true (shows a "demo, don't enter real data" notice on the login page).
  */
 public class WebMain {
 
     /** Program entry point for the web version. */
     public static void main(String[] args) throws Exception {
         int port = 8080;
-        if (args.length > 0) {
+        String wanted = args.length > 0 ? args[0] : System.getenv("PORT");
+        if (wanted != null && !wanted.isBlank()) {
             try {
-                port = Integer.parseInt(args[0]);
+                port = Integer.parseInt(wanted.trim());
             } catch (NumberFormatException e) {
                 System.out.println("Port must be a number; using 8080.");
             }
@@ -32,7 +37,11 @@ public class WebMain {
         if (lan != null) {
             System.out.println("  On a phone (same Wi-Fi): http://" + lan + ":" + port);
         }
-        System.out.println("First run: log in as admin / admin123, or register a member account.");
+        if (System.getenv("ADMIN_PASSWORD") == null) {
+            System.out.println("First run: log in as admin / admin123, or register a member account.");
+        } else {
+            System.out.println("First run: the admin password is the ADMIN_PASSWORD setting.");
+        }
         System.out.println("Press Ctrl+C to stop.");
     }
 

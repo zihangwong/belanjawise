@@ -97,7 +97,7 @@ public class WebServer implements HttpHandler {
             }
         } else if (path.equals("/logout") && post) {
             sessions.end(token);
-            ex.getResponseHeaders().add("Set-Cookie", COOKIE + "=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax");
+            ex.getResponseHeaders().add("Set-Cookie", COOKIE + "=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax" + secure(ex));
             redirect(ex, "/");
         } else if (user instanceof AdminUser) {
             send(ex, 200, adminPage(user, token, query));
@@ -143,8 +143,20 @@ public class WebServer implements HttpHandler {
 
     // ----- login -----
 
+    /** True on a public demo server (PUBLIC_DEMO=true): the login page warns not to enter real data. */
+    private static final boolean PUBLIC_DEMO = "true".equalsIgnoreCase(System.getenv("PUBLIC_DEMO"));
+
+    /** "; Secure" when the page was reached over HTTPS through a proxy (cloud hosts), else "". */
+    private static String secure(HttpExchange ex) {
+        return "https".equalsIgnoreCase(ex.getRequestHeaders().getFirst("X-Forwarded-Proto")) ? "; Secure" : "";
+    }
+
     private String loginPage(String problem) {
-        String body = "<div class=\"card\"><h1>Spend wisely</h1>"
+        String body = (PUBLIC_DEMO ? "<div class=\"warn\">This is a public demo. Use a made-up username and "
+                + "password and don't enter real personal or bank data. Everything is deleted when the server "
+                + "restarts. Tip: after you register, open Settings and press <strong>Load demo data</strong>.</div>"
+                : "")
+                + "<div class=\"card\"><h1>Spend wisely</h1>"
                 + "<p class=\"muted\">BelanjaWise combines your Touch 'n Go, ShopeePay, GrabPay, Boost and bank "
                 + "payments in one ledger, sorts every payment into a category, and gives you monthly tips.</p>"
                 + (problem == null ? "" : "<div class=\"warn\">" + Html.esc(problem) + "</div>")
@@ -171,7 +183,7 @@ public class WebServer implements HttpHandler {
             return;
         }
         String token = sessions.start(user.getUsername());
-        ex.getResponseHeaders().add("Set-Cookie", COOKIE + "=" + token + "; Path=/; HttpOnly; SameSite=Lax");
+        ex.getResponseHeaders().add("Set-Cookie", COOKIE + "=" + token + "; Path=/; HttpOnly; SameSite=Lax" + secure(ex));
         redirect(ex, user instanceof AdminUser ? "/admin" : "/home");
     }
 

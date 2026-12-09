@@ -52,7 +52,9 @@ public class WebLedger {
     private final int skippedLines;
 
     /**
-     * Loads every file, and on the first run creates admin/admin123 and the Malaysian keywords.
+     * Loads every file, and on the first run creates the admin account and the Malaysian keywords.
+     * The admin password is the ADMIN_PASSWORD environment variable when it is set (always set it on a
+     * public server), otherwise admin123.
      *
      * @param dataDir    normally "data", shared with the console version
      * @param configPath normally "config.txt", shared with the console version
@@ -62,7 +64,7 @@ public class WebLedger {
         this.configPath = configPath;
         skippedLines = files.loadAll(users, transactions, budgets, rules, profiles);
         if (users.size() == 0) {
-            users.add(new AdminUser("admin", PasswordUtil.hash("admin123")));
+            users.add(new AdminUser("admin", PasswordUtil.hash(adminPassword())));
         }
         if (rules.keywordCount() == 0) {
             MerchantClassifier.seedDefaultKeywords(rules);
@@ -70,6 +72,12 @@ public class WebLedger {
         classifier = new MerchantClassifier(rules);
         reports = new ReportGenerator(transactions, budgets, users);
         save();
+    }
+
+    /** The first-run admin password: ADMIN_PASSWORD when set, otherwise admin123. */
+    static String adminPassword() {
+        String fromEnv = System.getenv("ADMIN_PASSWORD");
+        return fromEnv == null || fromEnv.isBlank() ? "admin123" : fromEnv.trim();
     }
 
     /** How many unreadable lines were skipped while loading. */

@@ -1,0 +1,17 @@
+# BelanjaWise web app for cloud hosts (Render, Railway, Fly.io...). Build from the project folder:
+#   docker build -f web/Dockerfile -t belanjawise-web .
+#   docker run -p 8080:8080 -e ADMIN_PASSWORD=change-me belanjawise-web
+# Only src/ and web/src/ are copied in: never data/ or config.txt.
+FROM eclipse-temurin:17-jdk AS build
+WORKDIR /app
+COPY src ./src
+COPY web/src ./web/src
+RUN mkdir -p classes && javac --release 17 -encoding UTF-8 -d classes $(find src web/src -name '*.java')
+
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY --from=build /app/classes ./classes
+# data/ is created inside the container and is lost when it restarts (fine for a demo).
+ENV PUBLIC_DEMO=true
+EXPOSE 8080
+CMD ["java", "-cp", "classes", "belanjawise.web.WebMain"]

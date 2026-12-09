@@ -1,0 +1,15 @@
+# Render Blueprint for the BelanjaWise web app (public demo). See web/README.md, "Put it online".
+services:
+  - type: web
+    name: belanjawise
+    runtime: docker
+    dockerfilePath: ./web/Dockerfile
+    dockerContext: .
+    plan: free
+    branch: feat/app
+    healthCheckPath: /
+    envVars:
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: PUBLIC_DEMO
+        value: "true"
