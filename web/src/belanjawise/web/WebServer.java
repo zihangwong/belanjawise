@@ -22,6 +22,7 @@ import belanjawise.Budget;
 import belanjawise.Category;
 import belanjawise.InvalidInputException;
 import belanjawise.Money;
+import belanjawise.ParsedNotification;
 import belanjawise.PaymentApp;
 import belanjawise.Transaction;
 import belanjawise.User;
@@ -175,6 +176,8 @@ public class WebServer implements HttpHandler {
             confirmExpense(ex, user, token, form);
         } else if (path.equals("/income") && post) {
             addIncome(ex, user, token, form);
+        } else if (path.equals("/paste/preview") && post) {
+            send(ex, 200, pastePreview(user, form.get("text")));
         } else if (path.equals("/paste") && post) {
             paste(ex, user, form);
         } else if (path.equals("/transactions")) {
@@ -240,13 +243,17 @@ public class WebServer implements HttpHandler {
         StringBuilder b = new StringBuilder();
         b.append("<div class=\"note\">").append(Html.MICRO)
                 .append("<div class=\"note-head\"><a class=\"brand\" href=\"/\">").append(Note.mark())
-                .append("<span>BelanjaWise</span></a><span class=\"tag-line\">").append(esc(t("Spend wisely · a student project")))
-                .append("</span></div>")
-                .append("<section class=\"face\" aria-labelledby=\"hero-title\"><div class=\"thread\" aria-hidden=\"true\"></div>");
+                .append("<span>BelanjaWise</span></a><span class=\"tag-line\">").append(esc(t("Hold the note to the light:")))
+                .append(" <b>").append(esc(t("move your pointer over it"))).append("</b></span></div>")
+                .append("<section class=\"face\" aria-labelledby=\"hero-title\">")
+                // the hidden watermark and microprint, shown only where the pointer "shines" on the note
+                .append("<div class=\"watermark\" aria-hidden=\"true\"><div class=\"wm-lines\">")
+                .append("SATU LEJAR BELANJAWISE ONE LEDGER ".repeat(60)).append("</div><div class=\"wm-big\">BW</div></div>")
+                .append("<div class=\"thread\" aria-hidden=\"true\"></div>");
 
         // the value numeral, headline and promise
         b.append("<div class=\"value\"><div class=\"rm\" aria-label=\"").append(esc(t("RM1,284, a sample month")))
-                .append("\"><small>RM</small>1,284</div>")
+                .append("\"><small>RM</small><span data-count=\"128400\" data-dec=\"0\">1,284</span></div>")
                 .append("<span class=\"denom\">").append(esc(t("A sample month: six apps, one total"))).append("</span>")
                 .append("<h1 id=\"hero-title\">").append(esc(t("Every payment app in one ledger."))).append("</h1>")
                 .append("<p>").append(esc(t("Paste the payment notifications from Touch 'n Go, ShopeePay, GrabPay, Boost and "
@@ -267,7 +274,7 @@ public class WebServer implements HttpHandler {
                 .append("<label for=\"p\">").append(esc(t("Password"))).append("</label>")
                 .append("<input id=\"p\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required>")
                 .append("<button>").append(esc(t("Log in"))).append("</button></form>")
-                .append("<details").append(problem != null && !"Wrong username or password.".equals(problem) ? " open" : "")
+                .append("<details id=\"join\"").append(problem != null && !"Wrong username or password.".equals(problem) ? " open" : "")
                 .append("><summary>").append(esc(t("New here? Create an account"))).append("</summary>")
                 .append("<form method=\"post\" action=\"/register\">")
                 .append("<label for=\"ru\">").append(esc(t("Username (no spaces)"))).append("</label>")
@@ -296,29 +303,8 @@ public class WebServer implements HttpHandler {
         }
         b.append(Html.MICRO).append("</div>");
 
-        // how it works
-        b.append("<section class=\"how\" aria-labelledby=\"how-title\"><h2 id=\"how-title\">")
-                .append(esc(t("From notification to one picture"))).append("</h2>")
-                .append("<article><div class=\"slip\">You have paid <b>RM12.50</b> to RESTORAN ALI MAJU via Touch 'n Go eWallet.</div>")
-                .append("<h3>").append(esc(t("Paste notifications"))).append("</h3><p>")
-                .append(esc(t("Copy one or many notifications from any app, with a blank line between them, and paste them "
-                        + "in. BelanjaWise reads the app, the amount and the shop."))).append("</p></article>")
-                .append("<article><div class=\"chain\"><span>").append(esc(t("Your earlier choices"))).append("</span><span>")
-                .append(esc(t("Malaysian keywords"))).append("</span><span>AI</span></div>")
-                .append("<h3>").append(esc(t("Sorted for you"))).append("</h3><p>")
-                .append(esc(t("Each payment gets a category: food, shopping, transport, bills and more. If none of the "
-                        + "three knows the shop, you pick once and it remembers."))).append("</p></article>")
-                .append("<article><div class=\"mini\" aria-hidden=\"true\"><span class=\"muted\">")
-                .append(esc(t("Sample month"))).append("</span>")
-                .append("<div><span>").append(esc(I18n.category(lang, Category.FOOD)))
-                .append("</span><i style=\"background:var(--c1);width:100%\"></i><span>RM412</span></div>")
-                .append("<div><span>").append(esc(I18n.category(lang, Category.SHOPPING)))
-                .append("</span><i style=\"background:var(--c2);width:62%\"></i><span>RM255</span></div>")
-                .append("<div><span>").append(esc(I18n.category(lang, Category.TRANSPORT)))
-                .append("</span><i style=\"background:var(--c3);width:40%\"></i><span>RM166</span></div></div>")
-                .append("<h3>").append(esc(t("See the whole month"))).append("</h3><p>")
-                .append(esc(t("Totals by category and by app, a daily chart, budget warnings, subscriptions and monthly "
-                        + "tips, all in one place."))).append("</p></article></section>");
+        // how it works, told as a scroll story
+        b.append(Story.html(lang));
         return Html.landing(lang, here, t("Log in"), b.toString());
     }
 
@@ -355,10 +341,8 @@ public class WebServer implements HttpHandler {
         StringBuilder b = new StringBuilder();
         b.append("<h1>").append(esc(t("Add"))).append("</h1>");
 
-        String pasteCard = pasteCard(shared);
-        if (shared != null) {
-            b.append(pasteCard);
-        }
+        // paste notifications: the main way in, so it comes first; the preview parses as you type
+        b.append(pasteCard(shared));
 
         // add expense
         b.append("<div class=\"card\"><h2>").append(esc(t("Add an expense"))).append("</h2>")
@@ -376,10 +360,6 @@ public class WebServer implements HttpHandler {
                 .append("<p class=\"muted\">").append(esc(t("The category is chosen automatically: your own earlier "
                         + "choices first, then Malaysian keywords, then AI. If none of them knows the shop, you pick it.")))
                 .append("</p></div>");
-
-        if (shared == null) {
-            b.append(pasteCard);
-        }
 
         // add income
         b.append("<div class=\"card\"><h2>").append(esc(t("Add income"))).append("</h2>")
@@ -425,10 +405,78 @@ public class WebServer implements HttpHandler {
                 + (shared == null ? "" : "<p class=\"muted\">" + esc(t("Shared from another app. Check it, then press Import.")) + "</p>")
                 + "<form method=\"post\" action=\"/paste\">"
                 + "<label for=\"n\">" + esc(t("One or more notifications from any app (blank line between them)")) + "</label>"
-                + "<textarea id=\"n\" name=\"text\" required placeholder=\"You have paid RM12.50 to Restoran ABC"
+                + "<textarea id=\"n\" name=\"text\" required data-preview=\"paste-preview\" "
+                + "placeholder=\"You have paid RM12.50 to Restoran ABC"
                 + "&#10;&#10;ShopeePay: Payment of RM30.00 to 99 Speedmart successful\">"
                 + (shared == null ? "" : esc(shared)) + "</textarea>"
-                + "<button>" + esc(t("Import")) + "</button></form></div>";
+                + "<div class=\"paste-tools\"><button>" + esc(t("Import")) + "</button>"
+                + "<button type=\"button\" class=\"secondary\" data-sample=\"" + esc(SAMPLE_PASTE) + "\">"
+                + esc(t("Try three sample notifications")) + "</button></div></form>"
+                + "<div class=\"preview\" id=\"paste-preview\" aria-live=\"polite\"></div></div>";
+    }
+
+    /** Three sample notifications from different apps for the "try" button on the Add page. */
+    private static final String SAMPLE_PASTE = "Touch 'n Go eWallet: Payment of RM8.90 at TEALIVE SUNWAY PYRAMID successful.\n\n"
+            + "GrabPay: You paid RM23.40 to Grab Food\n\n"
+            + "Maybank MAE: You have transferred RM100.00 to Touch 'n Go eWallet";
+
+    /**
+     * What an import would do with the pasted text, without saving anything: one row per notification
+     * with its app, shop, amount and the category it would get. Used by the live preview on the Add page.
+     */
+    private String pastePreview(User user, String text) {
+        String[] blocks = WebLedger.splitBlocks(text);
+        StringBuilder rows = new StringBuilder();
+        long spending = 0;
+        int found = 0;
+        int problems = 0;
+        for (int i = 0; i < blocks.length; i++) {
+            try {
+                ParsedNotification n = WebLedger.parseNotification(blocks[i]);
+                String merchant = n.getMerchant() == null || n.getMerchant().isEmpty()
+                        ? PaymentApp.label(n.getApp()) : n.getMerchant();
+                String what;
+                String amountClass = "a";
+                String sign = "";
+                if ("EXPENSE".equals(n.getType())) {
+                    String category = ledger.classify(user.getUsername(), merchant);
+                    what = category == null ? t("New shop: the AI or you will pick the category") : I18n.category(lang, category);
+                    spending += n.getAmountSen();
+                    sign = "-";
+                } else if ("INCOME".equals(n.getType())) {
+                    what = t("Money in");
+                    amountClass = "a in";
+                    sign = "+";
+                } else {
+                    what = t("Between your own accounts, not spending");
+                    amountClass = "a own";
+                }
+                rows.append("<div class=\"pv\"><i style=\"background:").append(Html.appInk(n.getApp())).append("\"></i>")
+                        .append("<div><div class=\"m\">").append(esc(merchant)).append("</div><div class=\"s\">")
+                        .append(esc(PaymentApp.label(n.getApp()))).append(" · ").append(esc(what))
+                        .append("</div></div><div class=\"").append(amountClass).append("\">").append(sign)
+                        .append(Money.format(n.getAmountSen())).append("</div></div>");
+                found++;
+            } catch (Exception e) {
+                String start = blocks[i].length() > 70 ? blocks[i].substring(0, 70) + "..." : blocks[i];
+                rows.append("<div class=\"pv bad\"><i></i><div><div class=\"m\">").append(esc(t(String.valueOf(e.getMessage()))))
+                        .append("</div><div class=\"s\">").append(esc(start)).append("</div></div></div>");
+                problems++;
+            }
+        }
+        if (found + problems == 0) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder("<div class=\"pv-sum\"><span>")
+                .append(esc(found == 1 ? t("1 payment found") : t("{0} payments found", found))).append("</span>");
+        if (spending > 0) {
+            out.append("<span>").append(esc(t("{0} spending", Money.format(spending)))).append("</span>");
+        }
+        if (problems > 0) {
+            out.append("<span class=\"up\">").append(esc(problems == 1 ? t("1 needs a look") : t("{0} need a look", problems)))
+                    .append("</span>");
+        }
+        return out.append("</div>").append(rows).toString();
     }
 
     /** The text another app shared to /share (title, text and link, without repeats), or "". */
@@ -458,23 +506,76 @@ public class WebServer implements HttpHandler {
         long mtd = in.monthToDate();
         long forecast = in.forecastMonth();
         String month = thisMonth();
+        long[] daily = in.dailyThisMonth();
+        long[] categories = in.categoryMonthToDate();
+        String topAmount = in.topAppByAmount();
+        String topCount = in.topAppByCount();
         StringBuilder b = new StringBuilder();
 
-        b.append("<div class=\"head-row\"><h1>").append(esc(I18n.monthName(lang, month))).append("</h1>")
+        // 01 the month printed as a note: the total, a rosette whose strands are as thick as each app's share
+        String[] noteApps = {PaymentApp.TNG, PaymentApp.SHOPEEPAY, PaymentApp.GRABPAY, PaymentApp.BOOST,
+            PaymentApp.MAE, PaymentApp.CIMB};
+        double[] weights = new double[noteApps.length];
+        for (int i = 0; i < noteApps.length; i++) {
+            weights[i] = mtd > 0 ? (double) in.appSpent(noteApps[i]) / mtd : 0;
+        }
+        int appsUsed = 0;
+        StringBuilder key = new StringBuilder();
+        for (int i = 0; i < PaymentApp.ALL.length; i++) {
+            long spent = in.appSpent(PaymentApp.ALL[i]);
+            if (spent <= 0) {
+                continue;
+            }
+            appsUsed++;
+            int strand = -1;
+            for (int k = 0; k < noteApps.length; k++) {
+                if (noteApps[k].equals(PaymentApp.ALL[i])) {
+                    strand = k;
+                }
+            }
+            key.append("<div").append(strand >= 0 ? " data-s=\"" + strand + "\"" : "").append("><i style=\"background:")
+                    .append(Html.appInk(PaymentApp.ALL[i])).append("\"></i><span>").append(esc(PaymentApp.label(PaymentApp.ALL[i])))
+                    .append("</span><b>").append(Money.format(spent)).append(" \u00b7 ").append(Charts.percent(spent, mtd))
+                    .append("%</b></div>");
+        }
+        b.append("<section class=\"dash-note\" id=\"c-month\" aria-labelledby=\"m-title\"><div><h1 id=\"m-title\">")
+                .append(esc(t("Spent in {0}", I18n.monthName(lang, month)))).append("</h1><div class=\"rm\"><small>RM</small>")
+                .append("<span data-count=\"").append(mtd).append("\">").append(Money.format(mtd).replaceFirst("^RM", ""))
+                .append("</span></div>").append(delta(mtd, in.lastMonthSameDay(), "last month by this day"))
+                .append("<span class=\"d\">").append(esc(appsUsed == 0 ? t("No payments yet this month")
+                        : appsUsed == 1 ? t("across 1 app") : t("across {0} apps", appsUsed))).append("</span>")
                 .append("<div class=\"actions\"><a class=\"button\" href=\"/add#paste\">").append(esc(t("Paste notifications")))
-                .append("</a><a class=\"button secondary\" href=\"/add\">").append(esc(t("Add expense"))).append("</a></div></div>");
+                .append("</a><a class=\"button secondary\" href=\"/add\">").append(esc(t("Add expense"))).append("</a></div></div>")
+                .append("<div class=\"art-mini\">").append(Note.rosette(false, weights)).append("</div>")
+                .append("<div class=\"apps-key\">")
+                .append(appsUsed == 0 ? "<p class=\"muted\">" + esc(t("Each app you pay with becomes one strand of this rosette."))
+                        + "</p>" : key.toString())
+                .append("</div></section>");
 
-        // budget alerts first: they need action
+        // budget alerts right under the total: they need action
         BudgetAlerts.Status[] budgets = BudgetAlerts.forMonth(ledger.budgets().forUser(name), mine, month);
         for (int i = 0; i < budgets.length; i++) {
             if (budgets[i].level != null) {
-                b.append("<div class=\"warn\">").append(esc(budgetAlertText(budgets[i]))).append("</div>");
+                b.append("<div class=\"warn\" role=\"alert\">").append(esc(budgetAlertText(budgets[i]))).append("</div>");
             }
         }
 
-        // headline numbers
+        // 02 pace: headline numbers and budgets
+        boolean overIncome = income > 0 && forecast > income;
+        String paceLine;
+        if (mtd == 0) {
+            paceLine = esc(t("Nothing spent yet this month. Paste a notification to begin."));
+        } else {
+            paceLine = t("At this pace, the month ends at {0}.", "<b>" + Money.format(forecast) + "</b>");
+            if (overIncome) {
+                paceLine += " " + t("That is {0} over your income.", "<b>" + Money.format(forecast - income) + "</b>");
+            } else if (income > 0) {
+                paceLine += " " + t("You keep about {0}% of your income.", Charts.percent(income - forecast, income));
+            }
+        }
+        b.append("<section class=\"chap\" id=\"c-pace\"").append(overIncome ? " data-tone=\"warn\"" : "").append(">")
+                .append(Chapters.head(2, 6, paceLine));
         b.append("<div class=\"tiles\">");
-        b.append(tile(t("Spent this month"), Money.format(mtd), delta(mtd, in.lastMonthSameDay(), "last month by this day")));
         b.append(tile(t("Forecast for this month"), Money.format(forecast),
                 in.lastMonthTotal() > 0 ? delta(forecast, in.lastMonthTotal(), "all of last month")
                         : "<span class=\"d\">" + esc(t("at your current pace")) + "</span>"));
@@ -492,32 +593,81 @@ public class WebServer implements HttpHandler {
                     "<span class=\"d\"><a href=\"/settings\">" + esc(t("Set your income to see savings")) + "</a></span>"));
         }
         b.append("</div>");
+        int withLimit = 0;
+        for (int i = 0; i < budgets.length; i++) {
+            if (budgets[i].limit > 0) {
+                withLimit++;
+            }
+        }
+        if (withLimit > 0) {
+            b.append("<div class=\"card section\"><h2>").append(esc(t("Budgets"))).append("</h2>");
+            for (int i = 0; i < budgets.length; i++) {
+                if (budgets[i].limit > 0) {
+                    b.append(budgetBar(budgets[i]));
+                }
+            }
+            b.append("<a class=\"button secondary\" href=\"/add#budgets\">").append(esc(t("Change budgets"))).append("</a></div>");
+        }
+        b.append("</section>");
 
         if (mtd == 0 && in.lastMonthTotal() == 0) {
-            b.append("<div class=\"card\"><h2>").append(esc(t("Welcome to BelanjaWise"))).append("</h2><p>")
-                    .append(esc(t("Paste the payment notifications from your e-wallets and banking apps, or add an expense, "
-                            + "and this page fills with your charts."))).append(" <a href=\"/settings\">")
-                    .append(esc(t("Want to see it first? Load demo data in Settings."))).append("</a></p></div>");
+            boolean hasAny = mine.length > 0;
+            b.append("<div class=\"card\"><h2>").append(esc(t("Get started in three steps"))).append("</h2><ol class=\"steps\">")
+                    .append("<li").append(hasAny ? " class=\"done\"" : "").append("><div><b>").append(esc(t("See it with demo data")))
+                    .append("</b><span>").append(esc(t("Four months of sample payments from six apps, so every chart fills in.")))
+                    .append("</span></div>")
+                    .append(hasAny ? "<span>" + esc(t("Done")) + "</span>" : "<form method=\"post\" action=\"/settings/demo\"><button>"
+                            + esc(t("Load demo data")) + "</button></form>")
+                    .append("</li><li><div><b>").append(esc(t("Paste your own notifications"))).append("</b><span>")
+                    .append(esc(t("From Touch 'n Go, ShopeePay, GrabPay, Boost or your bank. You see what will be saved before you "
+                            + "import."))).append("</span></div><a class=\"button secondary\" href=\"/add#paste\">")
+                    .append(esc(t("Paste"))).append("</a></li>")
+                    .append("<li").append(income > 0 ? " class=\"done\"" : "").append("><div><b>")
+                    .append(esc(t("Set your monthly income"))).append("</b><span>")
+                    .append(esc(t("Unlocks your savings rate and savings tips."))).append("</span></div>")
+                    .append(income > 0 ? "<span>" + esc(t("Done")) + "</span>" : "<a class=\"button secondary\" href=\"/settings\">"
+                            + esc(t("Set income")) + "</a>")
+                    .append("</li></ol></div>");
         }
 
-        // daily chart
+        // 03 days: daily chart
+        int biggest = -1;
+        for (int i = 0; i < daily.length && i < now.getDayOfMonth(); i++) {
+            if (daily[i] > 0 && (biggest < 0 || daily[i] > daily[biggest])) {
+                biggest = i;
+            }
+        }
+        b.append("<section class=\"chap\" id=\"c-days\">").append(Chapters.head(3, 6, biggest < 0
+                ? esc(t("No spending recorded yet this month."))
+                : t("Your biggest day so far: {0}.", "<b>" + esc(I18n.dayMonth(lang, now.getMonthValue(), biggest + 1)) + ", "
+                        + Money.format(daily[biggest]) + "</b>")));
         b.append("<div class=\"card section\"><h2>").append(esc(t("Spending per day"))).append(" <span class=\"muted\">- ")
                 .append(esc(t("{0} a day on average", Money.format(in.averagePerDay())))).append("</span></h2>")
                 .append("<div class=\"chart-scroll\">")
-                .append(Charts.dailyBars(lang, in.dailyThisMonth(), now.getDayOfMonth() - 1, in.averagePerDay(),
-                        now.getMonthValue()))
-                .append("</div></div>");
+                .append(Charts.dailyBars(lang, daily, now.getDayOfMonth() - 1, in.averagePerDay(), now.getMonthValue()))
+                .append("</div></div></section>");
 
-        // categories and apps
+        // 04 where: categories and apps
+        int topCategory = -1;
+        for (int i = 0; i < categories.length; i++) {
+            if (categories[i] > 0 && (topCategory < 0 || categories[i] > categories[topCategory])) {
+                topCategory = i;
+            }
+        }
+        String whereLine = topCategory < 0 ? esc(t("Nothing to sort yet."))
+                : topAmount == null ? t("{0} took {1}% of it.", "<b>" + esc(I18n.category(lang, Category.EXPENSE[topCategory])) + "</b>",
+                        Charts.percent(categories[topCategory], mtd))
+                : t("{0} took {1}% of it, and most of it went through {2}.",
+                        "<b>" + esc(I18n.category(lang, Category.EXPENSE[topCategory])) + "</b>",
+                        Charts.percent(categories[topCategory], mtd), "<b>" + esc(PaymentApp.label(topAmount)) + "</b>");
+        b.append("<section class=\"chap\" id=\"c-where\">").append(Chapters.head(4, 6, whereLine));
         b.append("<div class=\"grid2 section\"><div class=\"card\"><h2>").append(esc(t("Where the money went"))).append("</h2>");
         if (mtd == 0) {
             b.append("<p class=\"muted\">").append(esc(t("No spending this month yet."))).append("</p>");
         } else {
-            b.append(Charts.categoryDonut(lang, in.categoryMonthToDate()));
+            b.append(Charts.categoryDonut(lang, categories));
         }
         b.append("</div><div class=\"card\"><h2>").append(esc(t("Payment apps"))).append("</h2>");
-        String topAmount = in.topAppByAmount();
-        String topCount = in.topAppByCount();
         if (topAmount == null) {
             b.append("<p class=\"muted\">").append(esc(t("No payments this month yet."))).append("</p>");
         } else {
@@ -541,68 +691,72 @@ public class WebServer implements HttpHandler {
             b.append("<p class=\"muted small\">").append(esc(t("{0} moved between your own accounts (reloads, bank to "
                     + "e-wallet) is not counted as spending.", Money.format(in.internalMonthToDate())))).append("</p>");
         }
-        b.append("</div></div>");
+        b.append("</div></div></section>");
 
-        // budgets
-        int withLimit = 0;
-        for (int i = 0; i < budgets.length; i++) {
-            if (budgets[i].limit > 0) {
-                withLimit++;
-            }
-        }
-        if (withLimit > 0) {
-            b.append("<div class=\"card section\"><h2>").append(esc(t("Budgets"))).append("</h2>");
-            for (int i = 0; i < budgets.length; i++) {
-                if (budgets[i].limit > 0) {
-                    b.append(budgetBar(budgets[i]));
-                }
-            }
-            b.append("<a class=\"button secondary\" href=\"/add#budgets\">").append(esc(t("Change budgets"))).append("</a></div>");
-        }
-
-        // weekly comparison
+        // 05 weeks: weekly comparison
         int weeks = 8;
+        long thisWeek = in.thisWeekToDate();
+        long lastWeekSoFar = in.lastWeekSamePeriod();
+        String weekLine;
+        if (lastWeekSoFar > 0 && thisWeek != lastWeekSoFar) {
+            long pct = Math.abs((thisWeek - lastWeekSoFar) * 100 / lastWeekSoFar);
+            weekLine = t(thisWeek > lastWeekSoFar ? "This week so far: {0}, {1}% more than last week by this day."
+                    : "This week so far: {0}, {1}% less than last week by this day.", "<b>" + Money.format(thisWeek) + "</b>", pct);
+        } else {
+            weekLine = t("This week so far: {0}.", "<b>" + Money.format(thisWeek) + "</b>");
+        }
+        b.append("<section class=\"chap\" id=\"c-weeks\">").append(Chapters.head(5, 6, weekLine));
         b.append("<div class=\"card section\"><h2>").append(esc(t("Week by week"))).append(" <span class=\"muted\">- ")
                 .append(esc(t("last week {0}", Money.format(in.lastWeekTotal())))).append("</span></h2>")
                 .append("<div class=\"chart-scroll\">").append(Charts.weeklyBars(lang, in.weeklyTotals(weeks),
-                        weekLabels(now, weeks))).append("</div></div>");
+                        weekLabels(now, weeks))).append("</div></div></section>");
 
-        // watch-outs and subscriptions
-        b.append("<div class=\"grid2 section\"><div class=\"card\"><h2>").append(esc(t("Worth a look"))).append("</h2>");
+        // 06 look: watch-outs and subscriptions (built first, so the headline can count them)
+        StringBuilder look = new StringBuilder();
+        look.append("<div class=\"grid2 section\"><div class=\"card\"><h2>").append(esc(t("Worth a look"))).append("</h2>");
         int notes = 0;
-        if (income > 0 && forecast > income) {
-            b.append(insight("bad", t("Over income"), t("At this pace you will spend {0} this month, {1} more than your income.",
+        if (overIncome) {
+            look.append(insight("bad", t("Over income"), t("At this pace you will spend {0} this month, {1} more than your income.",
                     Money.format(forecast), Money.format(forecast - income))));
             notes++;
         }
         Insights.Habit[] habits = in.risingHabits();
         for (int i = 0; i < habits.length; i++) {
-            b.append(insight("bad", "+" + habits[i].percentMore + "%", t("{0} is getting expensive: {1} so far, you usually "
+            look.append(insight("bad", "+" + habits[i].percentMore + "%", t("{0} is getting expensive: {1} so far, you usually "
                     + "spend about {2} by this day.", I18n.category(lang, habits[i].category), Money.format(habits[i].thisMonth),
                     Money.format(habits[i].usual))));
             notes++;
         }
         if (notes == 0) {
-            b.append("<p class=\"muted\">").append(esc(t("Nothing unusual: no category is clearly above your usual spending.")))
+            look.append("<p class=\"muted\">").append(esc(t("Nothing unusual: no category is clearly above your usual spending.")))
                     .append("</p>");
         }
-        b.append("</div><div class=\"card\"><h2>").append(esc(t("Subscriptions"))).append(" <span class=\"muted\">- ")
+        look.append("</div><div class=\"card\"><h2>").append(esc(t("Subscriptions"))).append(" <span class=\"muted\">- ")
                 .append(esc(t("{0} a month", Money.format(in.activeSubscriptionsMonthly())))).append("</span></h2>");
         Insights.Subscription[] subs = in.subscriptions();
         int shown = 0;
         for (int i = 0; i < subs.length && shown < 5; i++) {
             if (subs[i].active) {
-                b.append(insight("ok", Money.format(subs[i].monthlyCost), t("{0} - next charge around {1}",
+                look.append(insight("ok", Money.format(subs[i].monthlyCost), t("{0} - next charge around {1}",
                         subs[i].displayName, subs[i].nextExpected)));
                 shown++;
             }
         }
         if (shown == 0) {
-            b.append("<p class=\"muted\">").append(esc(t("No subscriptions found yet. Netflix, Spotify, iCloud and anything "
+            look.append("<p class=\"muted\">").append(esc(t("No subscriptions found yet. Netflix, Spotify, iCloud and anything "
                     + "that charges the same amount every month will show up here."))).append("</p>");
         }
-        b.append("<a class=\"button secondary\" href=\"/subscriptions\">").append(esc(t("All subscriptions")))
+        look.append("<a class=\"button secondary\" href=\"/subscriptions\">").append(esc(t("All subscriptions")))
                 .append("</a></div></div>");
+        String lookLine = (notes == 0 ? esc(t("Nothing unusual this month."))
+                : notes == 1 ? t("{0} worth a look.", "<b>" + esc(t("1 thing")) + "</b>")
+                : t("{0} worth a look.", "<b>" + esc(t("{0} things", notes)) + "</b>"))
+                + " " + t("Subscriptions cost {0} a month.", "<b>" + Money.format(in.activeSubscriptionsMonthly()) + "</b>");
+        b.append("<section class=\"chap\" id=\"c-look\"").append(notes > 0 ? " data-tone=\"warn\"" : "").append(">")
+                .append(Chapters.head(6, 6, lookLine)).append(look).append("</section>");
+        b.append(Chapters.rail(lang, new String[][] {{"c-month", t("The month")}, {"c-pace", t("Pace")},
+            {"c-days", t("Day by day")}, {"c-where", t("Where it went")}, {"c-weeks", t("Week by week")},
+            {"c-look", t("Worth a look")}}));
 
         return page(t("Dashboard"), name, false, sessions.takeFlash(token), b.toString());
     }
@@ -829,7 +983,8 @@ public class WebServer implements HttpHandler {
     private void paste(HttpExchange ex, User user, Form form) throws IOException {
         String name = user.getUsername();
         WebLedger.Imported[] results = ledger.importEach(name, form.get("text"), today());
-        StringBuilder b = new StringBuilder("<div class=\"card\"><h1>" + esc(t("Import result")) + "</h1>");
+        StringBuilder b = new StringBuilder("<h1>" + esc(t("Import result")) + "</h1><div class=\"card\">"
+                + "<span class=\"stamp\">BELANJAWISE · IMPORTED</span>");
         int imported = 0;
         String[] categories = new String[results.length];
         int categoryCount = 0;
@@ -946,36 +1101,79 @@ public class WebServer implements HttpHandler {
                 .append(esc(I18n.monthName(lang, month))).append("</span><a class=\"button secondary\" href=\"/transactions?month=")
                 .append(ym.plusMonths(1)).append("\">").append(esc(I18n.monthName(lang, ym.plusMonths(1).toString())))
                 .append(" &gt;</a></div>");
-        b.append("<div class=\"card\">");
         if (rows.length == 0) {
-            b.append("<p class=\"muted\">").append(esc(t("No transactions in this month."))).append("</p>");
+            b.append("<div class=\"card\"><p class=\"muted\">").append(esc(t("No transactions in this month."))).append(" <a href=\"/add#paste\">")
+                    .append(esc(t("Paste notifications"))).append("</a></p></div>");
+            return page(t("Transactions"), user.getUsername(), false, sessions.takeFlash(token), b.toString());
         }
+
+        // filters: search, category and one chip per app used this month (work in the browser, no reload)
+        b.append("<div class=\"filters\"><input id=\"tx-q\" type=\"search\" placeholder=\"")
+                .append(esc(t("Search shop or description"))).append("\" aria-label=\"").append(esc(t("Search transactions")))
+                .append("\"><select id=\"tx-cat\" aria-label=\"").append(esc(t("Category"))).append("\">")
+                .append("<option value=\"\">").append(esc(t("All categories"))).append("</option>");
+        String[][] groups = {Category.EXPENSE, Category.INCOME};
+        for (int g = 0; g < groups.length; g++) {
+            for (int c = 0; c < groups[g].length; c++) {
+                b.append("<option value=\"").append(groups[g][c]).append("\">").append(esc(I18n.category(lang, groups[g][c])))
+                        .append("</option>");
+            }
+        }
+        b.append("</select></div><div class=\"chips\" role=\"group\" aria-label=\"").append(esc(t("Paid with"))).append("\">")
+                .append("<button type=\"button\" data-app-chip=\"\" aria-pressed=\"true\">").append(esc(t("All apps")))
+                .append("</button>");
+        for (int a = 0; a < PaymentApp.ALL.length; a++) {
+            boolean used = false;
+            for (int i = 0; i < rows.length && !used; i++) {
+                used = PaymentApp.ALL[a].equals(rows[i].getSource());
+            }
+            if (used) {
+                b.append("<button type=\"button\" data-app-chip=\"").append(PaymentApp.ALL[a]).append("\" aria-pressed=\"false\">")
+                        .append("<i style=\"background:").append(Html.appInk(PaymentApp.ALL[a])).append("\"></i>")
+                        .append(esc(PaymentApp.label(PaymentApp.ALL[a]))).append("</button>");
+            }
+        }
+        b.append("</div><p class=\"tx-count\" id=\"tx-count\" aria-live=\"polite\" data-all=\"")
+                .append(esc(t("{0} transactions").replace("{0}", "{1}"))).append("\" data-some=\"")
+                .append(esc(t("{0} of {1} shown"))).append("\">").append(esc(t("{0} transactions", rows.length)))
+                .append("</p><div class=\"card\" data-filter-list>");
         for (int i = 0; i < rows.length; i++) {
             Transaction t = rows[i];
-            b.append("<div class=\"tx\"><div class=\"tx-info\"><div>").append(esc(describe(t)))
-                    .append("</div><div class=\"muted small\">").append(esc(PaymentApp.label(t.getSource())))
-                    .append("</div></div><div class=\"tx-actions\">")
+            String type = t.getType();
+            String categoryLabel = t.getCategory() == null ? "" : I18n.category(lang, t.getCategory());
+            String sign = "EXPENSE".equals(type) ? "-" : "INCOME".equals(type) ? "+" : "";
+            String amountClass = "EXPENSE".equals(type) ? "tx-amt" : "INCOME".equals(type) ? "tx-amt in" : "tx-amt own";
+            String search = (t.getDescription() + " " + PaymentApp.label(t.getSource()) + " " + categoryLabel).toLowerCase();
+            b.append("<div class=\"tx\" data-app=\"").append(esc(t.getSource())).append("\" data-cat=\"")
+                    .append(esc(t.getCategory() == null ? "" : t.getCategory())).append("\" data-text=\"").append(esc(search)).append("\">")
+                    .append("<i style=\"background:").append(Html.appInk(t.getSource())).append("\"></i>")
+                    .append("<div class=\"tx-info\"><div>").append(esc(t.getDescription())).append("</div><div class=\"muted small\">")
+                    .append(esc(t.getDate())).append(" \u00b7 ").append(esc(PaymentApp.label(t.getSource())))
+                    .append(categoryLabel.isEmpty() ? "" : " \u00b7 " + esc(categoryLabel))
+                    .append("</div></div><div class=\"").append(amountClass).append("\">")
+                    .append(sign).append(Money.format(t.getAmountSen())).append("</div><div class=\"tx-actions\">")
                     .append("<a class=\"button secondary\" href=\"/transactions/edit?id=").append(t.getId()).append("\">")
                     .append(esc(t("Edit"))).append("</a>");
-            String[] codes = "EXPENSE".equals(t.getType()) ? Category.EXPENSE
-                    : "INCOME".equals(t.getType()) ? Category.INCOME : null;
+            String[] codes = "EXPENSE".equals(type) ? Category.EXPENSE : "INCOME".equals(type) ? Category.INCOME : null;
             if (codes != null) {
                 b.append("<form method=\"post\" action=\"/transactions/category\">").append(Html.hidden("id", "" + t.getId()))
                         .append(Html.hidden("month", month))
-                        .append(Html.categorySelect(lang, "category", codes, t.getCategory()))
-                        .append("<button class=\"secondary\">").append(esc(t("Change"))).append("</button></form>");
-                b.append("<form method=\"post\" action=\"/transactions/transfer\">").append(Html.hidden("id", "" + t.getId()))
+                        .append(Html.categorySelect(lang, "category", codes, t.getCategory()).replace("<select ",
+                                "<select aria-label=\"" + esc(t("Category for {0}", t.getDescription())) + "\" "))
+                        .append("<button class=\"secondary\">").append(esc(t("Change"))).append("</button></form>")
+                        .append("<form method=\"post\" action=\"/transactions/transfer\">").append(Html.hidden("id", "" + t.getId()))
                         .append(Html.hidden("month", month)).append("<button class=\"secondary\" title=\"")
                         .append(esc(t("For money moved between your own bank and e-wallet accounts: it then counts as "
-                                + "neither spending nor income"))).append("\">").append(esc(t("Between my own accounts")))
+                                + "neither spending nor income"))).append("\">").append(esc(t("Own transfer")))
                         .append("</button></form>");
             }
             b.append("<form method=\"post\" action=\"/transactions/delete\" onsubmit=\"return confirm(this.dataset.q)\" ")
                     .append("data-q=\"").append(esc(t("Delete this transaction? This cannot be undone."))).append("\">")
                     .append(Html.hidden("id", "" + t.getId())).append(Html.hidden("month", month))
-                    .append("<button class=\"danger\">").append(esc(t("Delete"))).append("</button></form></div></div>");
+                    .append("<button class=\"linkish\">").append(esc(t("Delete"))).append("</button></form></div></div>");
         }
-        b.append("</div>");
+        b.append("<p class=\"empty-filter\">").append(esc(t("No transactions match. Clear the search or choose All apps.")))
+                .append("</p></div>");
         return page(t("Transactions"), user.getUsername(), false, sessions.takeFlash(token), b.toString());
     }
 

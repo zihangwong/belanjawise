@@ -56,7 +56,7 @@ public final class Charts {
             }
             int h = (int) Math.max(2, days[i] * plot / max);
             int x = i * slot + (slot - barWidth) / 2;
-            svg.append("<path class=\"").append(i == todayIndex ? "mark today" : "mark").append("\" d=\"")
+            svg.append("<path class=\"").append(i == todayIndex ? "mark today" : "mark").append("\" style=\"--i:").append(frac(i, n)).append("\" d=\"")
                     .append(roundedTop(x, base - h, barWidth, h, 3)).append("\"><title>")
                     .append(Html.esc(I18n.dayMonth(lang, month, i + 1))).append(": ").append(Money.format(days[i]))
                     .append("</title></path>");
@@ -66,7 +66,7 @@ public final class Charts {
             int h = (int) Math.max(2, averagePerDay * plot / max);
             for (int i = todayIndex + 1; i < n; i++) {
                 int x = i * slot + (slot - barWidth) / 2;
-                svg.append("<path class=\"mark ahead\" d=\"").append(roundedTop(x, base - h, barWidth, h, 3))
+                svg.append("<path class=\"mark ahead\" style=\"--i:").append(frac(i, n)).append("\" d=\"").append(roundedTop(x, base - h, barWidth, h, 3))
                         .append("\"><title>").append(Html.esc(I18n.dayMonth(lang, month, i + 1))).append(": ")
                         .append(Html.esc(I18n.t(lang, "about {0} at your current pace", Money.format(averagePerDay))))
                         .append("</title></path>");
@@ -119,7 +119,7 @@ public final class Charts {
             boolean current = i == n - 1;
             if (totals[i] > 0 && max > 0) {
                 int h = (int) Math.max(2, totals[i] * plot / max);
-                svg.append("<path class=\"").append(current ? "mark today" : "mark").append("\" d=\"")
+                svg.append("<path class=\"").append(current ? "mark today" : "mark").append("\" style=\"--i:").append(frac(i, n)).append("\" d=\"")
                         .append(roundedTop(x, base - h, barWidth, h, 4)).append("\"><title>")
                         .append(Html.esc(I18n.t(lang, current ? "Week of {0} (so far)" : "Week of {0}", labels[i])))
                         .append(": ").append(Money.format(totals[i])).append("</title></path>");
@@ -164,7 +164,7 @@ public final class Charts {
             }
             double length = perCategory[i] * circumference / total;
             double drawn = Math.max(0.5, length - gap);
-            svg.append("<circle class=\"seg\" cx=\"100\" cy=\"100\" r=\"70\" stroke=\"")
+            svg.append("<circle class=\"seg\" data-i=\"").append(i).append("\" cx=\"100\" cy=\"100\" r=\"70\" stroke=\"")
                     .append(categoryColor(Category.EXPENSE[i])).append("\" stroke-dasharray=\"")
                     .append(fmt(drawn)).append(' ').append(fmt(circumference - drawn)).append("\" stroke-dashoffset=\"")
                     .append(fmt(-offset)).append("\" transform=\"rotate(-90 100 100)\"><title>")
@@ -172,6 +172,8 @@ public final class Charts {
                     .append(" (").append(percent(perCategory[i], total)).append("%)</title></circle>");
             offset += length;
         }
+        // a cover that the scroll sweeps away, so the ring is drawn round as it comes into view
+        svg.append("<circle class=\"sweep\" cx=\"100\" cy=\"100\" r=\"70\" pathLength=\"1\" transform=\"rotate(-90 100 100)\"/>");
         svg.append("<text class=\"donut-total\" x=\"100\" y=\"98\" text-anchor=\"middle\">").append(Money.format(total))
                 .append("</text><text class=\"lbl\" x=\"100\" y=\"120\" text-anchor=\"middle\">")
                 .append(Html.esc(I18n.t(lang, "spent"))).append("</text></svg>");
@@ -183,7 +185,7 @@ public final class Charts {
             if (perCategory[i] <= 0) {
                 continue;
             }
-            svg.append("<tr><td><span class=\"swatch\" style=\"background:").append(categoryColor(Category.EXPENSE[i]))
+            svg.append("<tr data-i=\"").append(i).append("\"><td><span class=\"swatch\" style=\"background:").append(categoryColor(Category.EXPENSE[i]))
                     .append("\"></span>").append(Html.esc(I18n.category(lang, Category.EXPENSE[i]))).append("</td><td class=\"num\">")
                     .append(Money.format(perCategory[i])).append("</td><td class=\"num\">")
                     .append(percent(perCategory[i], total)).append("%</td></tr>");
@@ -198,6 +200,11 @@ public final class Charts {
                 + Money.format(value) + "</span></div><div class=\"hbar-track\"><div class=\"hbar-fill\" style=\"width:"
                 + width + "%\" title=\"" + Html.esc(label) + ": " + Money.format(value) + "\"></div></div>"
                 + (sublabel == null ? "" : "<div class=\"muted small\">" + Html.esc(sublabel) + "</div>") + "</div>";
+    }
+
+    /** i / n with three decimals, the order of a bar along its chart (used to stagger it). */
+    private static String frac(int i, int n) {
+        return String.format(java.util.Locale.ROOT, "%.3f", n <= 1 ? 0 : (double) i / (n - 1));
     }
 
     /** part as a rounded whole percentage of total. */

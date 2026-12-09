@@ -61,7 +61,7 @@ public final class Html {
                 + "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
                 + "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>"
                 + "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap\">"
-                + "<style>" + CSS + CHART_CSS + LANDING_CSS + "</style></head>";
+                + "<style>" + CSS + CHART_CSS + LANDING_CSS + UX_CSS + Story.CSS + Chapters.CSS + CONTROLS_CSS + "</style></head>";
     }
 
     /** The BelanjaWise mark and wordmark. */
@@ -102,9 +102,11 @@ public final class Html {
         }
         html.append("</div>").append(MICRO).append("</header><main id=\"main\">");
         if (flash != null && !flash.isEmpty()) {
-            html.append("<div class=\"flash\" role=\"status\">").append(nl2br(esc(flash))).append("</div>");
+            html.append("<div class=\"flash\" role=\"status\"><span class=\"stamp\">BELANJAWISE \u00b7 NOTED</span>")
+                    .append(nl2br(esc(flash))).append("</div>");
         }
-        html.append(body).append("</main>").append(footer(lang, here)).append("</body></html>");
+        html.append(body).append("</main>").append(footer(lang, here)).append("<script>").append(SCRIPT).append(Chapters.SCRIPT)
+                .append("</script></body></html>");
         return html.toString();
     }
 
@@ -112,7 +114,8 @@ public final class Html {
     public static String landing(String lang, String here, String title, String body) {
         return head(lang, title) + "<body class=\"landing\"><a class=\"skip\" href=\"#main\">"
                 + esc(I18n.t(lang, "Skip to content")) + "</a>"
-                + "<main id=\"main\">" + body + "</main>" + footer(lang, here) + "</body></html>";
+                + "<main id=\"main\">" + body + "</main>" + footer(lang, here) + "<script>" + SCRIPT + Story.SCRIPT
+                + "</script></body></html>";
     }
 
     /** The footer: what BelanjaWise is, the language switcher, and the service worker that makes it installable. */
@@ -178,6 +181,72 @@ public final class Html {
         return "<option value=\"" + code + "\"" + (code.equals(selected) ? " selected" : "") + ">"
                 + esc(PaymentApp.label(code)) + "</option>";
     }
+
+    /** The note ink (a CSS variable) a payment app is printed in. */
+    public static String appInk(String app) {
+        if (PaymentApp.TNG.equals(app)) {
+            return "var(--ink-tng)";
+        } else if (PaymentApp.SHOPEEPAY.equals(app)) {
+            return "var(--ink-shopee)";
+        } else if (PaymentApp.GRABPAY.equals(app)) {
+            return "var(--ink-grab)";
+        } else if (PaymentApp.BOOST.equals(app)) {
+            return "var(--ink-boost)";
+        } else if (PaymentApp.MAE.equals(app)) {
+            return "var(--ink-mae)";
+        } else if (PaymentApp.CIMB.equals(app)) {
+            return "var(--ink-cimb)";
+        }
+        return "var(--c7)";
+    }
+
+    /**
+     * The page script, small and optional: every page works without it. It shows a busy state on
+     * buttons while a form is sent, counts the month total up once, previews pasted notifications as
+     * they are typed (the server parses them, nothing is saved), and filters the transaction list.
+     */
+    private static final String SCRIPT = """
+            (function(){
+            var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+            document.addEventListener('submit',function(e){if(e.defaultPrevented)return;var b=e.submitter||e.target.querySelector('button');
+            if(b){b.setAttribute('aria-busy','true');setTimeout(function(){b.disabled=true},0)}});
+            window.addEventListener('pageshow',function(){document.querySelectorAll('button[aria-busy]').forEach(function(b){b.disabled=false;b.removeAttribute('aria-busy')})});
+            function money(s,d){return (s/100).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
+            if(!reduce)document.querySelectorAll('[data-count]').forEach(function(el){var end=+el.getAttribute('data-count'),dec=el.hasAttribute('data-dec')?+el.getAttribute('data-dec'):2,t0=0,d=1100;
+            function step(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/d),k=p>=1?1:1-Math.pow(2,-10*p);el.textContent=money(Math.round(end*k),dec);if(p<1)requestAnimationFrame(step)}
+            requestAnimationFrame(step)});
+            var ta=document.querySelector('textarea[data-preview]');
+            if(ta){var out=document.getElementById(ta.getAttribute('data-preview')),timer,last=null;
+            var run=function(){var v=ta.value;if(v===last)return;last=v;if(!v.trim()){out.innerHTML='';return}
+            out.setAttribute('aria-busy','true');
+            fetch('/paste/preview',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'text='+encodeURIComponent(v)})
+            .then(function(r){return r.ok?r.text():''}).then(function(h){if(ta.value===v){out.innerHTML=h;out.removeAttribute('aria-busy')}}).catch(function(){out.removeAttribute('aria-busy')})};
+            ta.addEventListener('input',function(){clearTimeout(timer);timer=setTimeout(run,280)});
+            document.querySelectorAll('[data-sample]').forEach(function(b){b.addEventListener('click',function(){ta.value=b.getAttribute('data-sample');run();ta.focus()})});
+            if(ta.value.trim())run()}
+            var list=document.querySelector('[data-filter-list]');
+            if(list){var q=document.getElementById('tx-q'),cat=document.getElementById('tx-cat'),count=document.getElementById('tx-count'),chips=document.querySelectorAll('[data-app-chip]'),app='';
+            var apply=function(){var s=q.value.trim().toLowerCase(),c=cat.value,n=0,rows=list.querySelectorAll('.tx');
+            rows.forEach(function(r){var ok=(!s||r.getAttribute('data-text').indexOf(s)>=0)&&(!app||r.getAttribute('data-app')===app)&&(!c||r.getAttribute('data-cat')===c);r.hidden=!ok;if(ok)n++});
+            count.textContent=(n===rows.length?count.getAttribute('data-all'):count.getAttribute('data-some')).replace('{0}',n).replace('{1}',rows.length);list.classList.toggle('none-shown',n===0)};
+            q.addEventListener('input',apply);cat.addEventListener('change',apply);
+            chips.forEach(function(ch){ch.addEventListener('click',function(){app=ch.getAttribute('data-app-chip');chips.forEach(function(o){o.setAttribute('aria-pressed',o===ch?'true':'false')});apply()})});
+            apply()}
+            var face=document.querySelector('.face');
+            if(face){var ros=face.querySelector('svg.rosette');
+            face.addEventListener('pointermove',function(e){var r=face.getBoundingClientRect();face.style.setProperty('--mx',(e.clientX-r.left)+'px');face.style.setProperty('--my',(e.clientY-r.top)+'px');
+            face.classList.add('lit');if(ros&&!reduce)ros.style.transform='rotate('+(((e.clientX-r.left)/r.width-.5)*16).toFixed(2)+'deg)'});
+            face.addEventListener('pointerleave',function(){face.classList.remove('lit');if(ros)ros.style.transform=''})}
+            var tip=document.createElement('div');tip.className='tip';tip.setAttribute('aria-hidden','true');document.body.appendChild(tip);
+            var mark=function(e){return e.target.closest?e.target.closest('svg .mark,svg .seg'):null};
+            document.addEventListener('pointerover',function(e){var t=mark(e);if(!t)return;var ti=t.querySelector('title');
+            if(ti){t.setAttribute('data-tip',ti.textContent);ti.remove()}if(t.getAttribute('data-tip')){tip.textContent=t.getAttribute('data-tip');tip.classList.add('on')}});
+            document.addEventListener('pointermove',function(e){if(tip.classList.contains('on')){tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'}});
+            document.addEventListener('pointerout',function(e){if(mark(e))tip.classList.remove('on')});
+            document.addEventListener('keydown',function(e){var q=document.getElementById('tx-q');var a=document.activeElement;
+            if(e.key==='/'&&q&&!/INPUT|TEXTAREA|SELECT/.test(a.tagName)){e.preventDefault();q.focus()}});
+            })();
+            """;
 
     /** A hidden form field. */
     public static String hidden(String name, String value) {
@@ -278,7 +347,6 @@ public final class Html {
             .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media (max-width:520px){.row{grid-template-columns:1fr}}
 
             /* messages */
-            .flash{background:var(--flash);border:1px solid var(--rule-2);border-radius:var(--r);padding:12px 16px;margin-bottom:20px}
             .warn{background:var(--bad-bg);color:var(--bad);border-radius:var(--r);padding:10px 14px;margin:10px 0;font-weight:500}
 
             /* lists */
@@ -346,8 +414,8 @@ public final class Html {
             .hbar-fill.bud-ok{background:var(--mark)}.hbar-fill.bud-near{background:var(--near)}
             .hbar-fill.bud-over{background:var(--bad)}
             .tx-actions .button{margin-top:0;padding:8px 14px}
-            .steps{padding-left:20px;margin:8px 0 0}.steps li{margin:4px 0}
             .langs{display:flex;gap:14px;margin-left:auto}.langs a{color:inherit}
+            .install-steps{padding-left:20px;margin:8px 0 0}.install-steps li{margin:4px 0}
             main{padding-bottom:max(16px,env(safe-area-inset-bottom))}
             """;
 
@@ -439,5 +507,199 @@ public final class Html {
             .billing>div:nth-child(2n){border-right:0}.billing>div{border-bottom:1px solid var(--rule)}
             .notice{margin:14px 16px 0}
             .how{grid-template-columns:1fr;padding:40px 16px 48px}.how article{border-right:0;margin:0 0 28px;padding:0}}
+            """;
+
+    /** Interaction styles: page transitions, busy buttons, receipts, the paste preview, filters, the dashboard note. */
+    private static final String UX_CSS = """
+            @view-transition{navigation:auto}
+            ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+            .top{view-transition-name:topbar}
+            button[aria-busy=true]{position:relative;color:transparent!important}
+            button[aria-busy=true]::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;
+            border:2px solid var(--on-ink);border-right-color:transparent;animation:spin .7s linear infinite}
+            button.secondary[aria-busy=true]::after,button.danger[aria-busy=true]::after,.top button[aria-busy=true]::after{border-color:var(--ink);border-right-color:transparent}
+            @keyframes spin{to{transform:rotate(360deg)}}
+
+            /* the flash message is printed like a receipt slip */
+            .flash{position:relative;background:var(--sheet);border:1px solid var(--rule-2);border-top:0;border-radius:0 0 var(--r) var(--r);
+            padding:16px 18px 14px 18px;margin-bottom:24px;box-shadow:0 4px 14px rgba(23,32,43,.07)}
+            .flash::before{content:"";position:absolute;left:-1px;right:-1px;top:-6px;height:6px;
+            background:radial-gradient(circle at 5px 0,transparent 4px,var(--rule-2) 4px 5px,var(--sheet) 5px) 0 0/10px 6px repeat-x}
+            .flash .stamp{display:block;font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--serial);font-stretch:var(--wide);margin-bottom:4px}
+            @media (prefers-reduced-motion:no-preference){.flash{animation:print .45s cubic-bezier(.16,1,.3,1) both}
+            @keyframes print{from{clip-path:inset(0 0 100% 0);transform:translateY(-6px)}to{clip-path:inset(0 0 0 0);transform:none}}}
+
+            /* paste preview */
+            .paste-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+            .paste-tools button{margin-top:0}
+            .preview{margin-top:14px}
+            .preview[aria-busy=true]{opacity:.6;transition:opacity .2s}
+            .pv-sum{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:700;padding:10px 0;border-top:2px solid var(--ink);border-bottom:1px solid var(--rule)}
+            .pv{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+            .pv i{width:12px;height:12px;border-radius:50%;align-self:start;margin-top:6px}
+            .pv .m{font-weight:700;overflow-wrap:anywhere}.pv .s{color:var(--muted);font-size:14px}
+            .pv .a{font-weight:800;font-stretch:112%;font-size:18px;text-align:right;white-space:nowrap}
+            .pv .a.in{color:var(--good)}.pv .a.own{color:var(--muted)}
+            .pv.bad{grid-template-columns:12px minmax(0,1fr)}.pv.bad i{background:var(--bad)}.pv.bad .m{color:var(--bad)}
+            @media (prefers-reduced-motion:no-preference){.pv{animation:rise .3s ease-out both}
+            .pv:nth-child(3){animation-delay:.04s}.pv:nth-child(4){animation-delay:.08s}.pv:nth-child(5){animation-delay:.12s}.pv:nth-child(n+6){animation-delay:.16s}
+            @keyframes rise{from{opacity:0;transform:translateY(4px)}}}
+
+            /* dashboard note header */
+            .dash-note{position:relative;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(170px,220px) minmax(0,1fr);gap:24px;align-items:center;
+            background:var(--note);border:1px solid var(--rule);border-radius:var(--r);padding:22px 24px;margin-bottom:20px;overflow:hidden}
+            .dash-note .rm{font-size:clamp(40px,4.3vw,64px);line-height:.95;font-weight:800;font-stretch:var(--wide);letter-spacing:-.03em;white-space:nowrap}
+            .dash-note .rm small{font-size:.36em;vertical-align:.9em;margin-right:.12em;letter-spacing:0}
+            .dash-note h1{font-size:15px;letter-spacing:.09em;text-transform:uppercase;margin:0 0 10px;font-stretch:var(--wide)}
+            .dash-note .d{display:block;margin-top:10px;color:var(--muted);font-size:14px}
+            .dash-note svg.rosette{width:100%;max-width:250px}
+            .dash-note svg.rosette polyline{stroke-width:calc(2px + var(--w) * 26px);opacity:calc(.25 + var(--w) * 2)}
+            .apps-key{display:grid;gap:2px;font-size:14px}
+            .apps-key div{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--rule)}
+            .apps-key i{width:10px;height:10px;border-radius:50%}.apps-key b{font-weight:700}
+            .dash-note .actions{margin-top:14px}
+            .dash-note:has(.apps-key [data-s]:hover) svg.rosette .strand polyline{opacity:.12}
+            .dash-note:has(.apps-key [data-s="0"]:hover) svg.rosette .s0 polyline{opacity:1}
+            .dash-note:has(.apps-key [data-s="1"]:hover) svg.rosette .s1 polyline{opacity:1}
+            .dash-note:has(.apps-key [data-s="2"]:hover) svg.rosette .s2 polyline{opacity:1}
+            .dash-note:has(.apps-key [data-s="3"]:hover) svg.rosette .s3 polyline{opacity:1}
+            .dash-note:has(.apps-key [data-s="4"]:hover) svg.rosette .s4 polyline{opacity:1}
+            .dash-note:has(.apps-key [data-s="5"]:hover) svg.rosette .s5 polyline{opacity:1}
+            @media (max-width:860px){.dash-note{grid-template-columns:minmax(0,1fr) 150px}.apps-key{grid-column:1/-1}}
+            @media (max-width:520px){.dash-note{grid-template-columns:1fr;padding:18px 16px}.dash-note .art-mini{display:none}}
+
+            /* first steps */
+            .steps{list-style:none;margin:0;padding:0;counter-reset:s}
+            .steps li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--rule)}
+            .steps li:first-child{border-top:0}
+            .steps li::before{counter-increment:s;content:counter(s);width:32px;height:32px;border-radius:50%;border:1.5px solid var(--ink);
+            display:grid;place-items:center;font-weight:800}
+            .steps li.done::before{content:"";background:var(--good) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") center/18px no-repeat;border-color:var(--good)}
+            .steps li form,.steps li .button{margin:0}.steps li button,.steps li .button{margin-top:0}
+            .steps b{display:block}.steps span{color:var(--muted);font-size:14px}
+            @media (max-width:560px){.steps li{grid-template-columns:36px minmax(0,1fr)}.steps li>:last-child{grid-column:2}}
+
+            /* transactions */
+            .filters{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:10px;margin-bottom:12px}
+            .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+            .chips button{margin:0;min-height:36px;padding:6px 12px;background:transparent;color:var(--ink);border:1px solid var(--rule-2);font-weight:600;font-size:14px;gap:6px}
+            .chips button:hover{background:var(--note);box-shadow:none}
+            .chips button[aria-pressed=true]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+            .chips i{width:9px;height:9px;border-radius:50%}
+            .tx-count{color:var(--muted);font-size:14px;margin:0 0 6px}
+            .tx[hidden]{display:none}
+            .tx{grid-template-columns:12px minmax(0,1fr) auto auto}
+            .tx>i{width:12px;height:12px;border-radius:50%;align-self:start;margin-top:6px}
+            .tx-amt{font-weight:800;font-stretch:112%;font-size:18px;text-align:right;white-space:nowrap}
+            .tx-amt.in{color:var(--good)}.tx-amt.own{color:var(--muted)}
+            .tx .linkish{background:none;border:0;color:var(--bad);padding:8px 6px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+            .tx .linkish:hover{background:var(--bad-bg);box-shadow:none}
+            .empty-filter{display:none;color:var(--muted);padding:14px 0}.none-shown .empty-filter{display:block}
+            @media (max-width:820px){.tx{grid-template-columns:12px minmax(0,1fr) auto}.tx-actions{grid-column:2/-1}}
+            @media (max-width:560px){.filters{grid-template-columns:1fr}}
+
+            /* chart hover: the legend row and its donut segment light up together */
+            .donut-wrap tbody tr{transition:background-color .15s}.donut-wrap tbody tr:hover{background:var(--note)}
+            .donut-wrap:has(tbody tr:hover) .seg{opacity:.22}
+            .donut-wrap:has(tbody tr[data-i="0"]:hover) .seg[data-i="0"]{opacity:1;stroke-width:28}
+            .donut-wrap:has(tbody tr[data-i="1"]:hover) .seg[data-i="1"]{opacity:1;stroke-width:28}
+            .donut-wrap:has(tbody tr[data-i="2"]:hover) .seg[data-i="2"]{opacity:1;stroke-width:28}
+            .donut-wrap:has(tbody tr[data-i="3"]:hover) .seg[data-i="3"]{opacity:1;stroke-width:28}
+            .donut-wrap:has(tbody tr[data-i="4"]:hover) .seg[data-i="4"]{opacity:1;stroke-width:28}
+            .donut-wrap:has(tbody tr[data-i="5"]:hover) .seg[data-i="5"]{opacity:1;stroke-width:28}
+            .donut-wrap:has(tbody tr[data-i="6"]:hover) .seg[data-i="6"]{opacity:1;stroke-width:28}
+            /* hold the note to the light: the pointer is a torch that shows the watermark */
+            .face{--mx:-999px;--my:-999px;isolation:isolate}
+            .face::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .3s ease-out;
+            background:radial-gradient(circle 240px at var(--mx) var(--my),rgba(255,255,255,.95),transparent 70%)}
+            .face.lit::before{opacity:1}
+            .watermark{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .3s ease-out;
+            -webkit-mask-image:radial-gradient(circle 230px at var(--mx) var(--my),#000 40%,transparent 75%);
+            mask-image:radial-gradient(circle 230px at var(--mx) var(--my),#000 40%,transparent 75%)}
+            .face.lit .watermark{opacity:1}
+            .watermark .wm-big{position:absolute;left:4%;top:50%;transform:translateY(-50%);font-size:min(34vw,460px);line-height:.8;font-weight:900;
+            font-stretch:var(--wide);color:color-mix(in srgb,var(--ink-tng) 16%,transparent);-webkit-text-stroke:3px color-mix(in srgb,var(--ink-tng) 80%,transparent);letter-spacing:-.04em}
+            .watermark .wm-lines{position:absolute;inset:0;font:800 11px/15px var(--font);letter-spacing:.28em;color:color-mix(in srgb,var(--ink-mae) 45%,transparent);
+            word-break:break-all;padding:8px}
+            svg.rosette{transition:transform .7s cubic-bezier(.16,1,.3,1)}
+            .note-head .tag-line b{color:var(--ink)}
+            @media (prefers-color-scheme:dark){.face::before{background:radial-gradient(circle 240px at var(--mx) var(--my),rgba(140,180,240,.10),transparent 70%)}}
+            @media (hover:none){.note-head .tag-line{display:none}}
+
+            /* chart tooltip */
+            .tip{position:fixed;left:0;top:0;z-index:30;pointer-events:none;transform:translate(-50%,calc(-100% - 14px));background:var(--ink);color:var(--on-ink);
+            padding:6px 10px;border-radius:4px;font-weight:700;font-size:13px;white-space:nowrap;opacity:0;transition:opacity .12s ease-out}
+            .tip.on{opacity:1}
+            svg .mark,svg .seg{cursor:crosshair}
+
+            /* strands grow to their share; bars fill */
+            @property --w{syntax:"<number>";inherits:true;initial-value:0}
+            @media (prefers-reduced-motion:no-preference){
+            .dash-note .strand{animation:grow 1.4s cubic-bezier(.16,1,.3,1) both}
+            .dash-note .s1{animation-delay:.08s}.dash-note .s2{animation-delay:.16s}.dash-note .s3{animation-delay:.24s}.dash-note .s4{animation-delay:.32s}.dash-note .s5{animation-delay:.4s}
+            @keyframes grow{from{--w:0}}
+            }
+            """;
+
+    /**
+     * Controls as printed marks. A button is a hand-cut slip of ink with a second ink printed out of
+     * register behind it: on hover the cut shifts and the inks drift apart, on press they snap into
+     * register. Neighbouring buttons get different cuts and inks. Secondary buttons are engraved
+     * hatching over a slanted stroke; filter chips are pebbles; the current page is marked by a wave.
+     */
+    private static final String CONTROLS_CSS = """
+            :is(button,.button):not(.link,.linkish,.chips *){position:relative;isolation:isolate;background:transparent;border:0;
+            border-radius:0;color:var(--on-ink);box-shadow:none;outline-offset:5px;
+            --cut:polygon(0 10%,97% 0,100% 84%,3% 100%);--cut2:polygon(2% 0,100% 8%,96% 100%,0 88%);--off:var(--ink-boost);--fill:var(--ink)}
+            :is(button,.button):not(.link,.linkish,.chips *)::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--fill);
+            clip-path:var(--cut);transition:clip-path .35s cubic-bezier(.16,1,.3,1)}
+            :is(button,.button):not(.link,.linkish,.chips *)::after{content:"";position:absolute;inset:0;z-index:-2;background:var(--off);
+            clip-path:var(--cut2);transform:translate(4px,4px);transition:transform .3s cubic-bezier(.16,1,.3,1),clip-path .35s cubic-bezier(.16,1,.3,1)}
+            :is(button,.button):not(.link,.linkish,.chips *):hover{background:transparent;box-shadow:none}
+            :is(button,.button):not(.link,.linkish,.chips *):hover::before{clip-path:var(--cut2)}
+            :is(button,.button):not(.link,.linkish,.chips *):hover::after{clip-path:var(--cut);transform:translate(8px,-4px)}
+            :is(button,.button):not(.link,.linkish,.chips *):active{transform:translateY(1px)}
+            :is(button,.button):not(.link,.linkish,.chips *):active::after{transform:translate(0,0);transition-duration:.08s}
+            :is(button,.button):not(.link,.linkish,.chips *):nth-child(2n){--cut:polygon(4% 0,100% 6%,97% 100%,0 90%);--cut2:polygon(0 4%,95% 0,100% 100%,5% 92%);--off:var(--ink-tng)}
+            :is(button,.button):not(.link,.linkish,.chips *):nth-child(3n){--cut:polygon(0 0,100% 12%,98% 92%,2% 100%);--cut2:polygon(3% 10%,100% 0,97% 100%,0 96%);--off:var(--ink-grab)}
+
+            /* secondary: engraved hatching over a slanted ink stroke */
+            :is(button,.button):not(.link,.linkish,.chips *).secondary,:is(button,.button):not(.link,.linkish,.chips *).danger{color:var(--ink);--fill:repeating-linear-gradient(-55deg,color-mix(in srgb,var(--ink) 24%,transparent) 0 1.3px,transparent 1.3px 5px)}
+            :is(button,.button):not(.link,.linkish,.chips *).danger{color:var(--bad);--fill:repeating-linear-gradient(-55deg,color-mix(in srgb,var(--bad) 26%,transparent) 0 1.3px,transparent 1.3px 5px)}
+            :is(button,.button):not(.link,.linkish,.chips *).secondary::after,:is(button,.button):not(.link,.linkish,.chips *).danger::after{inset:auto 18% 1px 0;height:3px;background:var(--ink);clip-path:none;transform:skewX(-30deg)}
+            :is(button,.button):not(.link,.linkish,.chips *).danger::after{background:var(--bad)}
+            :is(button,.button):not(.link,.linkish,.chips *).secondary:hover::after,:is(button,.button):not(.link,.linkish,.chips *).danger:hover::after{right:0;clip-path:none;transform:skewX(-30deg) translateY(-2px)}
+            :is(button,.button):not(.link,.linkish,.chips *).secondary:hover,:is(button,.button):not(.link,.linkish,.chips *).danger:hover{background:transparent}
+            :is(button,.button):not(.link,.linkish,.chips *).secondary:hover::before{--fill:repeating-linear-gradient(-55deg,color-mix(in srgb,var(--ink) 40%,transparent) 0 1.3px,transparent 1.3px 4px)}
+            :is(button,.button):not(.link,.linkish,.chips *).secondary:active::after,:is(button,.button):not(.link,.linkish,.chips *).danger:active::after{transform:skewX(-30deg) translateY(0)}
+
+            /* a busy button keeps its shape and shows the spinner on top */
+            :is(button,.button):not(.link,.linkish,.chips *)[aria-busy=true]::after{inset:auto!important;left:calc(50% - 8px)!important;top:calc(50% - 8px)!important;
+            width:16px!important;height:16px!important;background:none!important;clip-path:none!important;z-index:1}
+
+            /* filter chips are pebbles */
+            .chips button{border-radius:46% 54% 41% 59% / 60% 44% 56% 40%;padding:7px 16px;transition:border-radius .4s cubic-bezier(.16,1,.3,1),background-color .15s,color .15s}
+            .chips button:nth-child(2n){border-radius:58% 42% 55% 45% / 42% 58% 42% 58%}
+            .chips button:nth-child(3n){border-radius:40% 60% 62% 38% / 55% 45% 55% 45%}
+            .chips button:hover{border-radius:52% 48% 58% 42% / 46% 54% 46% 54%;border-color:var(--ink)}
+            .chips button:active{transform:scale(.96)}
+            .chips button[aria-pressed=true]{box-shadow:3px 3px 0 color-mix(in srgb,var(--ink-tng) 55%,transparent)}
+
+            /* the current page is marked by a wave, hover draws a faint one */
+            nav a{position:relative}
+            nav a[aria-current]{box-shadow:none}
+            nav a::after{content:"";position:absolute;left:9px;right:9px;bottom:5px;height:6px;background:currentColor;opacity:0;transform:scaleX(.3);
+            transform-origin:left;transition:opacity .2s,transform .35s cubic-bezier(.16,1,.3,1);
+            -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 6'%3E%3Cpath d='M0 3 Q3.5 0 7 3 T14 3' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") 0 0/14px 6px repeat-x;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 6'%3E%3Cpath d='M0 3 Q3.5 0 7 3 T14 3' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") 0 0/14px 6px repeat-x}
+            nav a:hover{background:transparent}
+            nav a:hover::after{opacity:.35;transform:none}
+            nav a[aria-current]::after{opacity:1;transform:none;background:var(--ink-tng)}
+
+            /* links and fields */
+            main a:not(.button):hover{text-decoration-style:wavy;text-decoration-thickness:1.5px}
+            .tx .linkish{text-decoration-style:wavy;text-decoration-thickness:1.5px}
+            .tx .linkish:hover{background:transparent;text-decoration-thickness:2.5px}
+            input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:5px 5px 0 color-mix(in srgb,var(--ink-tng) 30%,transparent)}
+            @media (prefers-reduced-motion:reduce){:is(button,.button):not(.link,.linkish,.chips *)::before,:is(button,.button):not(.link,.linkish,.chips *)::after,nav a::after,.chips button{transition:none}}
             """;
 }
