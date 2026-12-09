@@ -794,16 +794,8 @@ public class WebServer implements HttpHandler {
 
     /** A budget as a labelled progress bar; near and over also say so in words, not only in color. */
     private String budgetBar(BudgetAlerts.Status s) {
-        String level = s.level == null ? "ok" : BudgetAlerts.OVER.equals(s.level) ? "over" : "near";
-        String tag = s.level == null ? "" : " <span class=\"tag " + (BudgetAlerts.OVER.equals(s.level) ? "bad" : "near")
-                + "\">" + esc(BudgetAlerts.OVER.equals(s.level) ? t("Over budget") : t("Almost used up")) + "</span>";
-        long width = Math.min(100, s.percent);
-        String left = s.used <= s.limit ? t("{0} left", Money.format(s.limit - s.used))
-                : t("{0} over", Money.format(s.used - s.limit));
-        return "<div class=\"hbar\"><div class=\"hbar-head\"><span>" + esc(I18n.category(lang, s.category)) + tag
-                + "</span><span class=\"num\">" + esc(t("{0} of {1}", Money.format(s.used), Money.format(s.limit)))
-                + "</span></div><div class=\"hbar-track\"><div class=\"hbar-fill bud-" + level + "\" style=\"width:"
-                + width + "%\"></div></div><div class=\"muted small\">" + s.percent + "% - " + esc(left) + "</div></div>";
+        // same meter as the report: amber at 80%, red past the limit, and the words say so too
+        return Viz.meter(lang, I18n.category(lang, s.category), s.used, s.limit, t("of the budget"));
     }
 
     /** The warning text for a category at 80% or more of its budget. */
@@ -835,7 +827,38 @@ public class WebServer implements HttpHandler {
                 .append(tile(t("Still charging, per month"), Money.format(monthly), ""))
                 .append(tile(t("Per year"), Money.format(monthly * 12), "<span class=\"d\">" + esc(t("if nothing changes"))
                         + "</span>"))
-                .append("</div><div class=\"card scroll\">");
+                .append("</div>");
+        if (subs.length > 0) {
+            int active = 0;
+            for (int i = 0; i < subs.length; i++) {
+                if (subs[i].active) {
+                    active++;
+                }
+            }
+            String[] names = new String[active];
+            String[] dates = new String[active];
+            long[] costs = new long[active];
+            long[] yearly = new long[active];
+            String[] inks = new String[active];
+            String[] figs = new String[active];
+            for (int i = 0, k = 0; i < subs.length; i++) {
+                if (subs[i].active) {
+                    names[k] = subs[i].displayName;
+                    dates[k] = subs[i].nextExpected;
+                    costs[k] = subs[i].monthlyCost;
+                    yearly[k] = subs[i].monthlyCost * 12;
+                    inks[k] = Html.appInk(subs[i].app);
+                    figs[k] = t("{0} a year", Money.format(yearly[k]));
+                    k++;
+                }
+            }
+            b.append("<div class=\"grid2 section\"><div class=\"card\"><h2>").append(esc(t("Next 30 days"))).append("</h2>")
+                    .append(Viz.timeline(lang, names, dates, costs, LocalDate.now())).append("</div><div class=\"card\"><h2>")
+                    .append(esc(t("What each costs a year"))).append("</h2>")
+                    .append(active == 0 ? "<p class=\"muted\">" + esc(t("Nothing is still charging.")) + "</p>"
+                            : Viz.ranked(names, inks, yearly, figs)).append("</div></div>");
+        }
+        b.append("<div class=\"card scroll\">");
         if (subs.length == 0) {
             b.append("<p class=\"muted\">").append(esc(t("No subscriptions found yet. BelanjaWise lists well-known services "
                     + "(Netflix, Spotify, iCloud, ChatGPT, gyms...) and anything that charges about the same amount every month.")))
@@ -1098,6 +1121,19 @@ public class WebServer implements HttpHandler {
             return page(t("Transactions"), user.getUsername(), false, sessions.takeFlash(token), b.toString());
         }
 
+        // the month at a glance: one bar split by category
+        LocalDate today = LocalDate.now();
+        LocalDate asOf = ym.equals(YearMonth.from(today)) ? today : ym.atEndOfMonth();
+        long[] cats = new Insights(ledger.transactions().forUser(user.getUsername()), asOf).categoryMonthToDate();
+        long spent = 0;
+        for (int i = 0; i < cats.length; i++) {
+            spent += cats[i];
+        }
+        if (spent > 0 && !ym.isAfter(YearMonth.from(today))) {
+            b.append("<div class=\"card tx-glance\"><h2>").append(esc(t("Where the money went"))).append(" <span class=\"muted\">")
+                    .append(Money.format(spent)).append("</span></h2>").append(Viz.split(lang, cats)).append("</div>");
+        }
+
         // filters: search, category and one chip per app used this month (work in the browser, no reload)
         b.append("<div class=\"filters\"><input id=\"tx-q\" type=\"search\" placeholder=\"")
                 .append(esc(t("Search shop or description"))).append("\" aria-label=\"").append(esc(t("Search transactions")))
@@ -1334,16 +1370,19 @@ public class WebServer implements HttpHandler {
 
         StringBuilder b = new StringBuilder(monthPicker("/report", month));
         // the month as one number
-        b.append("<section class=\"dash-note rep-hero\" id=\"r-total\"><div><span class=\"k\">Spent in ")
-                .append(Html.esc(mon)).append(current ? " so far" : "").append("</span><div class=\"big\" data-count=\"")
-                .append(total).append("\" data-dec=\"2\"><small>RM</small>").append(Html.esc(Money.format(total).substring(2)))
-                .append("</div><span class=\"cap\">").append(before > 0 ? delta(total, before, current
-                        ? "last month by this day" : "last month") : "Nothing to compare with last month.").append("</span></div>")
-                .append("<div class=\"tiles\">")
-                .append(tile("Per day", Money.format(lastDay == 0 ? 0 : total / lastDay), "<span class=\"d\">over "
-                        + lastDay + (lastDay == 1 ? " day" : " days") + "</span>"))
-                .append(tile("Money in", Money.format(in.receivedMonthToDate()), "<span class=\"d\">income received</span>"))
-                .append(tile("Between my accounts", Money.format(in.internalMonthToDate()), "<span class=\"d\">not counted as spending</span>"))
+        b.append("<section class=\"dash-note rep-hero\" id=\"r-total\"><div><span class=\"k\">")
+                .append(esc(current ? t("Spent in {0} so far", mon) : t("Spent in {0}", mon)))
+                .append("</span><div class=\"big\" data-count=\"").append(total).append("\" data-dec=\"2\"><small>RM</small>")
+                .append(esc(Money.format(total).substring(2))).append("</div><span class=\"cap\">")
+                .append(before > 0 ? delta(total, before, current ? "last month by this day" : "last month")
+                        : esc(t("Nothing to compare with last month.")))
+                .append("</span></div><div class=\"tiles\">")
+                .append(tile(t("Per day"), Money.format(lastDay == 0 ? 0 : total / lastDay), "<span class=\"d\">"
+                        + esc(t("over {0} days", lastDay)) + "</span>"))
+                .append(tile(t("Money in"), Money.format(in.receivedMonthToDate()), "<span class=\"d\">"
+                        + esc(t("income received")) + "</span>"))
+                .append(tile(t("Between my accounts"), Money.format(in.internalMonthToDate()), "<span class=\"d\">"
+                        + esc(t("not counted as spending")) + "</span>"))
                 .append("</div></section>");
 
         // where it went
@@ -1353,20 +1392,21 @@ public class WebServer implements HttpHandler {
                 top = i;
             }
         }
-        b.append("<section class=\"chap\" id=\"r-where\">").append(Chapters.head(1, 5, top < 0 ? "Nothing spent yet."
-                : "<b>" + Html.esc(Category.label(Category.EXPENSE[top])) + "</b> took the most: "
-                + Charts.percent(cats[top], total) + "% of the month."))
-                .append("<div class=\"card\"><h2>Where the money went</h2>").append(Viz.split(cats)).append("</div></section>");
+        b.append("<section class=\"chap\" id=\"r-where\">").append(Chapters.head(1, 5, top < 0 ? esc(t("Nothing spent yet."))
+                : t("{0} took the most: {1}% of the month.", "<b>" + esc(I18n.category(lang, Category.EXPENSE[top])) + "</b>",
+                Charts.percent(cats[top], total))))
+                .append("<div class=\"card\"><h2>").append(esc(t("Where the money went"))).append("</h2>")
+                .append(Viz.split(lang, cats)).append("</div></section>");
 
         // against last month
         long change = total - before;
         b.append("<section class=\"chap\" id=\"r-compare\">").append(Chapters.head(2, 5, before <= 0
-                ? "No spending last month to compare with."
-                : change > 0 ? "Up <b>" + Html.esc(Money.format(change)) + "</b> on last month."
-                : "Down <b>" + Html.esc(Money.format(-change)) + "</b> on last month."))
-                .append("<div class=\"card\"><h2>").append(Html.esc(mon)).append(" against ")
-                .append(Html.esc(I18n.monthName(lang, ym.minusMonths(1).toString()))).append("</h2>")
-                .append(Viz.dumbbell(cats, catsBefore)).append("</div></section>");
+                ? esc(t("No spending last month to compare with."))
+                : change > 0 ? t("Up {0} on last month.", "<b>" + esc(Money.format(change)) + "</b>")
+                : t("Down {0} on last month.", "<b>" + esc(Money.format(-change)) + "</b>")))
+                .append("<div class=\"card\"><h2>").append(esc(t("{0} against {1}", mon,
+                        I18n.monthName(lang, ym.minusMonths(1).toString())))).append("</h2>")
+                .append(Viz.dumbbell(lang, cats, catsBefore)).append("</div></section>");
 
         // day by day
         long[] daily = in.dailyThisMonth();
@@ -1376,9 +1416,11 @@ public class WebServer implements HttpHandler {
                 spentDays++;
             }
         }
-        b.append("<section class=\"chap\" id=\"r-days\">").append(Chapters.head(3, 5, lastDay == 0 ? "This month has not started."
-                : "Money went out on <b>" + spentDays + " of " + lastDay + "</b> days."))
-                .append("<div class=\"card\"><h2>Day by day</h2>").append(Viz.calendar(daily, ym, lastDay)).append("</div></section>");
+        b.append("<section class=\"chap\" id=\"r-days\">").append(Chapters.head(3, 5, lastDay == 0
+                ? esc(t("This month has not started."))
+                : t("Money went out on {0} days.", "<b>" + t("{0} of {1}", spentDays, lastDay) + "</b>")))
+                .append("<div class=\"card\"><h2>").append(esc(t("Day by day"))).append("</h2>")
+                .append(Viz.calendar(lang, daily, ym, lastDay)).append("</div></section>");
 
         // which app paid
         String[] apps = PaymentApp.ALL;
@@ -1388,19 +1430,19 @@ public class WebServer implements HttpHandler {
         String[] appFig = new String[apps.length];
         int used = 0;
         for (int i = 0; i < apps.length; i++) {
-            appNames[i] = PaymentApp.label(apps[i]);
+            appNames[i] = t(PaymentApp.label(apps[i]));
             inks[i] = Html.appInk(apps[i]);
             appSpent[i] = in.appSpent(apps[i]);
-            int n = in.appCount(apps[i]);
-            appFig[i] = Money.format(appSpent[i]) + " · " + n + (n == 1 ? " payment" : " payments");
+            appFig[i] = Money.format(appSpent[i]) + " · " + t("{0} payments", in.appCount(apps[i]));
             if (appSpent[i] > 0) {
                 used++;
             }
         }
-        b.append("<section class=\"chap\" id=\"r-apps\">").append(Chapters.head(4, 5, used == 0 ? "No payments yet."
-                : "Paid through <b>" + used + (used == 1 ? " app" : " apps") + "</b>."))
-                .append("<div class=\"card\"><h2>Which app paid</h2>")
-                .append(used == 0 ? "<p class=\"muted\">No payments in this month.</p>" : Viz.ranked(appNames, inks, appSpent, appFig))
+        b.append("<section class=\"chap\" id=\"r-apps\">").append(Chapters.head(4, 5, used == 0 ? esc(t("No payments yet."))
+                : t("Paid through {0} apps.", "<b>" + used + "</b>")))
+                .append("<div class=\"card\"><h2>").append(esc(t("Which app paid"))).append("</h2>")
+                .append(used == 0 ? "<p class=\"muted\">" + esc(t("No payments in this month.")) + "</p>"
+                        : Viz.ranked(appNames, inks, appSpent, appFig))
                 .append("</div></section>");
 
         // budgets
@@ -1422,17 +1464,19 @@ public class WebServer implements HttpHandler {
             }
         }
         b.append("<section class=\"chap\" id=\"r-budgets\"").append(over > 0 ? " data-tone=\"warn\"" : "").append(">")
-                .append(Chapters.head(5, 5, budgets.length == 0 ? "No budgets set."
-                        : over == 0 ? "Every budget held." : "<b>" + over + (over == 1 ? " budget" : " budgets") + "</b> went over."))
-                .append("<div class=\"card\"><h2>Budgets</h2>")
-                .append(budgets.length == 0 ? "<p class=\"muted\">No budgets yet. <a href=\"/add#budgets\">Set one</a> and it shows here as a meter.</p>"
-                        : Viz.meters(bc, bs, bl))
+                .append(Chapters.head(5, 5, budgets.length == 0 ? esc(t("No budgets set."))
+                        : over == 0 ? esc(t("Every budget held.")) : t("{0} budgets went over.", "<b>" + over + "</b>")))
+                .append("<div class=\"card\"><h2>").append(esc(t("Budgets"))).append("</h2>")
+                .append(budgets.length == 0 ? "<p class=\"muted\">" + esc(t("No budgets yet.")) + " <a href=\"/add#budgets\">"
+                        + esc(t("Set one and it shows here as a meter.")) + "</a></p>" : Viz.meters(lang, bc, bs, bl))
                 .append("</div></section>");
 
-        b.append("<details class=\"plain\"><summary>").append(esc(t("Read it as text"))).append("</summary>").append(englishNote()).append("<div class=\"card\"><pre>").append(Html.esc(report))
-                .append("</pre></div><p class=\"muted\">Also saved to ").append(Html.esc(file)).append(".</p></details>");
-        b.append(Chapters.rail(lang, new String[][] {{"r-total", t("The month")}, {"r-where", t("Where it went")}, {"r-compare", t("Against last month")},
-            {"r-days", t("Day by day")}, {"r-apps", t("Which app")}, {"r-budgets", t("Budgets")}}));
+        b.append("<details class=\"plain\"><summary>").append(esc(t("Read it as text"))).append("</summary>")
+                .append(englishNote()).append("<div class=\"card\"><pre>").append(esc(report))
+                .append("</pre></div><p class=\"muted\">").append(esc(t("Also saved to {0}.", file))).append("</p></details>");
+        b.append(Chapters.rail(lang, new String[][] {{"r-total", t("The month")}, {"r-where", t("Where it went")},
+            {"r-compare", t("Against last month")}, {"r-days", t("Day by day")}, {"r-apps", t("Which app")},
+            {"r-budgets", t("Budgets")}}));
         return page(t("Report"), name, false, sessions.takeFlash(token), b.toString());
     }
 
@@ -1459,33 +1503,35 @@ public class WebServer implements HttpHandler {
         long spent = ym.isAfter(YearMonth.from(now)) ? 0 : in.monthToDate();
 
         StringBuilder b = new StringBuilder(monthPicker("/advice", month));
-        b.append("<div class=\"grid2 section\"><div class=\"card\"><h2>Income against spending</h2>");
+        b.append("<div class=\"grid2 section\"><div class=\"card\"><h2>").append(esc(t("Income against spending"))).append("</h2>");
         if (income > 0) {
             long kept = income - spent;
-            b.append("<div class=\"rep-hero\" style=\"grid-template-columns:1fr\"><div><span class=\"k\">")
-                    .append(kept >= 0 ? "Left of your income" : "Spent beyond your income").append("</span><div class=\"big\">")
-                    .append("<small>RM</small>").append(Html.esc(Money.format(Math.abs(kept)).substring(2))).append("</div>")
-                    .append("<span class=\"cap\">Savings rate ").append(kept <= 0 ? 0 : kept * 100 / income).append("%</span></div></div>")
-                    .append("<div class=\"meters\">").append(Viz.meter("Spent", spent, income, "of your income")).append("</div>");
+            b.append("<div class=\"rep-hero one\"><div><span class=\"k\">")
+                    .append(esc(kept >= 0 ? t("Left of your income") : t("Spent beyond your income")))
+                    .append("</span><div class=\"big\"><small>RM</small>").append(esc(Money.format(Math.abs(kept)).substring(2)))
+                    .append("</div><span class=\"cap\">").append(esc(t("Savings rate {0}%", kept <= 0 ? 0 : kept * 100 / income)))
+                    .append("</span></div></div><div class=\"meters\">")
+                    .append(Viz.meter(lang, t("Spent"), spent, income, t("of your income"))).append("</div>");
         } else {
-            b.append("<p class=\"muted\">Set your monthly income in <a href=\"/settings\">Settings</a> to see how much of it is left ")
-                    .append("and your savings rate.</p>");
+            b.append("<p class=\"muted\"><a href=\"/settings\">").append(esc(t("Tip: set your monthly income in "
+                    + "Settings to see your savings rate and savings tips."))).append("</a></p>");
         }
-        b.append("</div><div class=\"card\"><h2>Where it went</h2>").append(Viz.split(in.categoryMonthToDate()))
-                .append("</div></div>");
+        b.append("</div><div class=\"card\"><h2>").append(esc(t("Where it went"))).append("</h2>")
+                .append(Viz.split(lang, in.categoryMonthToDate())).append("</div></div>");
 
-        b.append("<div class=\"card\"><h2>What to try</h2><p class=\"muted\">").append(Html.esc(source)).append("</p>").append(englishNote()).append("<ol class=\"tips\">");
+        b.append("<div class=\"card\"><h2>").append(esc(t("What to try"))).append("</h2><p class=\"muted\">").append(esc(source))
+                .append("</p>").append(englishNote()).append("<ol class=\"tips\">");
         String[] lines = advice.split("\r?\n");
         int shown = 0;
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i].trim().replace("**", "").replaceFirst("^([-*\u2022]|[0-9]+[.)])[ \t]*", "");
             if (!line.isEmpty()) {
-                b.append("<li><span>").append(Html.esc(line)).append("</span></li>");
+                b.append("<li><span>").append(esc(line)).append("</span></li>");
                 shown++;
             }
         }
         if (shown == 0) {
-            b.append("<li><span>No tips for this month yet.</span></li>");
+            b.append("<li><span>").append(esc(t("No tips for this month yet."))).append("</span></li>");
         }
         b.append("</ol></div>");
         return page(t("Advice"), name, false, sessions.takeFlash(token), b.toString());

@@ -14,74 +14,63 @@ import java.util.Locale;
  *
  * Rules kept throughout: each category keeps one fixed colour (--c1..--c7, checked for colour-blind
  * separation in light and dark), magnitude uses one blue ramp, text stays in text colours, every
- * mark names its value on hover (data-tip) and in its accessible name, and the page keeps a table
- * or the plain report as the readable twin. --v (from the scroll layer) builds each figure in.
+ * mark names its value on hover or tap (data-tip) and in its accessible name, and the page keeps a
+ * table or the plain report as the readable twin. --v (from the scroll layer) builds each figure in.
+ * Every text goes through I18n, so the figures read in English, Chinese or Malay.
  */
 public class Viz {
 
-    /** Percent with no decimals, for widths and labels. */
+    /** Percent with two decimals, for widths and positions. */
     private static String pct(double fraction) {
         return String.format(Locale.ROOT, "%.2f", Math.max(0, fraction) * 100);
+    }
+
+    private static String t(String lang, String english, Object... args) {
+        return I18n.t(lang, english, args);
+    }
+
+    private static String esc(String s) {
+        return Html.esc(s);
     }
 
     /**
      * One whole split into its parts: a tall bar, each category its own block with its share printed
      * where it fits, and a legend of names. Categories are in Category.EXPENSE order.
      */
-    public static String split(long[] perCategory) {
+    public static String split(String lang, long[] perCategory) {
         long total = 0;
         for (int i = 0; i < perCategory.length; i++) {
             total += perCategory[i];
         }
         if (total <= 0) {
-            return "<p class=\"muted\">No spending in this month.</p>";
+            return "<p class=\"muted\">" + esc(t(lang, "No spending in this month.")) + "</p>";
         }
         StringBuilder bar = new StringBuilder();
         StringBuilder key = new StringBuilder("<ul class=\"split-key\">");
-        StringBuilder name = new StringBuilder("Spending by category: ");
-        int i0 = 0;
+        StringBuilder name = new StringBuilder(t(lang, "Spending by category")).append(": ");
+        int shown = 0;
         for (int i = 0; i < perCategory.length; i++) {
             if (perCategory[i] <= 0) {
                 continue;
             }
             long share = Charts.percent(perCategory[i], total);
-            String label = Category.label(Category.EXPENSE[i]);
+            String label = I18n.category(lang, Category.EXPENSE[i]);
+            String says = label + ": " + Money.format(perCategory[i]) + " (" + share + "%)";
             bar.append("<span class=\"sb k").append(i + 1).append("\" style=\"flex-grow:").append(perCategory[i])
-                    .append("\" data-tip=\"").append(Html.esc(label)).append(": ").append(Money.format(perCategory[i]))
-                    .append(" (").append(share).append("%)\">").append(share >= 8 ? "<b>" + share + "%</b>" : "").append("</span>");
-            key.append("<li><i class=\"k").append(i + 1).append("\"></i>").append(Html.esc(label)).append("</li>");
-            name.append(i0++ == 0 ? "" : ", ").append(label).append(' ').append(Money.format(perCategory[i]))
-                    .append(" (").append(share).append("%)");
+                    .append("\" data-tip=\"").append(esc(says)).append("\">")
+                    .append(share >= 8 ? "<b>" + share + "%</b>" : "").append("</span>");
+            key.append("<li><i class=\"k").append(i + 1).append("\"></i>").append(esc(label)).append("</li>");
+            name.append(shown++ == 0 ? "" : ", ").append(says);
         }
-        return "<div class=\"split\" role=\"img\" aria-label=\"" + Html.esc(name.toString()) + "\">" + bar + "</div>"
+        return "<div class=\"split\" role=\"img\" aria-label=\"" + esc(name.toString()) + "\">" + bar + "</div>"
                 + key.append("</ul>");
-    }
-
-    /** The same split as a thin bar with no text, for above a list that names the parts already. */
-    public static String thinSplit(long[] perCategory) {
-        long total = 0;
-        for (int i = 0; i < perCategory.length; i++) {
-            total += perCategory[i];
-        }
-        if (total <= 0) {
-            return "";
-        }
-        StringBuilder b = new StringBuilder("<div class=\"split thin\" aria-hidden=\"true\">");
-        for (int i = 0; i < perCategory.length; i++) {
-            if (perCategory[i] > 0) {
-                b.append("<span class=\"sb k").append(i + 1).append("\" style=\"flex-grow:").append(perCategory[i])
-                        .append("\" data-tip=\"").append(Html.esc(Category.label(Category.EXPENSE[i]))).append(": ")
-                        .append(Money.format(perCategory[i])).append("\"></span>");
-            }
-        }
-        return b.append("</div>").toString();
     }
 
     /**
      * Each category this month against last month on one shared axis: a hollow dot for last month, a
      * filled dot for this month and a line between them, largest first.
      */
-    public static String dumbbell(long[] now, long[] before) {
+    public static String dumbbell(String lang, long[] now, long[] before) {
         int n = now.length;
         Integer[] order = new Integer[n];
         long max = 0;
@@ -94,46 +83,48 @@ public class Viz {
             }
         }
         if (rows == 0 || max <= 0) {
-            return "<p class=\"muted\">Nothing to compare yet.</p>";
+            return "<p class=\"muted\">" + esc(t(lang, "Nothing to compare yet.")) + "</p>";
         }
         java.util.Arrays.sort(order, (a, b) -> Long.compare(now[b], now[a]));
-        StringBuilder b = new StringBuilder("<div class=\"legend-row\"><span><i class=\"dot now\"></i>This month</span>")
-                .append("<span><i class=\"dot before\"></i>Last month</span></div><div class=\"db\">");
+        StringBuilder b = new StringBuilder("<div class=\"legend-row\"><span><i class=\"dot now\"></i>")
+                .append(esc(t(lang, "This month"))).append("</span><span><i class=\"dot before\"></i>")
+                .append(esc(t(lang, "Last month"))).append("</span></div><div class=\"db\">");
         for (int k = 0; k < n; k++) {
             int i = order[k];
             if (now[i] <= 0 && before[i] <= 0) {
                 continue;
             }
-            String label = Category.label(Category.EXPENSE[i]);
+            String label = I18n.category(lang, Category.EXPENSE[i]);
             double a = (double) before[i] / max;
             double c = (double) now[i] / max;
             String change;
             if (before[i] <= 0) {
-                change = "<span class=\"chg\">new</span>";
+                change = "<span class=\"chg\">" + esc(t(lang, "new")) + "</span>";
             } else {
                 long p = (now[i] - before[i]) * 100 / before[i];
-                change = p == 0 ? "<span class=\"chg\">same</span>" : "<span class=\"chg " + (p > 0 ? "up\">&#9650; " + p
-                        : "down\">&#9660; " + (-p)) + "%</span>";
+                change = p == 0 ? "<span class=\"chg\">" + esc(t(lang, "same")) + "</span>"
+                        : "<span class=\"chg " + (p > 0 ? "up\">&#9650; " + p : "down\">&#9660; " + (-p)) + "%</span>";
             }
             b.append("<div class=\"db-row\"><span class=\"db-name\"><i class=\"k").append(i + 1).append("\"></i>")
-                    .append(Html.esc(label)).append("</span><span class=\"db-track\" role=\"img\" aria-label=\"")
-                    .append(Html.esc(label)).append(": ").append(Money.format(now[i])).append(" this month, ")
-                    .append(Money.format(before[i])).append(" last month\"><i class=\"db-line\" style=\"left:")
+                    .append(esc(label)).append("</span><span class=\"db-track\" role=\"img\" aria-label=\"")
+                    .append(esc(t(lang, "{0}: {1} this month, {2} last month", label, Money.format(now[i]),
+                            Money.format(before[i])))).append("\"><i class=\"db-line\" style=\"left:")
                     .append(pct(Math.min(a, c))).append("%;width:").append(pct(Math.abs(c - a))).append("%\"></i>")
-                    .append("<i class=\"dot before\" style=\"left:").append(pct(a)).append("%\" data-tip=\"").append(Html.esc(label))
-                    .append(", last month: ").append(Money.format(before[i])).append("\"></i>")
-                    .append("<i class=\"dot now\" style=\"left:").append(pct(c)).append("%\" data-tip=\"").append(Html.esc(label))
-                    .append(", this month: ").append(Money.format(now[i])).append("\"></i></span><span class=\"db-val\"><b>")
-                    .append(Money.format(now[i])).append("</b>").append(change).append("</span></div>");
+                    .append("<i class=\"dot before\" style=\"left:").append(pct(a)).append("%\" data-tip=\"")
+                    .append(esc(label + " · " + t(lang, "Last month") + ": " + Money.format(before[i]))).append("\"></i>")
+                    .append("<i class=\"dot now\" style=\"left:").append(pct(c)).append("%\" data-tip=\"")
+                    .append(esc(label + " · " + t(lang, "This month") + ": " + Money.format(now[i])))
+                    .append("\"></i></span><span class=\"db-val\"><b>").append(Money.format(now[i])).append("</b>")
+                    .append(change).append("</span></div>");
         }
         return b.append("</div>").toString();
     }
 
     /**
      * The month as a calendar, Monday first: each day shaded by how much was spent (one blue, four
-     * steps, darker is more), days with no spending left open, days still to come faint.
+     * steps, darker is more), days with no spending left open, days still to come hatched.
      */
-    public static String calendar(long[] daily, YearMonth ym, int lastDay) {
+    public static String calendar(String lang, long[] daily, YearMonth ym, int lastDay) {
         long max = 0;
         int biggest = -1;
         for (int i = 0; i < daily.length && i < lastDay; i++) {
@@ -142,12 +133,13 @@ public class Viz {
                 biggest = i;
             }
         }
-        String mon = ym.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH);
-        StringBuilder b = new StringBuilder("<div class=\"cal\" role=\"img\" aria-label=\"Spending per day in ")
-                .append(Html.esc(mon)).append(", darker is more\">");
+        int m = ym.getMonthValue();
+        StringBuilder b = new StringBuilder("<div class=\"cal\" role=\"img\" aria-label=\"")
+                .append(esc(t(lang, "Spending per day in {0}, darker is more", I18n.monthName(lang, ym.toString()))))
+                .append("\">");
         String[] heads = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
         for (int i = 0; i < heads.length; i++) {
-            b.append("<span class=\"cal-h\">").append(heads[i]).append("</span>");
+            b.append("<span class=\"cal-h\">").append(esc(t(lang, heads[i]))).append("</span>");
         }
         int lead = ym.atDay(1).getDayOfWeek().getValue() - 1;
         for (int i = 0; i < lead; i++) {
@@ -156,56 +148,58 @@ public class Viz {
         int days = ym.lengthOfMonth();
         for (int d = 1; d <= days; d++) {
             long v = d - 1 < daily.length ? daily[d - 1] : 0;
+            String day = I18n.dayMonth(lang, m, d);
             String cls;
             String tip;
             if (d > lastDay) {
                 cls = "future";
-                tip = d + " " + mon + ": still to come";
+                tip = day + ": " + t(lang, "still to come");
             } else if (v <= 0 || max <= 0) {
                 cls = "zero";
-                tip = d + " " + mon + ": nothing spent";
+                tip = day + ": " + t(lang, "nothing spent");
             } else {
                 int step = (int) Math.min(4, Math.max(1, Math.ceil(4.0 * v / max)));
                 cls = "q" + step + (d - 1 == biggest ? " top" : "");
-                tip = d + " " + mon + ": " + Money.format(v);
+                tip = day + ": " + Money.format(v);
             }
             b.append("<span class=\"cal-c ").append(cls).append("\" style=\"--i:")
                     .append(String.format(Locale.ROOT, "%.3f", (double) (d - 1) / Math.max(1, days - 1)))
-                    .append("\" data-tip=\"").append(tip).append("\"><small>").append(d).append("</small></span>");
+                    .append("\" data-tip=\"").append(esc(tip)).append("\"><small>").append(d).append("</small></span>");
         }
-        b.append("</div><div class=\"cal-key\"><span>Less</span><i class=\"q1\"></i><i class=\"q2\"></i><i class=\"q3\"></i>")
-                .append("<i class=\"q4\"></i><span>More</span>");
+        b.append("</div><div class=\"cal-key\"><span>").append(esc(t(lang, "Less")))
+                .append("</span><i class=\"q1\"></i><i class=\"q2\"></i><i class=\"q3\"></i><i class=\"q4\"></i><span>")
+                .append(esc(t(lang, "More"))).append("</span>");
         if (biggest >= 0) {
-            b.append("<span class=\"cal-top\">Biggest day: <b>").append(biggest + 1).append(' ').append(Html.esc(mon))
-                    .append(", ").append(Money.format(max)).append("</b></span>");
+            b.append("<span class=\"cal-top\">").append(esc(t(lang, "Biggest day"))).append(": <b>")
+                    .append(esc(I18n.dayMonth(lang, m, biggest + 1))).append(", ").append(Money.format(max)).append("</b></span>");
+        }
+        return b.append("</div>").toString();
+    }
+
+    /** Budgets as meters, one row per budget (see meter). */
+    public static String meters(String lang, String[] categories, long[] spent, long[] limits) {
+        StringBuilder b = new StringBuilder("<div class=\"meters\">");
+        for (int i = 0; i < categories.length; i++) {
+            b.append(meter(lang, I18n.category(lang, categories[i]), spent[i], limits[i], t(lang, "of the budget")));
         }
         return b.append("</div>").toString();
     }
 
     /**
-     * Budgets as meters: spent against the limit on a track of the same hue; the fill turns amber at
-     * 80% and red past the limit, and the words say so too.
+     * One meter row: spent against a limit on a track of the same hue; the fill turns amber at 80% and
+     * red past the limit, and the words say so too (never colour alone).
      */
-    public static String meters(String[] categories, long[] spent, long[] limits) {
-        StringBuilder b = new StringBuilder("<div class=\"meters\">");
-        for (int i = 0; i < categories.length; i++) {
-            b.append(meter(Category.label(categories[i]), spent[i], limits[i], "of the budget"));
-        }
-        return b.append("</div>").toString();
-    }
-
-    /** One meter row: spent against a limit, named, with the figure and what is left in words. */
-    public static String meter(String label, long spent, long limit, String ofWhat) {
+    public static String meter(String lang, String label, long spent, long limit, String ofWhat) {
         long used = limit <= 0 ? 0 : spent * 100 / limit;
         String state = used > 100 ? "over" : used >= 80 ? "near" : "ok";
-        String words = used > 100 ? "&#9888; Over by " + Money.format(spent - limit)
-                : used >= 80 ? "&#9888; " + Money.format(limit - spent) + " left"
-                : Money.format(limit - spent) + " left";
-        return "<div class=\"meter " + state + "\"><span class=\"m-name\">" + Html.esc(label)
-                + "</span><span class=\"m-track\" role=\"img\" aria-label=\"" + Html.esc(label) + ": " + Money.format(spent)
-                + " of " + Money.format(limit) + ", " + used + "%\" data-tip=\"" + Html.esc(label) + ": " + used + "% "
-                + Html.esc(ofWhat) + "\"><i style=\"width:" + Math.min(100, used) + "%\"></i></span><span class=\"m-fig\">"
-                + Money.format(spent) + " <span class=\"muted\">of " + Money.format(limit) + "</span><span class=\"m-say\">"
+        String words = used > 100 ? "&#9888; " + esc(t(lang, "Over by {0}", Money.format(spent - limit)))
+                : used >= 80 ? "&#9888; " + esc(t(lang, "{0} left", Money.format(limit - spent)))
+                : esc(t(lang, "{0} left", Money.format(limit - spent)));
+        return "<div class=\"meter " + state + "\"><span class=\"m-name\">" + esc(label)
+                + "</span><span class=\"m-track\" role=\"img\" aria-label=\"" + esc(label + ": " + Money.format(spent)
+                + " / " + Money.format(limit) + ", " + used + "%") + "\" data-tip=\"" + esc(label + ": " + used + "% "
+                + ofWhat) + "\"><i style=\"width:" + Math.min(100, used) + "%\"></i></span><span class=\"m-fig\">"
+                + Money.format(spent) + " <span class=\"muted\">/ " + Money.format(limit) + "</span><span class=\"m-say\">"
                 + words + "</span></span></div>";
     }
 
@@ -231,10 +225,10 @@ public class Viz {
             }
             b.append("<div class=\"rk-row\"><span class=\"rk-name\">")
                     .append(swatches == null ? "" : "<i style=\"background:" + swatches[i] + "\"></i>")
-                    .append(Html.esc(names[i])).append("</span><span class=\"rk-bar\"><i style=\"width:")
-                    .append(pct(max <= 0 ? 0 : (double) values[i] / max)).append("%\" data-tip=\"").append(Html.esc(names[i]))
-                    .append(": ").append(Html.esc(figures[i])).append("\"></i></span><span class=\"rk-fig\">")
-                    .append(Html.esc(figures[i])).append("</span></div>");
+                    .append(esc(names[i])).append("</span><span class=\"rk-bar\"><i style=\"width:")
+                    .append(pct(max <= 0 ? 0 : (double) values[i] / max)).append("%\" data-tip=\"")
+                    .append(esc(names[i] + ": " + figures[i])).append("\"></i></span><span class=\"rk-fig\">")
+                    .append(esc(figures[i])).append("</span></div>");
         }
         return b.append("</div>").toString();
     }
@@ -243,18 +237,24 @@ public class Viz {
      * The next 30 days as a strip, one lane per subscription, a dot on the day it is expected to charge.
      * dates are ISO dates (yyyy-mm-dd); a date outside the window is left out.
      */
-    public static String timeline(String[] names, String[] dates, long[] amounts, LocalDate from) {
+    public static String timeline(String lang, String[] names, String[] dates, long[] amounts, LocalDate from) {
         int span = 30;
         StringBuilder b = new StringBuilder("<div class=\"tl\"><div class=\"tl-axis\"><span></span><span class=\"tl-scale\">");
         for (int d = 0; d <= span; d += 7) {
             LocalDate day = from.plusDays(d);
-            b.append("<em style=\"left:").append(pct((double) d / span)).append("%\">").append(d == 0 ? "Today"
-                    : day.getDayOfMonth() + " " + day.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH))
+            b.append("<em style=\"left:").append(pct((double) d / span)).append("%\">")
+                    .append(esc(d == 0 ? t(lang, "Today") : I18n.dayMonth(lang, day.getMonthValue(), day.getDayOfMonth())))
                     .append("</em>");
         }
-        b.append("</span></div>");
+        b.append("</span><span></span></div>");
         int shown = 0;
-        for (int i = 0; i < names.length; i++) {
+        Integer[] order = new Integer[names.length];
+        for (int i = 0; i < order.length; i++) {
+            order[i] = i;
+        }
+        java.util.Arrays.sort(order, (x, y) -> String.valueOf(dates[x]).compareTo(String.valueOf(dates[y])));
+        for (int k = 0; k < order.length; k++) {
+            int i = order[k];
             LocalDate when;
             try {
                 when = LocalDate.parse(dates[i]);
@@ -266,15 +266,16 @@ public class Viz {
                 continue;
             }
             shown++;
-            b.append("<div class=\"tl-row\"><span class=\"tl-name\">").append(Html.esc(names[i])).append("</span>")
-                    .append("<span class=\"tl-lane\"><i style=\"left:").append(pct((double) d / span)).append("%\" data-tip=\"")
-                    .append(Html.esc(names[i])).append(": about ").append(Money.format(amounts[i])).append(" around ")
-                    .append(when.getDayOfMonth()).append(' ')
-                    .append(when.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH))
+            String day = I18n.dayMonth(lang, when.getMonthValue(), when.getDayOfMonth());
+            b.append("<div class=\"tl-row\"><span class=\"tl-name\">").append(esc(names[i])).append("</span>")
+                    .append("<span class=\"tl-lane\" role=\"img\" aria-label=\"")
+                    .append(esc(t(lang, "{0}: about {1} around {2}", names[i], Money.format(amounts[i]), day)))
+                    .append("\"><i style=\"left:").append(pct((double) d / span)).append("%\" data-tip=\"")
+                    .append(esc(t(lang, "{0}: about {1} around {2}", names[i], Money.format(amounts[i]), day)))
                     .append("\"></i></span><span class=\"tl-fig\">").append(Money.format(amounts[i])).append("</span></div>");
         }
         if (shown == 0) {
-            b.append("<p class=\"muted\">No charges expected in the next 30 days.</p>");
+            b.append("<p class=\"muted\">").append(esc(t(lang, "No charges expected in the next 30 days."))).append("</p>");
         }
         return b.append("</div>").toString();
     }
@@ -373,7 +374,7 @@ public class Viz {
             .tl-lane i{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--mark);
             box-shadow:0 0 0 2px var(--sheet);cursor:crosshair;transform:scale(var(--v,1))}
             .tl-fig{text-align:right;font-weight:700;white-space:nowrap}
-            @media (max-width:640px){.tl-axis{grid-template-columns:1fr}.tl-axis>span:first-child{display:none}
+            @media (max-width:640px){.tl-axis{grid-template-columns:1fr}.tl-axis>span:not(.tl-scale){display:none}
             .tl-row{grid-template-columns:1fr auto;padding:6px 0}.tl-lane{grid-column:1/-1;grid-row:2}}
 
             /* report hero and advice */
@@ -382,6 +383,7 @@ public class Viz {
             .rep-hero .big small{font-size:.36em;vertical-align:.9em;margin-right:.1em;letter-spacing:0}
             .rep-hero .cap{display:block;color:var(--muted);font-size:14px;margin-top:8px}
             .rep-hero .tiles{margin:0}
+            .rep-hero.one{grid-template-columns:1fr}
             @media (max-width:860px){.rep-hero{grid-template-columns:1fr}}
             details.plain{margin:4px 0 20px}details.plain summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
             .tips{list-style:none;margin:0;padding:0;counter-reset:t;display:grid;gap:10px}

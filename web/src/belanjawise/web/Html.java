@@ -239,10 +239,14 @@ public final class Html {
             face.addEventListener('pointerleave',function(){face.classList.remove('lit');if(ros)ros.style.transform=''})}
             var tip=document.createElement('div');tip.className='tip';tip.setAttribute('aria-hidden','true');document.body.appendChild(tip);
             var mark=function(e){return e.target.closest?e.target.closest('svg .mark,svg .seg,[data-tip]'):null};
-            document.addEventListener('pointerover',function(e){var t=mark(e);if(!t)return;var ti=t.querySelector('title');
-            if(ti){t.setAttribute('data-tip',ti.textContent);ti.remove()}if(t.getAttribute('data-tip')){tip.textContent=t.getAttribute('data-tip');tip.classList.add('on')}});
-            document.addEventListener('pointermove',function(e){if(tip.classList.contains('on')){tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'}});
-            document.addEventListener('pointerout',function(e){if(mark(e))tip.classList.remove('on')});
+            var show=function(t,x,y){var ti=t.querySelector('title');if(ti){t.setAttribute('data-tip',ti.textContent);ti.remove()}
+            var s=t.getAttribute('data-tip');if(!s)return false;tip.textContent=s;var w=tip.offsetWidth/2+8;tip.style.left=Math.min(Math.max(x,w),innerWidth-w)+'px';tip.style.top=Math.max(y,tip.offsetHeight+24)+'px';tip.classList.add('on');return true};
+            document.addEventListener('pointerover',function(e){if(e.pointerType!=='mouse')return;var t=mark(e);if(t)show(t,e.clientX,e.clientY)});
+            document.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'&&tip.classList.contains('on')){tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px'}});
+            document.addEventListener('pointerout',function(e){if(e.pointerType==='mouse'&&mark(e))tip.classList.remove('on')});
+            /* touch: a tap shows the value and keeps it until the next tap or a scroll */
+            document.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse')return;var t=mark(e);if(!(t&&show(t,e.clientX,e.clientY)))tip.classList.remove('on')});
+            window.addEventListener('scroll',function(){tip.classList.remove('on')},{passive:true});
             document.addEventListener('keydown',function(e){var q=document.getElementById('tx-q');var a=document.activeElement;
             if(e.key==='/'&&q&&!/INPUT|TEXTAREA|SELECT/.test(a.tagName)){e.preventDefault();q.focus()}});
             })();
