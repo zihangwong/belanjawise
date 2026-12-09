@@ -72,21 +72,25 @@ final class Glass {
     }
 
     static final String CSS = """
-            body.app{--mist:#eef4f1;--mint:#2fa77a;--mint-deep:#14704f;--mint-soft:#d3eee2;
+            body.app{--mist:#f5f6f1;--mint:#3f9f7c;--mint-deep:#1f6b52;--mint-soft:#dcefe5;
+            --b1:#86d4b4;--b2:#b5dcd8;--b3:#f1dcb2;--b4:#e4f1e9;--btn-a:#2f8466;--btn-b:#1d5c46;--orb-a:#3a8f71;--orb-b:#174a3a;
+            --dk-a:rgba(40,112,86,.94);--dk-b:rgba(22,72,56,.96);
             --g-hi:rgba(255,255,255,.35);--g-top:rgba(255,255,255,.46);--g-mid:rgba(255,255,255,.16);--g-end:rgba(255,255,255,.30);
             --g-spec:rgba(255,255,255,.95);--g-spec2:rgba(255,255,255,.55);--g-glow:rgba(255,255,255,.38);--g-shadow:rgba(8,50,36,.20);
-            --g-cell:rgba(255,255,255,.4);--blob:.62;
+            --g-cell:rgba(255,255,255,.4);--blob:.42;
             background:var(--mist);padding-bottom:calc(112px + env(safe-area-inset-bottom))}
             @media (prefers-color-scheme:dark){body.app{--mist:#0a1311;--mint:#4fc896;--mint-deep:#7fe0b4;--mint-soft:#163329;
+            --b1:#34c38f;--b2:#5bd1e6;--b3:#9be15d;--b4:#cdefe0;--btn-a:#22342e;--btn-b:#0b1311;--orb-a:#2c3f39;--orb-b:#0b1311;
+            --dk-a:rgba(30,52,45,.82);--dk-b:rgba(6,14,12,.9);
             --g-hi:rgba(255,255,255,.08);--g-top:rgba(255,255,255,.13);--g-mid:rgba(255,255,255,.04);--g-end:rgba(255,255,255,.08);
             --g-spec:rgba(255,255,255,.42);--g-spec2:rgba(255,255,255,.14);--g-glow:rgba(255,255,255,.05);--g-shadow:rgba(0,0,0,.5);
             --g-cell:rgba(255,255,255,.06);--blob:.32}}
             body.app .g-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
             body.app .g-bg i{position:absolute;border-radius:50%;filter:blur(48px);opacity:var(--blob)}
-            body.app .g-bg .b1{width:62vw;height:62vw;right:-14vw;top:12vh;background:#34c38f}
-            body.app .g-bg .b2{width:60vw;height:60vw;left:-24vw;top:46vh;background:#5bd1e6}
-            body.app .g-bg .b3{width:56vw;height:56vw;right:-10vw;top:70vh;background:#9be15d}
-            body.app .g-bg .b4{width:70vw;height:70vw;left:10vw;top:-24vh;background:#cdefe0}
+            body.app .g-bg .b1{width:62vw;height:62vw;right:-14vw;top:12vh;background:var(--b1)}
+            body.app .g-bg .b2{width:60vw;height:60vw;left:-24vw;top:46vh;background:var(--b2)}
+            body.app .g-bg .b3{width:56vw;height:56vw;right:-10vw;top:70vh;background:var(--b3)}
+            body.app .g-bg .b4{width:70vw;height:70vw;left:10vw;top:-24vh;background:var(--b4)}
 
             /* the glass itself */
             body.app .glass,body.app .card,body.app .tiles,body.app .flash,body.app .warn,body.app .dash-note{position:relative;border:0;border-radius:24px;
@@ -95,11 +99,11 @@ final class Glass {
             box-shadow:inset 1.5px 1.5px 0 var(--g-spec),inset -1px -1.5px 0 var(--g-spec2),inset 0 0 22px var(--g-glow),0 16px 32px -12px var(--g-shadow)}
             body.app .liquid{-webkit-backdrop-filter:blur(3px) saturate(190%);backdrop-filter:url(#bw-refract) blur(3px) saturate(190%)}
             body.app .glass.dark{color:#f3f7f5;background:radial-gradient(90% 55% at 15% 0%,rgba(124,203,166,.18),transparent 65%),
-            linear-gradient(135deg,rgba(30,52,45,.82),rgba(6,14,12,.9));
+            linear-gradient(135deg,var(--dk-a),var(--dk-b));
             box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.4),inset -1px -1px 0 rgba(255,255,255,.12),inset 0 0 26px rgba(124,203,166,.12),0 24px 40px -14px rgba(4,20,15,.55)}
             body.app .tiles{overflow:hidden}body.app .tile{border-color:rgba(255,255,255,.35)}
-            body.app .warn{color:var(--bad);background:linear-gradient(135deg,rgba(255,226,224,.7),rgba(255,226,224,.35))}
-            @media (prefers-color-scheme:dark){body.app .warn{background:linear-gradient(135deg,rgba(90,30,34,.6),rgba(90,30,34,.3))}}
+            body.app .warn{color:#a3342f;background:linear-gradient(135deg,rgba(255,238,232,.85),rgba(255,244,240,.6))}
+            @media (prefers-color-scheme:dark){body.app .warn{color:var(--bad);background:linear-gradient(135deg,rgba(90,30,34,.6),rgba(90,30,34,.3))}}
             body.app .flash{padding:12px 16px;margin:0 0 16px}
 
             /* shell: brand only on top, tabs at the bottom */
@@ -118,7 +122,7 @@ final class Glass {
 
             /* buttons and fields */
             body.app :is(button,.button):not(.link,.linkish,.chips *){border-radius:999px;border:0;color:#f3f7f5;
-            background:linear-gradient(135deg,#22342e,#0b1311);box-shadow:inset 1px 1px 0 rgba(255,255,255,.3),0 10px 20px -10px rgba(5,25,18,.6)}
+            background:linear-gradient(135deg,var(--btn-a),var(--btn-b));box-shadow:inset 1px 1px 0 rgba(255,255,255,.3),0 10px 20px -10px rgba(5,25,18,.6)}
             body.app :is(button,.button):not(.link,.linkish,.chips *)::before,
             body.app :is(button,.button):not(.link,.linkish,.chips *):not([aria-busy=true])::after{display:none}
             body.app :is(button,.button):not(.link,.linkish,.chips *):is(.secondary,.secondary:hover){color:var(--ink);
@@ -141,7 +145,7 @@ final class Glass {
             body.app .g-tab.on{color:var(--mint-deep);background:linear-gradient(135deg,var(--g-top),var(--g-mid));
             box-shadow:inset 1px 1px 0 var(--g-spec),inset -1px -1px 0 var(--g-spec2)}
             body.app .g-ledger{position:relative;width:62px;height:62px;flex:none;border-radius:50%;display:grid;place-items:center;color:#e9fff4;
-            background:radial-gradient(circle at 35% 30%,#2c3f39,#0b1311 70%);
+            background:radial-gradient(circle at 35% 30%,var(--orb-a),var(--orb-b) 70%);
             box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.35),0 12px 24px -8px rgba(5,25,18,.6),0 0 0 4px rgba(255,255,255,.3)}
             body.app .g-arc{position:absolute;inset:9px;border-radius:50%;background:conic-gradient(from 200deg,#7ce0b2 0 70%,rgba(124,224,178,.15) 70%);
             -webkit-mask:radial-gradient(circle,transparent calc(50% - 3px),#000 calc(50% - 2px));mask:radial-gradient(circle,transparent calc(50% - 3px),#000 calc(50% - 2px))}
