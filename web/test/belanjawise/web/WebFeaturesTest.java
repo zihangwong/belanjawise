@@ -42,6 +42,7 @@ public class WebFeaturesTest {
         File dir = Files.createTempDirectory("bw-web-test").toFile();
         try {
             sessionsSurviveARestart(dir);
+            emailLogin(dir);
             editTransaction(dir);
             budgetAlerts();
             importEachReportsEveryNotification(dir);
@@ -103,6 +104,26 @@ public class WebFeaturesTest {
         check("bad lines are ignored", new TestSessions(new File(dir, "bad.txt"), null).size() == 0);
         Sessions memory = new Sessions();
         check("memory-only sessions still work", "erin".equals(memory.user(memory.start("erin"))));
+    }
+
+    // ----- email login -----
+
+    private static void emailLogin(File dir) {
+        check("a plain email is accepted", WebServer.isEmail("aina@um.edu.my"));
+        check("bad emails are refused", !WebServer.isEmail("aina") && !WebServer.isEmail("@um.my")
+                && !WebServer.isEmail("aina@um") && !WebServer.isEmail("a b@um.my") && !WebServer.isEmail("a@@um.my")
+                && !WebServer.isEmail("a@um.") && !WebServer.isEmail("a|b@um.my"));
+        check("an email login is lower-cased", "aina@um.edu.my".equals(WebServer.loginName("  Aina@UM.edu.my ")));
+        check("an old username keeps its case", "Aina".equals(WebServer.loginName(" Aina ")));
+        check("the greeting uses the part before @", "aina".equals(WebServer.displayName("aina@um.edu.my"))
+                && "ben".equals(WebServer.displayName("ben")));
+        File data = new File(dir, "email");
+        data.mkdirs();
+        WebLedger ledger = new WebLedger(data.getPath(), new File(dir, "no-config.txt").getPath());
+        check("register with an email", ledger.register("aina@um.edu.my", "secret1", "") == null);
+        check("log in with the same email typed in capitals",
+                ledger.login(WebServer.loginName("AINA@um.edu.my"), "secret1") != null);
+        check("the same email cannot register twice", ledger.register("aina@um.edu.my", "x", "") != null);
     }
 
     // ----- editing -----

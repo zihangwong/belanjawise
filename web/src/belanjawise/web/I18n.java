@@ -109,6 +109,11 @@ public final class I18n {
             "BelanjaWise menggabungkan pembayaran Touch 'n Go, ShopeePay, GrabPay, Boost dan bank anda dalam satu lejar, "
                 + "mengasingkan setiap pembayaran mengikut kategori, dan memberi tip bulanan."},
         {"Username", "用户名", "Nama pengguna"},
+        {"Email", "电子邮箱", "E-mel"},
+        {"Older accounts can still log in with their username.", "旧账号仍可用用户名登录。", "Akaun lama masih boleh log masuk dengan nama pengguna."},
+        {"Wrong email or password.", "邮箱或密码错误。", "E-mel atau kata laluan salah."},
+        {"Please enter a valid email address.", "请输入有效的邮箱地址。", "Sila masukkan alamat e-mel yang sah."},
+        {"An account with this email already exists.", "这个邮箱已经注册过了。", "Akaun dengan e-mel ini sudah wujud."},
         {"Password", "密码", "Kata laluan"},
         {"Log in", "登录", "Log masuk"},
         {"New here? Register", "第一次来？注册", "Baru di sini? Daftar"},
