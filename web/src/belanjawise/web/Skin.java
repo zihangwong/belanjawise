@@ -63,14 +63,22 @@ final class Skin {
             .bw-mark{width:32px;height:32px}
             main{padding:14px 18px calc(124px + env(safe-area-inset-bottom))}
             .tabbar{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:6px;border-radius:24px;border:1px solid var(--glass-line);
-            background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
-            box-shadow:var(--glass-hi),0 14px 36px rgba(0,0,0,.18)}
+            background:var(--glass);-webkit-backdrop-filter:blur(34px) saturate(200%);backdrop-filter:blur(34px) saturate(200%);
+            box-shadow:var(--glass-hi),inset 0 -1px 0 rgba(255,255,255,.08),0 16px 40px rgba(0,0,0,.2)}
             .tabbar a{min-height:54px;gap:2px;font-size:10.5px;font-weight:500;color:var(--muted)}
             .tabbar .tab-ic{width:auto;height:28px}
             .tabbar a[aria-current]{color:var(--text)}
             .tabbar a[aria-current] .tab-ic{background:none;color:var(--accent)}
             .tabbar .gi{width:22px;height:22px;stroke-width:1.7}
             .ava{background:var(--accent);color:#fff}
+            .bar-r{display:flex;align-items:center;gap:10px}
+            .theme-tg{width:36px;min-height:36px;background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--glass-hi);
+            -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+            .theme-tg .gi{width:17px;height:17px}
+            .theme-tg .gi+.gi{display:none}
+            [data-theme=dark] .theme-tg .gi{display:none}[data-theme=dark] .theme-tg .gi+.gi{display:block}
+            @media (prefers-color-scheme:dark){:root:not([data-theme]) .theme-tg .gi{display:none}:root:not([data-theme]) .theme-tg .gi+.gi{display:block}}
+            .side-foot{display:grid;justify-items:center;gap:12px}
             .seg{background:color-mix(in srgb,var(--surface-3) 70%,transparent);-webkit-backdrop-filter:blur(22px) saturate(170%);
             backdrop-filter:blur(22px) saturate(170%);box-shadow:var(--glass-hi);border-radius:99px}
             .seg>button,.seg>a{border-radius:99px;font-weight:500}
@@ -146,8 +154,8 @@ final class Skin {
     private static final String HOME = """
             .hero{position:relative;overflow:hidden;border-radius:var(--r-xl);padding:34px 38px 30px;box-shadow:none}
             .hero::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-            background:radial-gradient(120% 80% at 100% 0%,rgba(255,255,255,.2),transparent 55%),linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,0) 32%);
-            box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+            background:radial-gradient(120% 80% at 100% 0%,rgba(255,255,255,.26),transparent 55%),linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 36%);
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.1)}
             .hero>*{position:relative;z-index:1}
             .hero-top h2{color:var(--hero-2);font-size:14px}
             .hero-chip{background:var(--hero-chip);color:var(--hero-chip-ink);font-weight:550;height:28px;padding:0 12px 0 10px;
@@ -181,7 +189,7 @@ final class Skin {
             overflow:hidden;box-shadow:none}
             .kpi.sun{background:var(--sun)}.kpi.paper{background:var(--paper)}
             .kpi.sun::after,.kpi.paper::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-            background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 30%)}
+            background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 34%);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
             .kpi.sun>*,.kpi.paper>*{position:relative;z-index:1}
             .kpi .v{margin:18px 0 8px;line-height:1}
             .kpi .d{color:var(--muted)}
