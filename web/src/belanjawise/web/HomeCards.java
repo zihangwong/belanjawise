@@ -36,7 +36,7 @@ final class HomeCards {
                 : "tight".equals(status) ? t(lang, "Tight") : t(lang, "On track"))).append("</span></div>");
         b.append("<div class=\"sts-big\">").append(MoneyView.signed(s.safe)).append("</div><p class=\"sts-line\">");
         if (s.safe < 0) {
-            b.append(esc(t(lang, "Spending, bills and goal savings are {0} past your income this month.",
+            b.append(esc(t(lang, "Savings, spending and bills are {0} past your income this month.",
                     Money.format(-s.safe))));
         } else if (s.daysLeft <= 1) {
             b.append(esc(t(lang, "All of it is for today, the last day of the month.")));
@@ -50,26 +50,30 @@ final class HomeCards {
         b.append("</p>");
 
         long left = Math.max(0, s.safe);
-        String says = t(lang, "Spent so far") + " " + Money.format(s.spent) + ", " + t(lang, "Bills still due") + " "
-                + Money.format(s.billsDue) + ", " + t(lang, "Goal savings this month") + " " + Money.format(s.goalsDue) + ", "
+        String says = t(lang, "Savings") + " " + Money.format(s.saving) + ", " + t(lang, "Spent so far") + " "
+                + Money.format(s.spent) + ", " + t(lang, "Bills still due") + " " + Money.format(s.billsDue) + ", "
                 + t(lang, "Left") + " " + Money.format(left);
         b.append("<div class=\"sts-bar\" role=\"img\" aria-label=\"").append(esc(says)).append("\">")
-                .append(segment("s", s.spent)).append(segment("b", s.billsDue)).append(segment("g", s.goalsDue))
+                .append(segment("g", s.saving)).append(segment("s", s.spent)).append(segment("b", s.billsDue))
                 .append(segment("l", left)).append("</div>");
 
         b.append("<dl class=\"sts-sum\">");
         String from = SafeToSpend.FROM_SETTINGS.equals(s.incomeBasis) ? t(lang, "Monthly income (from Settings)")
                 : t(lang, "Average received a month (last 3 months)");
         row(b, "", from, "+" + Money.format(s.income), null);
+        String savingLabel = SafeToSpend.SAVE_TARGET.equals(s.savingBasis) ? t(lang, "Your savings target")
+                : SafeToSpend.SAVE_GOALS.equals(s.savingBasis) ? t(lang, "Savings for your goals")
+                : t(lang, "Savings ({0}% of income)", SafeToSpend.DEFAULT_PERCENT);
+        row(b, "g", savingLabel, "−" + Money.format(s.saving), SafeToSpend.SAVE_GOALS.equals(s.savingBasis)
+                ? join(s.goalNames) : null);
         row(b, "s", t(lang, "Spent so far"), "−" + Money.format(s.spent), null);
         if (s.billsDue > 0) {
             row(b, "b", t(lang, "Bills still due"), "−" + Money.format(s.billsDue), join(s.billNames));
         }
-        if (s.goalsDue > 0) {
-            row(b, "g", t(lang, "Goal savings this month"), "−" + Money.format(s.goalsDue), join(s.goalNames));
-        }
         b.append("<div class=\"sts-total\"><dt>").append(esc(t(lang, "Safe to spend"))).append("</dt><dd>")
                 .append(MoneyView.signed(s.safe)).append("</dd></div></dl>");
+        b.append("<p class=\"muted small\"><a href=\"/planning#savings\">").append(esc(SafeToSpend.SAVE_DEFAULT.equals(
+                s.savingBasis) ? t(lang, "Set your own savings target") : t(lang, "Change your savings target"))).append("</a></p>");
         if (SafeToSpend.FROM_RECEIVED.equals(s.incomeBasis)) {
             b.append("<p class=\"muted small\"><a href=\"/settings\">").append(esc(t(lang, "Set your real income in Settings")))
                     .append("</a> ").append(esc(t(lang, "for a more exact number."))).append("</p>");

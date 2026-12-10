@@ -8,10 +8,25 @@ public class ProfileStore {
 
     /** Sets a user's monthly income in sen, replacing an earlier value. */
     public void setIncome(String username, long monthlyIncomeSen) {
+        profiles[findOrAdd(username)].setMonthlyIncomeSen(monthlyIncomeSen);
+    }
+
+    /** Sets a user's monthly savings target in sen; Profile.NOT_SET (or any negative value) clears it. */
+    public void setSavingsTarget(String username, long savingsTargetSen) {
+        profiles[findOrAdd(username)].setSavingsTargetSen(savingsTargetSen);
+    }
+
+    /** The user's monthly savings target in sen, or Profile.NOT_SET if they have not set one. */
+    public long getSavingsTarget(String username) {
+        int index = indexOf(username);
+        return index < 0 ? Profile.NOT_SET : profiles[index].getSavingsTargetSen();
+    }
+
+    /** The position of the user's profile, after adding an empty one if they had none. */
+    private int findOrAdd(String username) {
         int index = indexOf(username);
         if (index >= 0) {
-            profiles[index].setMonthlyIncomeSen(monthlyIncomeSen);
-            return;
+            return index;
         }
         if (count == profiles.length) {
             Profile[] bigger = new Profile[profiles.length * 2];
@@ -20,8 +35,9 @@ public class ProfileStore {
             }
             profiles = bigger;
         }
-        profiles[count] = new Profile(username, monthlyIncomeSen);
+        profiles[count] = new Profile(username, 0);
         count++;
+        return count - 1;
     }
 
     /** The user's monthly income in sen, or 0 if they have not entered one. */
