@@ -80,12 +80,6 @@ final class Glass {
             --g-spec:rgba(255,255,255,.95);--g-spec2:rgba(255,255,255,.55);--g-glow:rgba(255,255,255,.38);--g-shadow:rgba(8,50,36,.20);
             --g-cell:rgba(255,255,255,.4);--blob:.42;
             background:var(--mist);padding-bottom:calc(112px + env(safe-area-inset-bottom))}
-            @media (prefers-color-scheme:dark){body.app{--mist:#0a1311;--mint:#4fc896;--mint-deep:#7fe0b4;--mint-soft:#163329;
-            --b1:#34c38f;--b2:#5bd1e6;--b3:#9be15d;--b4:#cdefe0;--btn-a:#22342e;--btn-b:#0b1311;--orb-a:#2c3f39;--orb-b:#0b1311;
-            --dk-a:rgba(30,52,45,.82);--dk-b:rgba(6,14,12,.9);
-            --g-hi:rgba(255,255,255,.08);--g-top:rgba(255,255,255,.13);--g-mid:rgba(255,255,255,.04);--g-end:rgba(255,255,255,.08);
-            --g-spec:rgba(255,255,255,.42);--g-spec2:rgba(255,255,255,.14);--g-glow:rgba(255,255,255,.05);--g-shadow:rgba(0,0,0,.5);
-            --g-cell:rgba(255,255,255,.06);--blob:.32}}
             body.app .g-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
             body.app .g-bg i{position:absolute;border-radius:50%;filter:blur(48px);opacity:var(--blob)}
             body.app .g-bg .b1{width:62vw;height:62vw;right:-14vw;top:12vh;background:var(--b1)}
@@ -104,7 +98,6 @@ final class Glass {
             box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.4),inset -1px -1px 0 rgba(255,255,255,.12),inset 0 0 26px rgba(124,203,166,.12),0 24px 40px -14px rgba(4,20,15,.55)}
             body.app .tiles{overflow:hidden}body.app .tile{border-color:rgba(255,255,255,.35)}
             body.app .warn{color:#a3342f;background:linear-gradient(135deg,rgba(255,238,232,.85),rgba(255,244,240,.6))}
-            @media (prefers-color-scheme:dark){body.app .warn{color:var(--bad);background:linear-gradient(135deg,rgba(90,30,34,.6),rgba(90,30,34,.3))}}
             body.app .flash{padding:12px 16px;margin:0 0 16px}
 
             /* shell: brand only on top, tabs at the bottom */
@@ -133,8 +126,6 @@ final class Glass {
             body.app :is(button,.button):not(.link,.linkish,.chips *).danger{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1.5px var(--bad)}
             body.app input,body.app select,body.app textarea{border-radius:14px;border:0;background:var(--g-cell);
             box-shadow:inset 1px 1px 0 var(--g-spec2),inset 0 0 0 1px rgba(15,26,23,.08)}
-            @media (prefers-color-scheme:dark){
-            body.app input,body.app select,body.app textarea{box-shadow:inset 1px 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.1)}}
 
             /* tab bar */
             body.app .g-tabs{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;height:72px;

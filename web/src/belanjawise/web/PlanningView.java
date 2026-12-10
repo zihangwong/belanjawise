@@ -31,8 +31,7 @@ final class PlanningView {
 
     /** The whole page body. whatIfCategory is null when the what-if form was not sent. */
     static String page(String lang, UserData d, String whatIfCategory, int whatIfCut) {
-        StringBuilder b = new StringBuilder("<h1>").append(esc(t(lang, "Planning"))).append("</h1><p class=\"muted\">")
-                .append(esc(t(lang, "Budgets, savings goals and what-if, worked out from your own spending."))).append("</p>");
+        StringBuilder b = new StringBuilder("<h1>").append(esc(t(lang, "Planning"))).append("</h1>");
         b.append(savings(lang, d));
         b.append(budgets(lang, d));
         b.append(goals(lang, d));
@@ -42,28 +41,32 @@ final class PlanningView {
 
     // ----- savings -----
 
-    /** The monthly savings target: what is kept aside before anything is safe to spend, and the form to change it. */
+    /** The month's plan: a spending limit (students, allowances) or a savings target kept aside from the income. */
     private static String savings(String lang, UserData d) {
         SafeToSpend s = d.safeToSpend();
         StringBuilder b = new StringBuilder("<section class=\"card\" id=\"savings\" aria-labelledby=\"ps-h\"><h2 id=\"ps-h\">")
-                .append(esc(t(lang, "Monthly savings"))).append("</h2>");
+                .append(esc(t(lang, "Your month"))).append("</h2>");
+        b.append("<h3>").append(esc(t(lang, "Spending limit"))).append("</h3><p class=\"muted small\">")
+                .append(esc(t(lang, "No fixed income, like a student? Set how much you can spend a month."))).append("</p>")
+                .append(HomeCards.limitForm(lang, "/planning#savings", d.spendingLimit));
+        if (d.spendingLimit > 0) {
+            b.append("<p class=\"muted small\">").append(esc(t(lang, "Safe to Spend starts from this limit. Leave it blank to use "
+                    + "your income."))).append("</p></section>");
+            return b.toString();
+        }
+        b.append("<h3>").append(esc(t(lang, "Savings target"))).append("</h3>");
         if (s.known()) {
             String share = s.income > 0 ? t(lang, "{0}% of your income", s.saving * 100 / s.income) : "";
             b.append("<p class=\"pl-save\"><b>").append(Money.format(s.saving)).append("</b> ").append(esc(t(lang, "a month")))
-                    .append(share.isEmpty() ? "" : " <span class=\"muted\">\u00b7 " + esc(share) + "</span>").append("</p>");
+                    .append(share.isEmpty() ? "" : " <span class=\"muted\">(" + esc(share) + ")</span>").append("</p>");
         }
-        b.append("<p class=\"muted\">").append(esc(t(lang, "Safe to Spend keeps this aside first, every month. Money you put "
-                + "into your goals counts towards it."))).append("</p>");
-        if (SafeToSpend.SAVE_GOALS.equals(s.savingBasis)) {
-            b.append("<p class=\"muted\">").append(esc(t(lang, "Your goals need {0} this month, more than your target of {1}, "
-                    + "so that is what is kept aside.", Money.format(s.goalsMonth), Money.format(s.target)))).append("</p>");
-        }
+        b.append("<p class=\"muted small\">").append(esc(t(lang, "Kept aside before Safe to Spend. Leave it blank for {0}% of your "
+                + "income.", SafeToSpend.DEFAULT_PERCENT))).append("</p>");
         String current = d.savingsTarget >= 0 ? Money.format(d.savingsTarget).substring(2).replace(",", "") : "";
-        b.append("<form method=\"post\" action=\"/savings/target\"><label for=\"sv\">").append(esc(t(lang, "Savings target a "
-                + "month (RM)"))).append("</label><input id=\"sv\" name=\"target\" inputmode=\"decimal\" value=\"")
-                .append(esc(current)).append("\"><p class=\"muted small\">").append(esc(t(lang, "Leave it blank to keep {0}% of "
-                + "your income.", SafeToSpend.DEFAULT_PERCENT))).append("</p><button>").append(esc(t(lang, "Save target")))
-                .append("</button></form></section>");
+        b.append("<form class=\"sts-limit\" method=\"post\" action=\"/savings/target\"><label for=\"sv\">").append(esc(t(lang,
+                "Savings target a month (RM)"))).append("</label><div class=\"row\"><input id=\"sv\" name=\"target\" "
+                + "inputmode=\"decimal\" value=\"").append(esc(current)).append("\"><button>").append(esc(t(lang, "Save")))
+                .append("</button></div></form></section>");
         return b.toString();
     }
 
@@ -95,9 +98,6 @@ final class PlanningView {
             } else {
                 b.append(esc(t(lang, "{0} left: about {1} a day for {2} days.", Money.format(l.left), Money.format(l.perDay),
                         daysLeft)));
-            }
-            if (l.usual > 0) {
-                b.append(' ').append(esc(t(lang, "Your usual month: {0}.", Money.format(l.usual))));
             }
             b.append("</p></div>");
         }
@@ -165,8 +165,7 @@ final class PlanningView {
                     .append(esc(t(lang, "Delete goal"))).append("</button></form></article>");
         }
         if (d.goals.length == 0) {
-            b.append("<p class=\"muted\">").append(esc(t(lang, "No goals yet. A goal with a deadline tells you how much to put "
-                    + "aside each month, and Safe to Spend keeps that money out."))).append("</p>");
+            b.append("<p class=\"muted\">").append(esc(t(lang, "No goals yet."))).append("</p>");
         } else if (needed > 0) {
             b.append("<p class=\"small\">").append(esc(t(lang, "Safe to Spend keeps {0} out this month for your goals.",
                     Money.format(needed)))).append("</p>");

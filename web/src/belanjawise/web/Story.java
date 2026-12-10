@@ -166,7 +166,6 @@ public class Story {
             .chapter h3{font-size:28px;margin:6px 0 8px}.chapter p{font-size:16px;margin-bottom:12px}
             .story-kicker{margin-bottom:12px}}
             @media (prefers-reduced-motion:reduce){.story-on .chapter{transition:none}.waves{transform:none}}
-            @media (prefers-color-scheme:dark){.n{box-shadow:0 6px 18px rgba(0,0,0,.35)}.waves{opacity:.3}}
             """;
 
     /** The script that turns the scroll position into the picture. */

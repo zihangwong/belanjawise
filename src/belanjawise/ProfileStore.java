@@ -22,6 +22,17 @@ public class ProfileStore {
         return index < 0 ? Profile.NOT_SET : profiles[index].getSavingsTargetSen();
     }
 
+    /** Sets a user's monthly spending limit in sen; 0 clears it. */
+    public void setSpendingLimit(String username, long limitSen) {
+        profiles[findOrAdd(username)].setSpendingLimitSen(limitSen);
+    }
+
+    /** The user's monthly spending limit in sen, or 0 if they have not set one. */
+    public long getSpendingLimit(String username) {
+        int index = indexOf(username);
+        return index < 0 ? 0 : profiles[index].getSpendingLimitSen();
+    }
+
     /** The position of the user's profile, after adding an empty one if they had none. */
     private int findOrAdd(String username) {
         int index = indexOf(username);

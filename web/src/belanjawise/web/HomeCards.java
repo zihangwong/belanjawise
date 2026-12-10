@@ -26,59 +26,77 @@ final class HomeCards {
                 .append(s.known() ? " st-" + s.status() : "").append("\" id=\"safe\" aria-labelledby=\"sts-h\">")
                 .append("<div class=\"sts-top\"><h2 id=\"sts-h\">").append(esc(t(lang, "Safe to spend"))).append("</h2>");
         if (!s.known()) {
-            return b.append("</div><p class=\"muted\">").append(esc(t(lang, "Set your monthly income to see how much you can "
-                    + "still spend this month. Without it, BelanjaWise uses the average money you received in the last three "
-                    + "months, and none is recorded yet."))).append("</p><a class=\"button\" href=\"/settings\">")
-                    .append(esc(t(lang, "Set income"))).append("</a></section>").toString();
+            return b.append("</div><p class=\"muted\">").append(esc(t(lang, "How much can you spend this month?")))
+                    .append("</p>").append(limitForm(lang, "/home#safe", 0)).append("<p class=\"muted small\"><a href=\"/settings\">")
+                    .append(esc(t(lang, "Have a salary? Set your income instead"))).append("</a></p></section>").toString();
         }
         String status = s.status();
         b.append("<span class=\"sts-chip\">").append(esc("over".equals(status) ? t(lang, "Over")
                 : "tight".equals(status) ? t(lang, "Tight") : t(lang, "On track"))).append("</span></div>");
         b.append("<div class=\"sts-big\">").append(MoneyView.signed(s.safe)).append("</div><p class=\"sts-line\">");
         if (s.safe < 0) {
-            b.append(esc(t(lang, "Savings, spending and bills are {0} past your income this month.",
-                    Money.format(-s.safe))));
+            b.append(esc(t(lang, "{0} over for this month.", Money.format(-s.safe))));
         } else if (s.daysLeft <= 1) {
             b.append(esc(t(lang, "All of it is for today, the last day of the month.")));
         } else {
             b.append(esc(t(lang, "About {0} a day for the next {1} days.", Money.format(s.perDay), s.daysLeft)));
-            if (s.usualPerDay > s.perDay) {
-                b.append(" <b>").append(esc(t(lang, "You usually spend about {0} a day.", Money.format(s.usualPerDay))))
-                        .append("</b>");
-            }
         }
         b.append("</p>");
 
+        // the bar says where the month's money goes; the key under it names every part
         long left = Math.max(0, s.safe);
-        String says = t(lang, "Savings") + " " + Money.format(s.saving) + ", " + t(lang, "Spent so far") + " "
-                + Money.format(s.spent) + ", " + t(lang, "Bills still due") + " " + Money.format(s.billsDue) + ", "
-                + t(lang, "Left") + " " + Money.format(left);
-        b.append("<div class=\"sts-bar\" role=\"img\" aria-label=\"").append(esc(says)).append("\">")
-                .append(segment("g", s.saving)).append(segment("s", s.spent)).append(segment("b", s.billsDue))
-                .append(segment("l", left)).append("</div>");
+        String[][] parts = {
+            {"g", t(lang, "Savings"), "" + s.saving},
+            {"s", t(lang, "Spent"), "" + s.spent},
+            {"b", t(lang, "Bills"), "" + s.billsDue},
+            {"l", t(lang, "Left"), "" + left}};
+        StringBuilder says = new StringBuilder();
+        StringBuilder bar = new StringBuilder();
+        StringBuilder key = new StringBuilder();
+        for (int i = 0; i < parts.length; i++) {
+            long sen = Long.parseLong(parts[i][2]);
+            if (sen <= 0 && !"l".equals(parts[i][0])) {
+                continue;
+            }
+            says.append(says.length() == 0 ? "" : ", ").append(parts[i][1]).append(' ').append(Money.format(sen));
+            bar.append(segment(parts[i][0], sen));
+            key.append("<li><i class=\"").append(parts[i][0]).append("\"></i>").append(esc(parts[i][1])).append(" <b>")
+                    .append(Money.format(sen)).append("</b></li>");
+        }
+        b.append("<div class=\"sts-bar\" role=\"img\" aria-label=\"").append(esc(says.toString())).append("\">").append(bar)
+                .append("</div><ul class=\"sts-key\">").append(key).append("</ul>");
 
-        b.append("<dl class=\"sts-sum\">");
-        String from = SafeToSpend.FROM_SETTINGS.equals(s.incomeBasis) ? t(lang, "Monthly income (from Settings)")
+        // how it is worked out, folded away
+        b.append("<details class=\"sts-how\"><summary>").append(esc(t(lang, "How it is worked out"))).append("</summary>")
+                .append("<dl class=\"sts-sum\">");
+        String from = SafeToSpend.FROM_LIMIT.equals(s.incomeBasis) ? t(lang, "Your monthly spending limit")
+                : SafeToSpend.FROM_SETTINGS.equals(s.incomeBasis) ? t(lang, "Monthly income (from Settings)")
                 : t(lang, "Average received a month (last 3 months)");
         row(b, "", from, "+" + Money.format(s.income), null);
-        String savingLabel = SafeToSpend.SAVE_TARGET.equals(s.savingBasis) ? t(lang, "Your savings target")
-                : SafeToSpend.SAVE_GOALS.equals(s.savingBasis) ? t(lang, "Savings for your goals")
-                : t(lang, "Savings ({0}% of income)", SafeToSpend.DEFAULT_PERCENT);
-        row(b, "g", savingLabel, "−" + Money.format(s.saving), SafeToSpend.SAVE_GOALS.equals(s.savingBasis)
-                ? join(s.goalNames) : null);
-        row(b, "s", t(lang, "Spent so far"), "−" + Money.format(s.spent), null);
+        if (!SafeToSpend.SAVE_NONE.equals(s.savingBasis)) {
+            String savingLabel = SafeToSpend.SAVE_TARGET.equals(s.savingBasis) ? t(lang, "Your savings target")
+                    : SafeToSpend.SAVE_GOALS.equals(s.savingBasis) ? t(lang, "Savings for your goals")
+                    : t(lang, "Savings ({0}% of income)", SafeToSpend.DEFAULT_PERCENT);
+            row(b, "g", savingLabel, "\u2212" + Money.format(s.saving), SafeToSpend.SAVE_GOALS.equals(s.savingBasis)
+                    ? join(s.goalNames) : null);
+        }
+        row(b, "s", t(lang, "Spent so far"), "\u2212" + Money.format(s.spent), null);
         if (s.billsDue > 0) {
-            row(b, "b", t(lang, "Bills still due"), "−" + Money.format(s.billsDue), join(s.billNames));
+            row(b, "b", t(lang, "Bills still due"), "\u2212" + Money.format(s.billsDue), join(s.billNames));
         }
         b.append("<div class=\"sts-total\"><dt>").append(esc(t(lang, "Safe to spend"))).append("</dt><dd>")
-                .append(MoneyView.signed(s.safe)).append("</dd></div></dl>");
-        b.append("<p class=\"muted small\"><a href=\"/planning#savings\">").append(esc(SafeToSpend.SAVE_DEFAULT.equals(
-                s.savingBasis) ? t(lang, "Set your own savings target") : t(lang, "Change your savings target"))).append("</a></p>");
-        if (SafeToSpend.FROM_RECEIVED.equals(s.incomeBasis)) {
-            b.append("<p class=\"muted small\"><a href=\"/settings\">").append(esc(t(lang, "Set your real income in Settings")))
-                    .append("</a> ").append(esc(t(lang, "for a more exact number."))).append("</p>");
-        }
+                .append(MoneyView.signed(s.safe)).append("</dd></div></dl><p class=\"muted small\"><a href=\"/planning#savings\">")
+                .append(esc(t(lang, "Change"))).append("</a></p></details>");
         return b.append("</section>").toString();
+    }
+
+    /** The form for the monthly spending limit (blank clears it); back is where to return after saving. */
+    static String limitForm(String lang, String back, long current) {
+        String value = current > 0 ? Money.format(current).substring(2).replace(",", "") : "";
+        return "<form class=\"sts-limit\" method=\"post\" action=\"/spending/limit\">" + Html.hidden("back", back)
+                + "<label for=\"lim\">" + esc(t(lang, "Monthly spending limit (RM)")) + "</label><div class=\"row\">"
+                + "<input id=\"lim\" name=\"limit\" inputmode=\"decimal\" placeholder=\"800\" value=\"" + esc(value) + "\">"
+                + "<button>" + esc(t(lang, "Save")) + "</button></div></form>";
     }
 
     private static String segment(String kind, long sen) {
@@ -143,7 +161,8 @@ final class HomeCards {
             b.append("<div><dt>").append(esc(t(lang, "Bills still due"))).append("<small>").append(esc(join(f.dueNames)))
                     .append("</small></dt><dd>+").append(Money.format(f.fixedDue)).append("</dd></div>");
         }
-        b.append("</dl><p class=\"muted small\">");
+        b.append("</dl><details class=\"sts-how\"><summary>").append(esc(t(lang, "How it is worked out")))
+                .append("</summary><p class=\"muted small\">");
         if (f.historyMonths > 0) {
             b.append(esc(f.historyMonths == 1
                     ? t(lang, "The daily pace mixes this month ({0} a day) with last month ({1} a day).",
@@ -156,7 +175,7 @@ final class HomeCards {
         if (f.oneOffNames.length > 0) {
             b.append(' ').append(esc(t(lang, "Big one-off payments are not repeated: {0}.", oneOffs(f))));
         }
-        b.append("</p>");
+        b.append("</p></details>");
         if (income > 0) {
             b.append("<p class=\"fc-income ").append(f.expected > income ? "bad" : "good").append("\">")
                     .append(esc(f.expected > income ? t(lang, "That is {0} more than your income.", Money.format(f.expected - income))
@@ -187,21 +206,51 @@ final class HomeCards {
                 .append("<h2 id=\"al-h\">").append(esc(t(lang, "Smart alerts"))).append("</h2>");
         if (all.length == 0) {
             return b.append("</div><p class=\"card al-none").append(inApp ? " glass" : "").append("\">")
-                    .append(esc(t(lang, "Nothing needs your attention right now: no budget is running out, nothing looks "
-                            + "duplicated and no category is above your usual."))).append("</p></section>").toString();
+                    .append(esc(t(lang, "All clear. Nothing needs your attention."))).append("</p></section>").toString();
         }
-        b.append("<span class=\"count\">").append(all.length).append("</span></div>");
-        b.append(Cards.list(lang, all, 0, max, "/home"));
-        if (all.length > max) {
-            b.append("<details class=\"al-more\"><summary>").append(esc(all.length - max == 1 ? t(lang, "1 more alert")
-                    : t(lang, "{0} more alerts", all.length - max))).append("</summary>")
-                    .append(Cards.list(lang, all, max, all.length, "/home")).append("</details>");
-        }
+        b.append("<span class=\"count\">").append(all.length).append("</span></div>").append(rows(lang, all, max, "/home"));
         return b.append("</section>").toString();
+    }
+
+    /**
+     * Findings as one short line each (a colored dot, the title, the amount); tapping a line opens
+     * the full card with its evidence and actions. Lines after the first max are folded away.
+     */
+    static String rows(String lang, Finding[] all, int max, String back) {
+        StringBuilder b = new StringBuilder("<div class=\"al-list\">");
+        for (int i = 0; i < all.length; i++) {
+            Finding f = all[i];
+            if (i == max) {
+                b.append("<details class=\"al-more\"><summary>").append(esc(all.length - max == 1 ? t(lang, "1 more alert")
+                        : t(lang, "{0} more alerts", all.length - max))).append("</summary><div class=\"al-list\">");
+            }
+            b.append("<details class=\"al-row lv-").append(f.level >= Finding.ALERT ? "alert" : f.level >= Finding.WARN ? "warn"
+                    : "info").append("\"><summary><i aria-hidden=\"true\"></i><span>").append(esc(f.title)).append("</span>")
+                    .append(f.impactSen > 0 ? "<b>" + Money.format(f.impactSen) + "</b>" : "").append("</summary>")
+                    .append(Cards.list(lang, all, i, i + 1, back)).append("</details>");
+        }
+        return b.append(all.length > max ? "</div></details></div>" : "</div>").toString();
     }
 
     /** Styles for the home cards (the app's glass look restyles .card itself). */
     static final String CSS = """
+            .sts-key{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}
+            .sts-key li{display:flex;align-items:center;gap:6px}.sts-key b{font-variant-numeric:tabular-nums}
+            .sts-key i{width:10px;height:10px;border-radius:3px;display:block}
+            .sts-key i.s{background:var(--ink-2,#555)}.sts-key i.b{background:var(--near)}.sts-key i.g{background:var(--link)}
+            .sts-key i.l{background:var(--good)}
+            .sts-how{margin-top:12px}.sts-how summary{cursor:pointer;color:var(--muted);font-size:14px}
+            .sts-limit .row{display:flex;gap:8px;align-items:center}.sts-limit input{flex:1;margin:0}
+            .sts-limit button{margin:0}
+            .al-list{display:grid;gap:8px}
+            .al-row{border:1px solid var(--rule);border-radius:var(--r);background:var(--sheet)}
+            .al-row summary{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none;font-weight:600}
+            .al-row summary::-webkit-details-marker{display:none}
+            .al-row summary span{flex:1}.al-row summary b{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600}
+            .al-row summary i{width:10px;height:10px;border-radius:50%;background:var(--link);flex:none}
+            .al-row.lv-alert summary i{background:var(--bad)}.al-row.lv-warn summary i{background:var(--near)}
+            .al-row .finding{margin:0 10px 10px;border-left-width:1px}
+            .glass.al-list{background:none;border:0;box-shadow:none;padding:0}
             .sts,.fc{position:relative}
             .sts-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
             .sts-top h2,.fc h2{margin:0}

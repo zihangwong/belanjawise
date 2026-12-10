@@ -13,7 +13,7 @@ import java.util.Locale;
  * last-month dumbbell, a calendar of daily spending, budget meters, ranked bars and a charge timeline.
  *
  * Rules kept throughout: each category keeps one fixed colour (--c1..--c7, checked for colour-blind
- * separation in light and dark), magnitude uses one blue ramp, text stays in text colours, every
+ * separation on the light page), magnitude uses one blue ramp, text stays in text colours, every
  * mark names its value on hover or tap (data-tip) and in its accessible name, and the page keeps a
  * table or the plain report as the readable twin. --v (from the scroll layer) builds each figure in.
  * Every text goes through I18n, so the figures read in English, Chinese or Malay.
@@ -330,9 +330,6 @@ public class Viz {
             :root{--c1:#c8343a;--c2:#2b5aa8;--c3:#a87a00;--c4:#00809a;--c5:#c95a12;--c6:#23824f;--c7:#6b7a72;
             --q1:#97b3e0;--q2:#6f93d2;--q3:#4672bf;--q4:#244f99;--warn:#9a6700;
             --on-1:#fff;--on-2:#fff;--on-3:#17202b;--on-4:#fff;--on-5:#fff;--on-6:#fff;--on-7:#fff}
-            @media (prefers-color-scheme:dark){:root{--c1:#e85a60;--c2:#5f8fe0;--c3:#b98d1e;--c4:#1fa2b8;--c5:#e07a2c;--c6:#3aa96c;--c7:#93a39b;
-            --q1:#3a5a8c;--q2:#4d76b8;--q3:#6f97da;--q4:#a3c3f3;--warn:#e0b44a;
-            --on-1:#0f151b;--on-2:#0f151b;--on-3:#0f151b;--on-4:#0f151b;--on-5:#0f151b;--on-6:#0f151b;--on-7:#0f151b}}
             .k1{--k:var(--c1);--on:var(--on-1)}.k2{--k:var(--c2);--on:var(--on-2)}.k3{--k:var(--c3);--on:var(--on-3)}.k4{--k:var(--c4);--on:var(--on-4)}
             .k5{--k:var(--c5);--on:var(--on-5)}.k6{--k:var(--c6);--on:var(--on-6)}.k7{--k:var(--c7);--on:var(--on-7)}
 
@@ -375,7 +372,6 @@ public class Viz {
             .cal-c.q1,.cal-key .q1{background:var(--q1)}.cal-c.q2,.cal-key .q2{background:var(--q2)}
             .cal-c.q3,.cal-key .q3{background:var(--q3)}.cal-c.q4,.cal-key .q4{background:var(--q4)}
             .cal-c.q3 small,.cal-c.q4 small{color:#fff}
-            @media (prefers-color-scheme:dark){.cal-c.q3 small,.cal-c.q4 small{color:#0f151b}}
             .cal-c.top{box-shadow:0 0 0 2px var(--sheet),0 0 0 4px var(--serial)}
             .cal-c:hover{outline:2px solid var(--ink);outline-offset:1px}
             .cal-key{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:12px;font-size:13px;color:var(--muted)}
