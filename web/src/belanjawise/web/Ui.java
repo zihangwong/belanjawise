@@ -314,7 +314,7 @@ final class Ui {
             --appt-w:auto;--appt-h:15px;--appt-r:0;--appt-pad:0;--ring:none;
             --glass:rgba(255,255,255,.52);--glass-line:rgba(255,255,255,.75);--glass-hi:inset 0 1px 0 rgba(255,255,255,.8);
             --pop:0 18px 44px rgba(14,14,14,.14),0 2px 8px rgba(14,14,14,.05);--focus:#0E0E0E;--scrim:rgba(14,14,14,.42);
-            --r-xl:32px;--r-lg:26px;--r-md:16px;--r-sm:12px;--gap:22px;
+            --r-xl:28px;--r-lg:22px;--r-md:16px;--r-sm:12px;--gap:18px;
             --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
             --display:"Manrope","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--side:96px}
             """;

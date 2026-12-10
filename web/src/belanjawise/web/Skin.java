@@ -38,14 +38,14 @@ final class Skin {
             body{font:400 15px/1.55 var(--font);letter-spacing:-.003em}
             h1,h2,h3{font-family:var(--display)}
             h1{font-weight:400;letter-spacing:-.035em}
-            .ph h1{font-size:clamp(30px,3.4vw,44px);line-height:1.05}
+            .ph h1{font-size:clamp(26px,2.6vw,34px);line-height:1.1}
             .ph-k{font-size:13px;color:var(--muted);font-weight:400}
             .fig{font-family:var(--display);font-weight:300;letter-spacing:-.045em;line-height:.92;font-variant-numeric:tabular-nums;
             white-space:nowrap;display:inline-flex;align-items:flex-start}
             .fig .cur{font-size:.26em;font-weight:500;letter-spacing:0;margin:.22em .14em 0 0;opacity:.9}
             .fig .c{font-size:.36em;font-weight:400;letter-spacing:-.01em;margin-top:.12em;opacity:.62}
             .fig .neg{margin-right:.04em}
-            .fig.xl{font-size:clamp(76px,9vw,132px)}.fig.l{font-size:clamp(46px,4.8vw,68px)}.fig.m{font-size:clamp(34px,3.2vw,44px)}
+            .fig.xl{font-size:clamp(60px,6.4vw,96px)}.fig.l{font-size:clamp(38px,3.6vw,52px)}.fig.m{font-size:clamp(30px,2.6vw,38px)}
             .fig.sm{font-size:28px}
             .kpi .v,.big-num,.mid-num,.fc-big,.mm-bal,.hero-num{font-family:var(--display);font-weight:300;letter-spacing:-.04em}
             .big-num{font-size:clamp(34px,3.4vw,46px)}
@@ -90,7 +90,7 @@ final class Skin {
             .toast>.gi{color:var(--good)}
             .month-nav{background:color-mix(in srgb,var(--surface) 60%,transparent);border-color:var(--line);
             -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:var(--glass-hi)}
-            .ph{margin:8px 0 26px}
+            .ph{margin:4px 0 20px}
             .foot{color:var(--faint)}
             @media (min-width:1024px){
             .shell{grid-template-columns:var(--side) minmax(0,1fr)}
@@ -109,8 +109,8 @@ final class Skin {
             .side .menu>summary{padding:4px;border-radius:50%}
             .side .menu>summary .menu-who,.side .menu>summary>.gi{display:none}
             .side .pop{left:8px;right:auto;width:290px}
-            main{padding:40px 52px 44px;max-width:1440px}
-            .foot{padding:8px 52px 32px;max-width:1440px}
+            main{padding:30px 40px 40px;max-width:1320px}
+            .foot{padding:8px 40px 32px;max-width:1320px}
             }
             @media (max-width:719px){.ph{margin:4px 0 18px}.ph h1{font-size:30px}}
             """;
@@ -118,7 +118,7 @@ final class Skin {
     /** Tiles: borderless, rounder, more room; a thin ring only on dark. Chips are light glass. */
     private static final String TILES = """
             .bento{gap:var(--gap)}
-            .card{border:0;border-radius:var(--r-lg);padding:30px 32px;box-shadow:var(--ring);margin-bottom:var(--gap)}
+            .card{border:0;border-radius:var(--r-lg);padding:24px 26px;box-shadow:var(--ring);margin-bottom:var(--gap)}
             .col,.stack-col,.cols{gap:var(--gap)}
             .card-h{margin-bottom:18px}
             .card-h a{font-weight:450;color:var(--text-2)}
@@ -152,7 +152,7 @@ final class Skin {
 
     /** Home: the orange hero, the yellow total, the white month tile. */
     private static final String HOME = """
-            .hero{position:relative;overflow:hidden;border-radius:var(--r-xl);padding:34px 38px 30px;box-shadow:none}
+            .hero{position:relative;overflow:hidden;border-radius:var(--r-xl);padding:26px 30px 22px;box-shadow:none}
             .hero::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
             background:radial-gradient(120% 80% at 100% 0%,rgba(255,255,255,.26),transparent 55%),linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 36%);
             box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.1)}
@@ -161,10 +161,10 @@ final class Skin {
             .hero-chip{background:var(--hero-chip);color:var(--hero-chip-ink);font-weight:550;height:28px;padding:0 12px 0 10px;
             -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
             .st-over .hero-chip{background:var(--hero-over-chip);color:var(--hero-over-chip-ink)}
-            .hero-num{margin:auto 0 12px;padding-top:28px;font-size:inherit;line-height:1;color:var(--hero-num)}
+            .hero-num{margin:auto 0 10px;padding-top:18px;font-size:inherit;line-height:1;color:var(--hero-num)}
             .hero-line{font-size:15.5px;color:var(--hero-2);opacity:1}
             .hero-line b{color:var(--hero-ink);font-weight:550}
-            .hero-foot{padding-top:30px}
+            .hero-foot{padding-top:20px}
             .today{display:grid;gap:7px;min-width:180px;margin-left:auto;text-align:right}
             .today span{font-size:12.5px;color:var(--hero-2)}.today b{color:var(--hero-ink);font-weight:550}
             .today i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.26);overflow:hidden}
@@ -191,11 +191,11 @@ final class Skin {
             .kpi.sun::after,.kpi.paper::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
             background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 34%);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
             .kpi.sun>*,.kpi.paper>*{position:relative;z-index:1}
-            .kpi .v{margin:18px 0 8px;line-height:1}
+            .kpi .v{margin:12px 0 6px;line-height:1}
             .kpi .d{color:var(--muted)}
             .kpi .d .up{color:#C2330E;font-weight:550}.kpi .d .down{color:#1A8A50;font-weight:550}
             .kpi.sun .chip,.kpi.paper .chip{background:rgba(14,14,14,.08);color:#0E0E0E;box-shadow:none}
-            .kpi .spark{height:64px}
+            .kpi .spark{height:40px}
             .kpi .mini-bars{padding-top:18px}
 
             .fc-track{height:12px;border-radius:6px;background:var(--surface-3)}
@@ -248,7 +248,7 @@ final class Skin {
             .wk{background:#0E0E0E;color:#F4F4F2;--text:#F4F4F2;--text-2:#C8C8C4;--muted:#8D8D88;--faint:#5A5A56;--line:rgba(255,255,255,.08);
             --line-2:rgba(255,255,255,.16);--surface:#1E1E1E;--surface-3:#262626;--bar:#2C2C2C;--bar-hi:#F4F4F2;--good:#3DD68C;--risk:#FF6A45;
             --btn:#F4F4F2;--btn-ink:#0E0E0E;box-shadow:var(--ring)}
-            .kpi .mini-bars{height:72px}
+            .kpi .mini-bars{height:40px}
             .kpi-row{gap:16px 44px}
             """;
 }
