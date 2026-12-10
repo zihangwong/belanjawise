@@ -3,6 +3,7 @@
     <!-- the web design's tokens: obsidian, electric lime and the light ground -->
     <color name="ink">#101110</color>
     <color name="lime">#BAF76B</color>
+    <color name="brand">#F2441C</color>
     <color name="accent">#101110</color>
     <color name="note">#F2F3EE</color>
     <color name="text">#101110</color>
