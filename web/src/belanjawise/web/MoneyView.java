@@ -108,109 +108,101 @@ final class MoneyView {
 
     /** The status chip: Confirmed or Estimated. */
     static String chip(String lang, boolean estimated) {
-        return estimated ? "<span class=\"mm-chip est\">" + esc(t(lang, "Estimated")) + "</span>"
-                : "<span class=\"mm-chip ok\">" + esc(t(lang, "Confirmed")) + "</span>";
+        return estimated ? Ui.chip("est", t(lang, "Estimated")) : Ui.chip("ok", t(lang, "Confirmed"));
     }
 
-    /** The money card on the home page. */
-    static String homeCard(String lang, UnifiedMoney m) {
-        StringBuilder b = new StringBuilder("<section class=\"card mm-home\" aria-labelledby=\"mm-h\"><div class=\"mm-head\"><h2 id=\"mm-h\">")
-                .append(esc(t(lang, "Your money"))).append("</h2>");
-        if (m.accounts.length == 0) {
-            return b.append("</div><p class=\"muted\">").append(esc(t(lang, "See every bank account, e-wallet and your cash in "
-                    + "one total. You enter each balance once; payment notifications keep it up to date.")))
-                    .append("</p><a class=\"button\" href=\"/money\">").append(esc(t(lang, "Add your accounts"))).append("</a></section>")
-                    .toString();
-        }
-        b.append(chip(lang, m.anyEstimated)).append("</div><div class=\"mm-total\">").append(signed(m.total)).append("</div>")
-                .append(split(lang, m)).append("<p class=\"muted small\">")
-                .append(esc(m.anyEstimated ? t(lang, "Estimated from your confirmed balances and the notifications since.")
-                        : t(lang, "As you confirmed them.")))
-                .append(" <a href=\"/money\">").append(esc(t(lang, "Accounts"))).append(" →</a></p></section>");
-        return b.toString();
-    }
-
-    /** The Unified Money page body. */
+    /** The Money page body. */
     static String page(String lang, UnifiedMoney m, BalanceChange[] history, String[] suggestedApps) {
-        StringBuilder b = new StringBuilder("<h1>").append(esc(t(lang, "Your money"))).append("</h1><p class=\"muted\">")
-                .append(esc(t(lang, "Banks, e-wallets and cash in one place."))).append("</p>");
+        StringBuilder b = new StringBuilder(Ui.pageHead(esc(t(lang, "Banks, e-wallets and cash in one place.")),
+                esc(t(lang, "Money")), m.accounts.length == 0 ? "" : "<a class=\"button\" href=\"#add-account\">" + Ui.icon("plus")
+                        + "<span>" + esc(t(lang, "Add account")) + "</span></a>"));
+        b.append("<div class=\"bento\">");
         if (m.accounts.length == 0) {
-            b.append("<section class=\"card mm-hero\"><h2>").append(esc(t(lang, "See all your money in one place")))
-                    .append("</h2><ol class=\"mm-steps\"><li>").append(esc(t(lang, "Add each bank account, e-wallet and your cash.")))
+            b.append("<section class=\"card hero s7\"><div class=\"hero-top\"><h2>").append(esc(t(lang, "Total money")))
+                    .append("</h2></div><p class=\"hero-ask\">").append(esc(t(lang, "See all your money in one place")))
+                    .append("</p><ol class=\"hero-steps\"><li>").append(esc(t(lang, "Add each bank account, e-wallet and your cash.")))
                     .append("</li><li>").append(esc(t(lang, "Enter what each one holds today (check the bank or wallet app).")))
                     .append("</li><li>").append(esc(t(lang, "Payment notifications then keep the balances up to date, marked "
-                            + "Estimated until you check them again."))).append("</li></ol></section>");
+                            + "Estimated until you check them again."))).append("</li></ol></section>")
+                    .append(addForm(lang, m, suggestedApps, "s5")).append(howItWorks(lang, "s12"));
+            return b.append("</div>").toString();
+        }
+        b.append(totalCard(lang, m)).append(whereCard(lang, m));
+        for (int i = 0; i < m.accounts.length; i++) {
+            b.append(accountCard(lang, m.accounts[i]));
+        }
+        b.append(addForm(lang, m, suggestedApps, "s4"));
+        // fill the grid's last row: what is left beside the account tiles and the add form (each a third)
+        int rest = (12 - (4 * m.accounts.length + 4) % 12) % 12;
+        if (history.length == 0) {
+            b.append(howItWorks(lang, rest == 4 ? "s4" : rest == 8 ? "s8" : "s12"));
+        } else if (rest == 4) {
+            b.append(howItWorks(lang, "s4")).append(historyTable(lang, history, "s12"));
+        } else if (rest == 8) {
+            b.append(historyTable(lang, history, "s8")).append(howItWorks(lang, "s12"));
         } else {
-            b.append(totalCard(lang, m));
-            b.append("<section class=\"mm-list\" aria-label=\"").append(esc(t(lang, "Accounts"))).append("\">");
-            for (int i = 0; i < m.accounts.length; i++) {
-                b.append(accountCard(lang, m.accounts[i]));
-            }
-            b.append("</section>");
+            b.append(historyTable(lang, history, "s8")).append(howItWorks(lang, "s4"));
         }
-        b.append(addForm(lang, m, suggestedApps));
-        b.append(howItWorks(lang, m));
-        if (history.length > 0) {
-            b.append(historyTable(lang, history));
-        }
-        return b.toString();
+        return b.append("</div>").toString();
     }
 
+    /** The total, the page's focus: the number, what it is made of, and the last 30 days. */
     private static String totalCard(String lang, UnifiedMoney m) {
         int changes = 0;
         for (int i = 0; i < m.accounts.length; i++) {
             changes += m.accounts[i].changes;
         }
-        StringBuilder b = new StringBuilder("<section class=\"card mm-hero\" aria-labelledby=\"mm-t\"><div class=\"mm-head\"><h2 id=\"mm-t\">")
-                .append(esc(t(lang, "Total money"))).append("</h2>").append(chip(lang, m.anyEstimated)).append("</div>")
-                .append("<div class=\"mm-total big\">").append(signed(m.total)).append("</div><p class=\"muted small\">");
+        StringBuilder b = new StringBuilder("<section class=\"card hero mm-hero s8\" id=\"mm-total\" aria-labelledby=\"mm-t\">")
+                .append("<div class=\"hero-top\"><h2 id=\"mm-t\">").append(esc(t(lang, "Total money"))).append("</h2>")
+                .append("<span class=\"hero-chip\">").append(esc(t(lang, m.anyEstimated ? "Estimated" : "Confirmed")))
+                .append("</span></div>");
+        String digits = Money.format(Math.abs(m.total)).replaceFirst("^RM", "");
+        b.append("<p class=\"hero-num\">").append(m.total < 0 ? "\u2212" : "").append("<small>RM</small><span")
+                .append(m.total > 0 ? " data-count=\"" + m.total + "\" data-prefix=\"\"" : "").append('>').append(digits)
+                .append("</span></p><p class=\"hero-line\">");
         if (m.anyEstimated) {
             b.append(esc(changes == 1 ? t(lang, "Your confirmed balances plus 1 payment notification since.")
                     : t(lang, "Your confirmed balances plus {0} payment notifications since.", changes)));
         } else {
             b.append(esc(t(lang, "Exactly the balances you confirmed: no notifications since.")));
         }
-        b.append(' ').append(esc(t(lang, "BelanjaWise can't read your bank's live balance."))).append("</p>")
-                .append("<h3 class=\"mm-sub\">").append(esc(t(lang, "Where it is"))).append("</h3>").append(split(lang, m))
-                .append("<h3 class=\"mm-sub\">").append(esc(t(lang, "Last 30 days"))).append(" <span class=\"muted small\">")
-                .append(esc(t(lang, "estimated from your transactions"))).append("</span></h3>").append(trend(lang, m));
+        b.append(' ').append(esc(t(lang, "BelanjaWise can't read your bank's live balance."))).append("</p>");
+        String trend = trend(lang, m);
+        if (!trend.isEmpty()) {
+            b.append("<div class=\"hero-foot\"><p class=\"hero-k\">").append(esc(t(lang, "Last 30 days"))).append(" \u00b7 ")
+                    .append(esc(t(lang, "estimated from your transactions"))).append("</p>").append(trend).append("</div>");
+        }
         if (m.untracked > 0) {
-            b.append("<p class=\"muted small\">").append(esc(m.untracked == 1 ? t(lang, "1 transfer came from or went to an "
+            b.append("<p class=\"hero-alt\">").append(esc(m.untracked == 1 ? t(lang, "1 transfer came from or went to an "
                     + "account you haven't added, so it changes the total.") : t(lang, "{0} transfers came from or went to an "
                     + "account you haven't added, so they change the total.", m.untracked))).append("</p>");
         }
         return b.append("</section>").toString();
     }
 
-    /** Positive balances as one bar split by account, with a key in words. */
-    static String split(String lang, UnifiedMoney m) {
+    /** Where the money is: a donut of the positive balances with a table of every account. */
+    private static String whereCard(String lang, UnifiedMoney m) {
+        int n = m.accounts.length;
+        String[] names = new String[n];
+        String[] inks = new String[n];
+        long[] values = new long[n];
         long positive = 0;
-        for (int i = 0; i < m.accounts.length; i++) {
-            positive += Math.max(0, m.accounts[i].balance);
+        for (int i = 0; i < n; i++) {
+            names[i] = m.accounts[i].account.getName();
+            inks[i] = ink(m.accounts[i].account);
+            values[i] = m.accounts[i].balance;
+            positive += Math.max(0, values[i]);
         }
+        StringBuilder b = new StringBuilder("<section class=\"card s4\" id=\"mm-where\" aria-labelledby=\"mm-w\"><div class=\"card-h\">")
+                .append("<h2 id=\"mm-w\">").append(esc(t(lang, "Where it is"))).append("</h2></div>");
         if (positive <= 0) {
-            return "";
+            return b.append("<p class=\"muted\">").append(esc(t(lang, "No positive balances yet."))).append("</p></section>").toString();
         }
-        StringBuilder bar = new StringBuilder();
-        StringBuilder key = new StringBuilder("<ul class=\"mm-key\">");
-        StringBuilder label = new StringBuilder(t(lang, "Where your money is")).append(": ");
-        for (int i = 0; i < m.accounts.length; i++) {
-            UnifiedMoney.AccountView v = m.accounts[i];
-            long share = Charts.percent(Math.max(0, v.balance), positive);
-            String says = v.account.getName() + " " + signed(v.balance) + " (" + share + "%)";
-            if (v.balance > 0) {
-                bar.append("<span style=\"flex-grow:").append(v.balance).append(";background:").append(ink(v.account))
-                        .append("\" data-tip=\"").append(esc(says)).append("\"></span>");
-            }
-            key.append("<li><i style=\"background:").append(ink(v.account)).append("\"></i><span>").append(esc(v.account.getName()))
-                    .append("</span><b>").append(signed(v.balance)).append("</b><em>").append(share).append("%</em></li>");
-            label.append(i == 0 ? "" : ", ").append(says);
-        }
-        return "<div class=\"mm-split\" role=\"img\" aria-label=\"" + esc(label.toString()) + "\">" + bar + "</div>"
-                + key.append("</ul>");
+        return b.append(Charts.donut(lang, t(lang, "Where your money is"), names, inks, values, signed(m.total), t(lang, "in total")))
+                .append("</section>").toString();
     }
 
-    /** The total over the last 30 days as a small line chart with its first and last values in words. */
+    /** The total over the last 30 days as an interactive line over a striped area. */
     static String trend(String lang, UnifiedMoney m) {
         long[] v = m.trend;
         if (v.length < 2) {
@@ -218,40 +210,25 @@ final class MoneyView {
         }
         long min = v[0];
         long max = v[0];
-        for (int i = 1; i < v.length; i++) {
+        String[] tips = new String[v.length];
+        for (int i = 0; i < v.length; i++) {
             min = Math.min(min, v[i]);
             max = Math.max(max, v[i]);
+            tips[i] = dayMonth(lang, m.trendDays[i]) + ": " + signed(v[i]);
         }
-        long span = Math.max(1, max - min);
-        int w = 600;
-        int h = 120;
-        StringBuilder line = new StringBuilder();
-        for (int i = 0; i < v.length; i++) {
-            double x = 4 + (w - 8) * (double) i / (v.length - 1);
-            double y = 8 + (h - 16) * (1 - (double) (v[i] - min) / span);
-            line.append(i == 0 ? "M" : " L").append(String.format(java.util.Locale.ROOT, "%.1f %.1f", x, y));
-        }
-        String area = line + String.format(java.util.Locale.ROOT, " L%.1f %d L4 %d Z", (double) (w - 4), h, h);
-        String first = m.trendDays[0];
-        String last = m.trendDays[v.length - 1];
-        String says = t(lang, "Total money from {0} to {1}: from {2} to {3} (lowest {4}, highest {5}).",
-                I18n.dayMonth(lang, Integer.parseInt(first.substring(5, 7)), Integer.parseInt(first.substring(8))),
-                I18n.dayMonth(lang, Integer.parseInt(last.substring(5, 7)), Integer.parseInt(last.substring(8))),
+        String first = dayMonth(lang, m.trendDays[0]);
+        String last = dayMonth(lang, m.trendDays[v.length - 1]);
+        String says = t(lang, "Total money from {0} to {1}: from {2} to {3} (lowest {4}, highest {5}).", first, last,
                 signed(v[0]), signed(v[v.length - 1]), signed(min), signed(max));
-        StringBuilder b = new StringBuilder("<figure class=\"mm-trend\"><svg viewBox=\"0 0 ").append(w).append(' ').append(h)
-                .append("\" preserveAspectRatio=\"none\" role=\"img\" aria-label=\"").append(esc(says)).append("\">")
-                .append("<path class=\"a\" d=\"").append(area).append("\"/><path class=\"l\" d=\"").append(line).append("\"/></svg>")
-                .append("<figcaption><span>").append(esc(I18n.dayMonth(lang, Integer.parseInt(first.substring(5, 7)),
-                        Integer.parseInt(first.substring(8))))).append(" · ").append(signed(v[0])).append("</span><span>")
-                .append(esc(t(lang, "Today"))).append(" · ").append(signed(v[v.length - 1])).append("</span></figcaption></figure>");
-        return b.toString();
+        return Charts.trend(says, v, null, v.length, tips, new String[] {first, t(lang, "Today")}, false);
     }
 
     private static String accountCard(String lang, UnifiedMoney.AccountView v) {
         MoneyAccount a = v.account;
         String confirmedOn = dayMonth(lang, a.getConfirmedDate());
-        StringBuilder b = new StringBuilder("<article class=\"card mm-acc\"><div class=\"mm-row\"><i class=\"mm-dot\" style=\"background:")
-                .append(ink(a)).append("\"></i><div class=\"mm-name\"><h3>").append(esc(a.getName())).append("</h3><span class=\"muted small\">")
+        StringBuilder b = new StringBuilder("<article class=\"card mm-acc s4\"><div class=\"mm-row\"><span class=\"av\" style=\"--ink:")
+                .append(ink(a)).append("\" aria-hidden=\"true\">").append(Ui.icon(MoneyAccount.CASH.equals(a.getKind()) ? "wallet"
+                        : MoneyAccount.BANK.equals(a.getKind()) ? "shield" : "phone")).append("</span><div class=\"mm-name\"><h3>").append(esc(a.getName())).append("</h3><span class=\"muted small\">")
                 .append(esc(kindLabel(lang, a.getKind())));
         if (!a.getApp().isEmpty() && !PaymentApp.MANUAL.equals(a.getApp())) {
             b.append(" · ").append(esc(PaymentApp.label(a.getApp())));
@@ -260,7 +237,8 @@ final class MoneyView {
         } else {
             b.append(" · ").append(esc(t(lang, "no notifications")));
         }
-        b.append("</span></div><div class=\"mm-bal\">").append(signed(v.balance)).append(chip(lang, v.estimated)).append("</div></div>");
+        b.append("</span></div>").append(chip(lang, v.estimated)).append("</div><p class=\"mm-bal\">").append(signed(v.balance))
+                .append("</p>");
         b.append("<p class=\"muted small mm-why\">");
         if (v.estimated) {
             b.append(esc(v.changes == 1
@@ -275,7 +253,7 @@ final class MoneyView {
             b.append("<p class=\"small\"><a href=\"/add#manual\">+ ").append(esc(t(lang, "Add a cash payment"))).append("</a></p>");
         }
         if (v.recent.length > 0) {
-            b.append("<details class=\"mm-more\"><summary>").append(esc(t(lang, "What changed"))).append("</summary><ul class=\"mm-changes\">");
+            b.append("<details class=\"disclose\"><summary>").append(esc(t(lang, "What changed"))).append("</summary><ul class=\"mm-changes\">");
             for (int i = 0; i < v.recent.length; i++) {
                 UnifiedMoney.Change c = v.recent[i];
                 Transaction t = c.transaction;
@@ -291,7 +269,7 @@ final class MoneyView {
             }
             b.append("</ul></details>");
         }
-        b.append("<details class=\"mm-more\"><summary>").append(esc(t(lang, "Update balance"))).append("</summary>")
+        b.append("<details class=\"disclose\"><summary>").append(esc(t(lang, "Update balance"))).append("</summary>")
                 .append("<form method=\"post\" action=\"/money/update\" class=\"mm-form\">").append(Html.hidden("id", "" + a.getId()))
                 .append("<label>").append(esc(t(lang, "Real balance now (RM)"))).append("<input name=\"balance\" inputmode=\"decimal\" ")
                 .append("required placeholder=\"").append(esc(Money.format(Math.max(0, v.balance)).substring(2).replace(",", "")))
@@ -304,9 +282,11 @@ final class MoneyView {
         return b.toString();
     }
 
-    private static String addForm(String lang, UnifiedMoney m, String[] suggestedApps) {
-        StringBuilder b = new StringBuilder("<section class=\"card\" id=\"add-account\" aria-labelledby=\"mm-add\"><h2 id=\"mm-add\">")
-                .append(esc(t(lang, m.accounts.length == 0 ? "Add your first account" : "Add an account"))).append("</h2>");
+    private static String addForm(String lang, UnifiedMoney m, String[] suggestedApps, String cls) {
+        StringBuilder b = new StringBuilder("<section class=\"card ").append(cls).append("\" id=\"add-account\" aria-labelledby=\"mm-add\">")
+                .append("<div class=\"card-h\"><h2 id=\"mm-add\">")
+                .append(esc(t(lang, m.accounts.length == 0 ? "Add your first account" : "Add an account"))).append("</h2>")
+                .append(Ui.icon("plus")).append("</div>");
         if (suggestedApps.length > 0) {
             b.append("<p class=\"muted small\">").append(esc(t(lang, "Your payments come from:"))).append(' ');
             for (int i = 0; i < suggestedApps.length; i++) {
@@ -343,8 +323,9 @@ final class MoneyView {
         return "<option value=\"" + esc(value) + "\"" + (selected ? " selected" : "") + ">" + esc(label) + "</option>";
     }
 
-    private static String howItWorks(String lang, UnifiedMoney m) {
-        return "<details class=\"card mm-how\"><summary><h2>" + esc(t(lang, "How the balances work")) + "</h2></summary><ul>"
+    private static String howItWorks(String lang, String cls) {
+        return "<section class=\"card " + cls + "\"><details class=\"disclose mm-how\"><summary>" + Ui.icon("info")
+                + esc(t(lang, "How the balances work")) + "</summary><ul>"
                 + "<li><b>" + esc(t(lang, "Confirmed")) + "</b> " + esc(t(lang, "is the amount you entered after checking your bank "
                 + "or wallet app.")) + "</li><li><b>" + esc(t(lang, "Estimated")) + "</b> " + esc(t(lang, "adds the payments, "
                 + "money received and refunds from that app's notifications since then.")) + "</li><li>"
@@ -352,24 +333,24 @@ final class MoneyView {
                 + "is counted once.")) + "</li><li>" + esc(t(lang, "Payments with a credit card change no balance until you pay "
                 + "the card bill.")) + "</li><li>" + esc(t(lang, "Deleting a duplicate on the Transactions page fixes the balance "
                 + "too. If an estimate looks wrong, open the account and enter the real balance: the difference is kept in the "
-                + "history.")) + "</li></ul></details>";
+                + "history.")) + "</li></ul></details></section>";
     }
 
-    private static String historyTable(String lang, BalanceChange[] history) {
-        StringBuilder b = new StringBuilder("<section class=\"card\"><h2>").append(esc(t(lang, "Balance history")))
-                .append("</h2><div class=\"table-scroll\"><table class=\"mm-hist\"><thead><tr><th>").append(esc(t(lang, "When")))
+    private static String historyTable(String lang, BalanceChange[] history, String cls) {
+        StringBuilder b = new StringBuilder("<section class=\"card ").append(cls).append("\" id=\"mm-history\"><div class=\"card-h\"><h2>")
+                .append(esc(t(lang, "Balance history"))).append("</h2></div><div class=\"table-scroll\"><table class=\"mm-hist\"><thead><tr><th>").append(esc(t(lang, "When")))
                 .append("</th><th>").append(esc(t(lang, "Account"))).append("</th><th>").append(esc(t(lang, "Change")))
-                .append("</th><th class=\"n\">").append(esc(t(lang, "Estimate"))).append("</th><th class=\"n\">")
-                .append(esc(t(lang, "Real"))).append("</th><th class=\"n\">").append(esc(t(lang, "Difference")))
+                .append("</th><th class=\"num\">").append(esc(t(lang, "Estimate"))).append("</th><th class=\"num\">")
+                .append(esc(t(lang, "Real"))).append("</th><th class=\"num\">").append(esc(t(lang, "Difference")))
                 .append("</th></tr></thead><tbody>");
         int shown = Math.min(20, history.length);
         for (int i = 0; i < shown; i++) {
             BalanceChange c = history[i];
             boolean opened = BalanceChange.OPENED.equals(c.getKind());
             b.append("<tr><td>").append(esc(c.getDateTime())).append("</td><td>").append(esc(c.getAccountName())).append("</td><td>")
-                    .append(esc(t(lang, opened ? "Added" : "Balance corrected"))).append("</td><td class=\"n\">")
-                    .append(opened ? "–" : signed(c.getEstimatedSen())).append("</td><td class=\"n\">").append(signed(c.getActualSen()))
-                    .append("</td><td class=\"n\">").append(opened || c.difference() == 0 ? "–"
+                    .append(esc(t(lang, opened ? "Added" : "Balance corrected"))).append("</td><td class=\"num\">")
+                    .append(opened ? "–" : signed(c.getEstimatedSen())).append("</td><td class=\"num\">").append(signed(c.getActualSen()))
+                    .append("</td><td class=\"num\">").append(opened || c.difference() == 0 ? "–"
                             : (c.difference() > 0 ? "+" : "−") + Money.format(Math.abs(c.difference()))).append("</td></tr>");
         }
         return b.append("</tbody></table></div></section>").toString();
@@ -388,50 +369,30 @@ final class MoneyView {
         }
     }
 
-    /** Styles for Unified Money (the app's glass look restyles .card itself). */
+    /** Styles for the Money page. */
     static final String CSS = """
-            .mm-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-            .mm-head h2{margin:0}
-            .mm-chip{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:99px;
-            white-space:nowrap}
-            .mm-chip.ok{background:var(--ok-bg);color:var(--good)}
-            .mm-chip.est{background:var(--near-bg);color:var(--near)}
-            .mm-total{font-size:30px;font-weight:800;margin:6px 0 10px;font-variant-numeric:tabular-nums}
-            .mm-total.big{font-size:40px}
-            .mm-sub{font-size:14px;margin:16px 0 6px;color:var(--ink-2)}
-            .mm-split{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;background:var(--rule)}
-            .mm-split span{min-width:3px}
-            .mm-key{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
-            .mm-key li{display:grid;grid-template-columns:12px 1fr auto 3.2em;gap:8px;align-items:center;font-size:14px}
-            .mm-key i{width:10px;height:10px;border-radius:3px;display:block}
-            .mm-key b{font-variant-numeric:tabular-nums}.mm-key em{font-style:normal;color:var(--muted);text-align:right}
-            .mm-trend{margin:0}.mm-trend svg{width:100%;height:120px;display:block}
-            .mm-trend .l{fill:none;stroke:var(--link);stroke-width:2;vector-effect:non-scaling-stroke}
-            .mm-trend .a{fill:color-mix(in srgb,var(--link) 14%,transparent);stroke:none}
-            .mm-trend figcaption{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:4px}
-            .mm-list{display:grid;gap:12px;margin:14px 0}
-            .mm-acc{margin:0}
-            .mm-row{display:grid;grid-template-columns:14px 1fr auto;gap:12px;align-items:center}
-            .mm-dot{width:12px;height:12px;border-radius:50%;display:block}
-            .mm-name h3{margin:0;font-size:17px}
-            .mm-bal{text-align:right;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;display:grid;gap:4px;justify-items:end}
-            .mm-why{margin:8px 0 0}
-            .mm-more{margin-top:8px}.mm-more summary{cursor:pointer;color:var(--link);font-size:14px}
-            .mm-changes{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
-            .mm-changes li{display:grid;grid-template-columns:4.5em 1fr auto;gap:8px;font-size:14px}
+            .mm-hero .trend{--spark:var(--hero-ink);--grid:var(--hero-line);--axis:var(--hero-line);--muted:var(--hero-2);--surface:var(--hero-bg);
+            --text-2:var(--hero-ink);--tr-h:132px}
+            .hero-k{margin:0 0 2px;font-size:12.5px;color:var(--hero-2)}
+            .hero-steps{margin:16px 0 0;padding-left:20px;display:grid;gap:8px;font-size:15px}
+            .mm-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center}
+            .mm-name{min-width:0}.mm-name h3{margin:0;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+            .mm-name span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+            .mm-bal{margin:16px 0 2px;font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+            .mm-why{margin:0 0 4px}
+            .mm-acc .disclose{border-top:1px solid var(--line)}
+            .mm-acc .disclose+.disclose{margin-top:0}
+            .mm-changes{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:8px}
+            .mm-changes li{display:grid;grid-template-columns:4.2em minmax(0,1fr) auto;gap:8px;font-size:13.5px}
+            .mm-changes li>span:first-child{color:var(--muted)}
             .mm-changes em{color:var(--muted);font-style:normal;font-size:12px}
-            .mm-changes b{font-variant-numeric:tabular-nums}.mm-changes b.out{color:var(--bad)}.mm-changes b.in{color:var(--good)}
-            .mm-form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end;margin-top:8px}
-            .mm-form label{display:grid;gap:4px;font-size:14px}
-            .mm-steps{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
-            .mm-how summary{cursor:pointer;list-style:none}.mm-how summary::-webkit-details-marker{display:none}
-            .mm-how summary h2{display:inline;margin:0}.mm-how summary::after{content:" +";color:var(--muted)}
-            .mm-how[open] summary::after{content:" −"}.mm-how[open] ul{margin-top:10px}
-            .mm-how ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px}
-            .mm-hist{width:100%;border-collapse:collapse;font-size:14px}
-            .mm-hist th,.mm-hist td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:left}
-            .mm-hist .n{text-align:right;font-variant-numeric:tabular-nums}
-            .table-scroll{overflow-x:auto}
-            body.app .mm-chip.ok{background:rgba(47,167,122,.18)}body.app .mm-chip.est{background:rgba(242,184,75,.2)}
+            .mm-changes b{font-variant-numeric:tabular-nums;font-weight:650}.mm-changes b.in{color:var(--good)}
+            .mm-form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end;margin:4px 0 8px}
+            .mm-form label{display:grid;gap:6px;margin:0}
+            .mm-how>summary .gi{width:18px;height:18px}
+            .mm-how ul{margin:0 0 6px;padding-left:18px;display:grid;gap:8px;font-size:14px;color:var(--text-2)}
+            .mm-how b{color:var(--text)}
+            .card>.disclose.mm-how:first-child{border-top:0;margin-top:-10px;margin-bottom:-10px}
+            .mm-hist td,.mm-hist th{white-space:nowrap}
             """;
 }

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- the ink-tng color of the web design -->
-    <color name="ink">#2B5AA8</color>
-    <color name="note">#EEF2EE</color>
-    <color name="text">#17202B</color>
+    <!-- the web design's tokens: obsidian, electric lime and the light ground -->
+    <color name="ink">#101110</color>
+    <color name="lime">#BAF76B</color>
+    <color name="accent">#101110</color>
+    <color name="note">#F2F3EE</color>
+    <color name="text">#101110</color>
 </resources>

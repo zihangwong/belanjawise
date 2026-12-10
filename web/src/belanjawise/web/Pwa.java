@@ -15,13 +15,16 @@ import java.util.zip.Deflater;
  */
 public final class Pwa {
 
-    /** The note ground: the installed app's title bar and splash screen color (as the pages' light theme-color). */
-    public static final String THEME_COLOR = "#eef2ee";
+    /** Obsidian: the installed app's splash screen and title bar (the pages then follow the light or dark theme). */
+    public static final String THEME_COLOR = "#101110";
 
-    // the icon's background: the Touch 'n Go note ink (--ink-tng), the design's main accent
-    private static final int BRAND_R = 0x2b;
-    private static final int BRAND_G = 0x5a;
-    private static final int BRAND_B = 0xa8;
+    // the icon: obsidian ground (--obsidian) with electric lime bars (--lime), the design's accent
+    private static final int BRAND_R = 0x10;
+    private static final int BRAND_G = 0x11;
+    private static final int BRAND_B = 0x10;
+    private static final int MARK_R = 0xba;
+    private static final int MARK_G = 0xf7;
+    private static final int MARK_B = 0x6b;
 
     private static byte[] icon192;
     private static byte[] icon512;
@@ -75,8 +78,8 @@ public final class Pwa {
     }
 
     /**
-     * A square icon: the ink blue with three white rounded bars of rising height (a small bar
-     * chart), kept inside the middle 60% so it also works as a maskable (cut to a circle) icon.
+     * A square icon: obsidian with three lime rounded bars of rising height (a small bar chart),
+     * kept inside the middle 60% so it also works as a maskable (cut to a circle) icon.
      */
     static byte[] icon(int size) {
         int[] rgba = new int[size * size];
@@ -102,10 +105,10 @@ public final class Pwa {
                         }
                     }
                 }
-                double white = inside / (double) (samples * samples);
-                int r = (int) Math.round(BRAND_R + (255 - BRAND_R) * white);
-                int g = (int) Math.round(BRAND_G + (255 - BRAND_G) * white);
-                int bl = (int) Math.round(BRAND_B + (255 - BRAND_B) * white);
+                double mark = inside / (double) (samples * samples);
+                int r = (int) Math.round(BRAND_R + (MARK_R - BRAND_R) * mark);
+                int g = (int) Math.round(BRAND_G + (MARK_G - BRAND_G) * mark);
+                int bl = (int) Math.round(BRAND_B + (MARK_B - BRAND_B) * mark);
                 rgba[py * size + px] = (r << 24) | (g << 16) | (bl << 8) | 0xff;
             }
         }

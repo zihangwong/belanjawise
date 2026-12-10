@@ -46,13 +46,14 @@ final class Cards {
             return "";
         }
         StringBuilder b = new StringBuilder("<section class=\"card review\" id=\"review\" aria-labelledby=\"review-h\">")
-                .append("<h2 id=\"review-h\">").append(Html.esc(I18n.t(lang, "Needs a look"))).append(" <span class=\"count\">")
-                .append(list.length).append("</span></h2><p class=\"muted small\">")
-                .append(Html.esc(I18n.t(lang, "These records may be wrong. Nothing changes until you choose."))).append("</p>");
+                .append("<div class=\"card-h\"><h2 id=\"review-h\">").append(Html.esc(I18n.t(lang, "Needs a look")))
+                .append(" <span class=\"count hot\">").append(list.length).append("</span></h2></div><p class=\"review-lead\">")
+                .append(Html.esc(I18n.t(lang, "These records may be wrong. Nothing changes until you choose.")))
+                .append("</p><div class=\"review-grid\">");
         for (int i = 0; i < list.length; i++) {
             b.append(finding(lang, list[i], reviewActions(lang, list[i], month, back)));
         }
-        return b.append("</section>").toString();
+        return b.append("</div></section>").toString();
     }
 
     /** The two buttons for one review finding: fix it, or keep it as it is. */
@@ -126,24 +127,25 @@ final class Cards {
         return b.toString();
     }
 
-    /** Styles for the cards; Glass.CSS restyles them inside the app. */
+    /** Styles for the cards. */
     static final String CSS = """
-            .review h2 .count{display:inline-block;min-width:1.6em;padding:0 .45em;border-radius:99px;background:var(--near-bg);
-            color:var(--near);font-size:14px;text-align:center;vertical-align:middle}
-            .finding{border:1px solid var(--rule);border-left:4px solid var(--rule-2);border-radius:var(--r);padding:12px 14px;
-            margin:12px 0;background:var(--sheet)}
-            .finding.lv-alert{border-left-color:var(--bad)}.finding.lv-warn{border-left-color:var(--near)}
-            .finding.lv-info{border-left-color:var(--link)}.finding.lv-good{border-left-color:var(--good)}
-            .finding h3{margin:0 0 8px;font-size:16px;line-height:1.35}
-            .finding dl{margin:0;display:grid;gap:6px}
-            .finding dl div{display:grid;grid-template-columns:8.5em 1fr;gap:10px}
-            .finding dt{color:var(--muted);font-size:13px}
-            .finding dd{margin:0;font-size:14px;line-height:1.45}
+            .review .card-h h2{gap:10px}
+            .review-lead{margin:-6px 0 6px;color:var(--muted);font-size:13.5px}
+            .review-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+            .review-grid>.finding{margin:0}
+            .finding{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;margin:10px 0;
+            background:var(--surface-2)}
+            .finding h3{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;font-size:15px;line-height:1.35}
+            .finding h3::before{content:"";width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--muted);flex:none}
+            .finding.lv-alert h3::before{background:var(--risk-fill)}.finding.lv-warn h3::before{background:var(--warn-fill)}
+            .finding.lv-good h3::before{background:var(--good)}
+            .finding dl{margin:0;display:grid;gap:8px}
+            .finding dl div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px}
+            .finding dt{color:var(--muted);font-size:12.5px;font-weight:600;padding-top:1px}
+            .finding dd{margin:0;font-size:14px;line-height:1.45;color:var(--text-2)}
             @media (max-width:560px){.finding dl div{grid-template-columns:1fr;gap:0}}
-            .finding .actions{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
-            .finding .actions form{margin:0}
-            body.app .finding{background:var(--g-cell);border-color:var(--g-hi);border-left-width:4px;border-radius:16px}
-            body.app .finding.lv-alert{border-left-color:var(--bad)}body.app .finding.lv-warn{border-left-color:var(--near)}
-            body.app .finding.lv-info{border-left-color:var(--mint,var(--link))}body.app .finding.lv-good{border-left-color:var(--good)}
+            .finding .actions{margin-top:auto;padding-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+            .finding .actions button,.finding .actions .button{min-height:38px;padding:0 14px;font-size:13.5px}
+            .finding .actions button.link{min-height:0;padding:4px 2px}
             """;
 }
