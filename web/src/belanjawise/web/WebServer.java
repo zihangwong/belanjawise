@@ -344,17 +344,21 @@ public class WebServer implements HttpHandler {
                 .append("</h2><p class=\"muted\">").append(esc(t("Welcome back."))).append("</p>")
                 .append(problem == null ? "" : "<div class=\"warn\" role=\"alert\">" + esc(t(problem)) + "</div>")
                 .append("<form method=\"post\" action=\"/login\">")
-                .append("<label for=\"u\">").append(esc(t("Username"))).append("</label>")
-                .append("<input id=\"u\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" required>")
+                .append("<label for=\"u\">").append(esc(t("Email"))).append("</label>")
+                .append("<input id=\"u\" name=\"username\" inputmode=\"email\" autocomplete=\"username\" ")
+                .append("autocapitalize=\"none\" spellcheck=\"false\" placeholder=\"you@example.com\" required>")
+                .append("<p class=\"hint\">").append(esc(t("Older accounts can still log in with their username.")))
+                .append("</p>")
                 .append("<label for=\"p\">").append(esc(t("Password"))).append("</label>")
                 .append("<input id=\"p\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required>")
                 .append("<button>").append(esc(t("Log in"))).append("</button></form>")
                 .append("<details class=\"disclose\" id=\"join\"")
-                .append(problem != null && !"Wrong username or password.".equals(problem) ? " open" : "")
+                .append(problem != null && !"Wrong email or password.".equals(problem) ? " open" : "")
                 .append("><summary>").append(esc(t("New here? Create an account"))).append("</summary>")
                 .append("<form method=\"post\" action=\"/register\">")
-                .append("<label for=\"ru\">").append(esc(t("Username (no spaces)"))).append("</label>")
-                .append("<input id=\"ru\" name=\"username\" autocomplete=\"username\" autocapitalize=\"none\" required>")
+                .append("<label for=\"ru\">").append(esc(t("Email"))).append("</label>")
+                .append("<input id=\"ru\" name=\"username\" type=\"email\" autocomplete=\"email\" autocapitalize=\"none\" ")
+                .append("spellcheck=\"false\" placeholder=\"you@example.com\" required>")
                 .append("<label for=\"rp\">").append(esc(t("Password"))).append("</label>")
                 .append("<input id=\"rp\" name=\"password\" type=\"password\" autocomplete=\"new-password\" required>")
                 .append("<label for=\"ri\">").append(esc(t("Monthly income in RM (optional)"))).append("</label>")
@@ -372,7 +376,7 @@ public class WebServer implements HttpHandler {
     }
 
     private void login(HttpExchange ex, Form form) throws IOException {
-        String username = form.get("username");
+        String username = loginName(form.get("username"));
         if (loginGuard.isLocked(username)) {
             send(ex, 200, loginPage("Too many wrong passwords. Please wait 5 minutes and try again."));
             return;
@@ -380,7 +384,7 @@ public class WebServer implements HttpHandler {
         User user = ledger.login(username, form.get("password"));
         if (user == null) {
             loginGuard.failed(username);
-            send(ex, 200, loginPage("Wrong username or password."));
+            send(ex, 200, loginPage("Wrong email or password."));
             return;
         }
         loginGuard.succeeded(username);
@@ -391,13 +395,53 @@ public class WebServer implements HttpHandler {
     }
 
     private void register(HttpExchange ex, Form form) throws IOException {
-        String problem = ledger.register(form.get("username"), form.get("password"), form.get("income"));
-        if (problem != null) {
-            send(ex, 200, loginPage(problem));
+        String email = loginName(form.get("username"));
+        if (!isEmail(email)) {
+            send(ex, 200, loginPage("Please enter a valid email address."));
             return;
         }
-        loginGuard.succeeded(form.get("username")); // a new account starts with no failed logins
+        String problem = ledger.register(email, form.get("password"), form.get("income"));
+        if (problem != null) {
+            send(ex, 200, loginPage("That username is already taken.".equals(problem)
+                    ? "An account with this email already exists." : problem));
+            return;
+        }
+        loginGuard.succeeded(email); // a new account starts with no failed logins
         login(ex, form);
+    }
+
+    /** The login name as typed: trimmed, and an email address in lower case (older usernames are kept as they are). */
+    static String loginName(String typed) {
+        String name = typed == null ? "" : typed.trim();
+        return name.indexOf('@') >= 0 ? name.toLowerCase(java.util.Locale.ROOT) : name;
+    }
+
+    /** True for a plain email address: one '@', text before it, a dot inside the part after it, no spaces or '|'. */
+    static boolean isEmail(String s) {
+        if (s == null || s.length() > 100) {
+            return false;
+        }
+        int at = s.indexOf('@');
+        if (at <= 0 || at != s.lastIndexOf('@')) {
+            return false;
+        }
+        String domain = s.substring(at + 1);
+        int dot = domain.lastIndexOf('.');
+        if (dot <= 0 || dot == domain.length() - 1 || domain.contains("..")) {
+            return false;
+        }
+        for (int i = 0; i < s.length(); i++) {
+            if (Character.isWhitespace(s.charAt(i)) || s.charAt(i) == '|') {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The name to greet: the part before '@' of an email login, or the username itself. */
+    static String displayName(String username) {
+        int at = username.indexOf('@');
+        return at > 0 ? username.substring(0, at) : username;
     }
 
     // ----- add -----
@@ -553,7 +597,7 @@ public class WebServer implements HttpHandler {
         String hello = hour < 12 ? "Good morning, {0}" : hour < 18 ? "Good afternoon, {0}" : "Good evening, {0}";
         String eyebrow = esc(t(WEEKDAYS[now.getDayOfWeek().getValue() - 1])) + " · "
                 + esc(I18n.dayMonth(lang, now.getMonthValue(), now.getDayOfMonth()));
-        StringBuilder b = new StringBuilder(Ui.pageHead(eyebrow, esc(t(hello, name)), Ui.addButton(lang)));
+        StringBuilder b = new StringBuilder(Ui.pageHead(eyebrow, esc(t(hello, displayName(name))), Ui.addButton(lang)));
         b.append("<div class=\"bento\">");
         if (mine.length == 0) {
             b.append(HomeCards.start(lang, "s12"));
