@@ -66,6 +66,11 @@ final class Cards {
         } else if ("transfer-check".equals(f.kind) && f.txIds.length == 1) {
             fix = form("/transactions/expense", f.txIds[0], null, month, back, I18n.t(lang, "Count as spending"), "", null);
             keep = I18n.t(lang, "Keep as transfer");
+        } else if ("own-pair".equals(f.kind) && f.txIds.length == 2) {
+            fix = "<form method=\"post\" action=\"/transactions/transfer\">" + Html.hidden("id", "" + f.txIds[0])
+                    + Html.hidden("id2", "" + f.txIds[1]) + Html.hidden("month", month) + Html.hidden("back", back == null ? "" : back)
+                    + "<button>" + Html.esc(I18n.t(lang, "Make both a transfer")) + "</button></form>";
+            keep = I18n.t(lang, "Keep both");
         } else if ("income-check".equals(f.kind) && f.txIds.length == 1) {
             fix = form("/transactions/transfer", f.txIds[0], null, month, back, I18n.t(lang, "Make it a transfer"), "", null);
             keep = I18n.t(lang, "Keep as income");

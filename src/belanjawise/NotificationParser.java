@@ -48,6 +48,14 @@ public abstract class NotificationParser {
     /** Words of cashback: money back only when the text is not about a payment. */
     private static final String[] CASHBACK_WORDS = {"cashback", "cash back", "pulangan tunai", "rebate", "返现"};
 
+    /** Words of sending money to a person (not paying a shop). */
+    private static final String[] SENT_WORDS = {
+        "transferred", "transfer to", "transfer of", "you sent", "sent rm", "dipindahkan", "pindahan", "转账"
+    };
+
+    /** Words of paying a shop: with these, a "transfer" is a payment, not money to a person. */
+    private static final String[] SHOP_WORDS = {"payment", "paid at", "purchase", "spent", "charged", "pembayaran", "支付", "消费"};
+
     /** Words of putting money into a wallet. */
     private static final String[] RELOAD_WORDS = {"reload", "top up", "top-up", "topup", "tambah nilai", "充值"};
 
@@ -61,13 +69,20 @@ public abstract class NotificationParser {
     /** Phrases that name a move between the user's own accounts. */
     private static final String[] OWN_ACCOUNT_PHRASES = {
         "own account", "own acc", "to own", "akaun sendiri", "between your accounts", "go+",
+        "own transfer", "self transfer", "transfer to self", "to myself",
+        "akaun saya", "pindahan sendiri", "pindahan ke akaun sendiri", "本人账户", "自己的账户", "转给自己", "转账至本人",
         "credit card payment", "payment to credit card", "card bill payment", "bayaran kad kredit"
     };
 
     /** Payees that are the user's own wallets: paying them is a reload, not spending. */
     private static final String[] WALLET_PAYEES = {
         "touch 'n go", "touch n go", "touch'n go", "touchngo", "tng", "tng digital", "shopeepay", "shopee pay",
-        "grabpay", "grab pay", "boost", "bigpay", "mae", "setel"
+        "grabpay", "grab pay", "boost", "bigpay", "mae", "setel",
+        // a bank on its own (not a person or a shop) is the user's own account there
+        "maybank", "maybank2u", "cimb", "cimb bank", "rhb", "rhb bank", "public bank", "pbe", "hong leong", "hong leong bank",
+        "hlb", "ambank", "bank islam", "bank rakyat", "bsn", "affin", "affin bank", "alliance bank", "uob", "ocbc",
+        "hsbc", "standard chartered", "gxbank", "gx bank", "aeon bank", "boost bank", "kaf", "agrobank", "muamalat",
+        "bank muamalat", "tng goplus", "asnb"
     };
 
     /** Words in a payee that mean the user's own credit card (paying it off moves money, it is not new spending). */
@@ -148,12 +163,17 @@ public abstract class NotificationParser {
         }
         boolean incomeStrong = containsAny(rest, INCOME_STRONG);
         if (paid && (cashback || !incomeStrong)) {
-            return new ParsedNotification(app, "EXPENSE", amountSen, merchant, null);
+            return new ParsedNotification(app, "EXPENSE", amountSen, merchant, sentToPerson(rest) ? Category.TRANSFER_OUT : null);
         }
         if (incomeStrong || containsAny(rest, INCOME_WEAK) && !paid) {
             return new ParsedNotification(app, "INCOME", amountSen, merchant, Category.TRANSFER_IN);
         }
         return new ParsedNotification(app, "EXPENSE", amountSen, merchant, null);
+    }
+
+    /** True when the text sends money to someone rather than paying a shop. */
+    static boolean sentToPerson(String rest) {
+        return containsAny(rest, SENT_WORDS) && !containsAny(rest, SHOP_WORDS);
     }
 
     /**
@@ -177,7 +197,8 @@ public abstract class NotificationParser {
     /** True when the payee is one of the user's wallets, e.g. "Touch 'n Go eWallet" or "TNG DIGITAL SDN BHD". */
     static boolean isWalletPayee(String merchant) {
         String name = merchant == null ? "" : merchant.toLowerCase().replace('\u2019', '\'').trim();
-        String[] tails = {" sdn bhd", " sdn. bhd.", " berhad", " bhd", " e-wallet", " ewallet", " wallet", " account"};
+        String[] tails = {" sdn bhd", " sdn. bhd.", " berhad", " bhd", " e-wallet", " ewallet", " wallet", " account",
+            " savings", " savings account", " current account", " (malaysia)", " malaysia"};
         boolean cut = true;
         while (cut) {
             cut = false;

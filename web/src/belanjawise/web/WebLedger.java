@@ -404,7 +404,50 @@ public class WebLedger {
 
     /** The rule-based category (learned rule, then keyword), or null. */
     public synchronized String classify(String username, String merchant) {
-        return classifier.classify(username, merchant);
+        String category = classifier.classify(username, merchant);
+        return Category.INTERNAL.equals(category) ? null : category;
+    }
+
+    /** True when the user marked a payment to or from this name as a move between their own accounts before. */
+    synchronized boolean isOwnAccountName(String username, String name) {
+        return Category.INTERNAL.equals(classifier.classify(username, name));
+    }
+
+    /** Days apart that the two halves of one own transfer (out of one app, into another) may be. */
+    static final int PAIR_DAYS = 1;
+
+    /**
+     * The other half of an own transfer: money sent to a person from one app and the same amount
+     * received from a person in another app within PAIR_DAYS. Returns the newest match, or null.
+     */
+    synchronized Transaction pairOf(String username, Transaction t) {
+        if (!isPersonTransfer(t)) {
+            return null;
+        }
+        Transaction[] mine = transactions.forUser(username);
+        for (int i = mine.length - 1; i >= 0; i--) {
+            Transaction o = mine[i];
+            if (o.getId() != t.getId() && isPersonTransfer(o) && !o.getType().equals(t.getType())
+                    && o.getAmountSen() == t.getAmountSen() && !o.getSource().equals(t.getSource())
+                    && daysApart(o.getDate(), t.getDate()) <= PAIR_DAYS) {
+                return o;
+            }
+        }
+        return null;
+    }
+
+    /** Money sent to a person, or received from one. */
+    static boolean isPersonTransfer(Transaction t) {
+        return t != null && ("EXPENSE".equals(t.getType()) && Category.TRANSFER_OUT.equals(t.getCategory())
+                || "INCOME".equals(t.getType()) && Category.TRANSFER_IN.equals(t.getCategory()));
+    }
+
+    private static long daysApart(String a, String b) {
+        try {
+            return Math.abs(LocalDate.parse(a).toEpochDay() - LocalDate.parse(b).toEpochDay());
+        } catch (java.time.format.DateTimeParseException | NullPointerException e) {
+            return Long.MAX_VALUE;
+        }
     }
 
     // ----- changing data -----
@@ -496,6 +539,10 @@ public class WebLedger {
         Transfer transfer = new Transfer(t.getId(), username, t.getDate(), t.getAmountSen(), Category.INTERNAL,
                 t.getDescription(), t.getSource());
         transactions.add(transfer);
+        // money to or from this name is the user's own from now on (usually their own name at another bank)
+        if (isPersonTransfer(t)) {
+            classifier.learn(username, t.getDescription(), Category.INTERNAL);
+        }
         // the money still went the same way: received means in, paid means out
         moves.record(id, username, "INCOME".equals(t.getType()) ? MoneyMoves.IN : MoneyMoves.OUT,
                 TransferDirection.counterpart(t.getDescription(), t.getSource()));
@@ -514,10 +561,14 @@ public class WebLedger {
         if (t == null || "EXPENSE".equals(t.getType())) {
             return null;
         }
+        boolean wasOwnName = isOwnAccountName(username, t.getDescription());
         String category = NotificationParser.telcoIn(t.getDescription().toLowerCase()) != null ? Category.BILLS
-                : classifier.classify(username, t.getDescription());
+                : classify(username, t.getDescription());
         if (category == null) {
-            category = Category.OTHER;
+            category = wasOwnName ? Category.TRANSFER_OUT : Category.OTHER;
+        }
+        if (wasOwnName) {
+            classifier.learn(username, t.getDescription(), category);
         }
         transactions.delete(id, username);
         Expense expense = new Expense(t.getId(), username, t.getDate(), t.getAmountSen(), category, t.getDescription(),
@@ -874,6 +925,8 @@ public class WebLedger {
         public boolean categoryFromAi;
         /** True when nothing knew the shop and it went to Other: the user should check it. */
         public boolean checkCategory;
+        /** The id of the other half when this was matched as one own transfer across two apps, else 0. */
+        public int pairedWith;
     }
 
     /**
@@ -902,7 +955,11 @@ public class WebLedger {
                 String app = useHint ? appHint : n.getApp();
                 String merchant = n.getMerchant() == null || n.getMerchant().isEmpty()
                         ? PaymentApp.label(app) : n.getMerchant();
-                if ("EXPENSE".equals(n.getType())) {
+                String learnedOwn = !"TRANSFER".equals(n.getType()) && isOwnAccountName(username, merchant)
+                        ? ("INCOME".equals(n.getType()) ? MoneyMoves.IN : MoneyMoves.OUT) : null;
+                if (learnedOwn != null) {
+                    r.transaction = addTransfer(username, merchant, n.getAmountSen(), date, app);
+                } else if ("EXPENSE".equals(n.getType())) {
                     String category = n.getFixedCategory() != null ? n.getFixedCategory() : classify(username, merchant);
                     if (category == null) {
                         category = askAiOrOther(username, merchant, n.getAmountSen());
@@ -916,6 +973,16 @@ public class WebLedger {
                     r.transaction = addTransfer(username, merchant, n.getAmountSen(), date, app);
                 }
                 rememberMove(username, r.transaction, blocks[i]);
+                if (learnedOwn != null) {
+                    recordMove(username, r.transaction.getId(), learnedOwn, merchant);
+                } else {
+                    Transaction other = pairOf(username, r.transaction);
+                    if (other != null) {
+                        convertToTransfer(username, other.getId());
+                        r.transaction = convertToTransfer(username, r.transaction.getId());
+                        r.pairedWith = other.getId();
+                    }
+                }
             } catch (InvalidInputException | RuntimeException e) {
                 r.error = e.getMessage();
             }
@@ -928,6 +995,11 @@ public class WebLedger {
      * Keeps what the notification said about where the money went, for Unified Money: the direction
      * and other side of an own-account transfer, or that a payment was made with a credit card.
      */
+    private synchronized void recordMove(String username, int id, String direction, String counterpart) {
+        moves.record(id, username, direction, counterpart);
+        save();
+    }
+
     private synchronized void rememberMove(String username, Transaction t, String text) {
         if ("TRANSFER".equals(t.getType())) {
             moves.record(t.getId(), username, TransferDirection.of(text, t.getSource()),

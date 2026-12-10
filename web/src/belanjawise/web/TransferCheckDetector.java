@@ -10,7 +10,9 @@ import belanjawise.Transaction;
 /**
  * Finds transactions an older version may have recorded as the wrong type, so the user can fix
  * them with one tap: a phone prepaid reload or a shop's payment saved as a move between own accounts
- * (so it was left out of spending), and paying off a credit card saved as income.
+ * (so it was left out of spending), paying off a credit card saved as income, and money sent from one
+ * app and received in another (same amount, a day apart at most) that is really one move between the
+ * user's own accounts.
  */
 public class TransferCheckDetector extends Detector {
 
@@ -34,8 +36,39 @@ public class TransferCheckDetector extends Detector {
     @Override
     public Finding[] detect(UserData d, String lang) {
         LocalDate from = d.today.minusDays(DAYS - 1);
-        Finding[] found = new Finding[d.mine.length];
+        Finding[] found = new Finding[d.mine.length * 2];
         int count = 0;
+        boolean[] used = new boolean[d.mine.length];
+        for (int i = d.mine.length - 1; i >= 0; i--) {
+            Transaction out = d.mine[i];
+            if (used[i] || out == null || !"EXPENSE".equals(out.getType()) || !WebLedger.isPersonTransfer(out)
+                    || out.getDate() == null || out.getDate().compareTo(from.toString()) < 0) {
+                continue;
+            }
+            for (int j = d.mine.length - 1; j >= 0; j--) {
+                Transaction in = d.mine[j];
+                if (used[j] || in == null || !"INCOME".equals(in.getType()) || !WebLedger.isPersonTransfer(in)
+                        || in.getAmountSen() != out.getAmountSen() || in.getSource().equals(out.getSource())
+                        || !withinADay(in.getDate(), out.getDate())) {
+                    continue;
+                }
+                used[i] = true;
+                used[j] = true;
+                String key = "own-pair:" + out.getId() + "-" + in.getId();
+                if (!d.dismissed(key)) {
+                    found[count++] = new Finding(key, "own-pair", Finding.WARN,
+                            t(lang, "Moved between your own accounts? {0} from {1} to {2}", rm(out.getAmountSen()),
+                                    PaymentApp.label(out.getSource()), PaymentApp.label(in.getSource())),
+                            t(lang, "#{0} was sent on {1} and #{2} with the same amount arrived in another app.", out.getId(),
+                                    out.getDate(), in.getId()),
+                            t(lang, "If it is your own money, it is counted as both spending and income: {0} each.",
+                                    rm(out.getAmountSen())),
+                            t(lang, "Make both a transfer between your own accounts, or keep them."),
+                            null, null, out.getAmountSen(), new int[] {out.getId(), in.getId()});
+                }
+                break;
+            }
+        }
         for (int i = 0; i < d.mine.length; i++) {
             Transaction t = d.mine[i];
             if (t == null || t.getDate() == null || t.getDate().compareTo(from.toString()) < 0) {
@@ -90,6 +123,14 @@ public class TransferCheckDetector extends Detector {
             }
         }
         return !lower.equals("boost");
+    }
+
+    private static boolean withinADay(String a, String b) {
+        try {
+            return Math.abs(LocalDate.parse(a).toEpochDay() - LocalDate.parse(b).toEpochDay()) <= WebLedger.PAIR_DAYS;
+        } catch (java.time.format.DateTimeParseException | NullPointerException e) {
+            return false;
+        }
     }
 
     /** True when an income's description names a credit card. */

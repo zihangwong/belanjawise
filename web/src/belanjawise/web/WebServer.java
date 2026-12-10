@@ -1623,6 +1623,9 @@ public class WebServer implements HttpHandler {
 
     private void markAsTransfer(HttpExchange ex, User user, String token, Form form) throws IOException {
         Transaction t = ledger.convertToTransfer(user.getUsername(), form.getInt("id", -1));
+        if (form.getInt("id2", -1) > 0) {
+            ledger.convertToTransfer(user.getUsername(), form.getInt("id2", -1));
+        }
         if (t != null) {
             sessions.flash(token, t("Now counted as a transfer between your own accounts (not spending or income): {0}",
                     describe(t)));
