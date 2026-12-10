@@ -1112,6 +1112,16 @@ public final class I18n {
         {"Spending limit cleared.", "已清除花费上限。", "Had perbelanjaan dikosongkan."},
         {"Spending limit saved: {0} a month.", "已保存花费上限：每月 {0}。", "Had perbelanjaan disimpan: {0} sebulan."},
         {"No goals yet.", "还没有目标。", "Belum ada matlamat."},
+        // 2.0: own transfers across apps
+        {"Make both a transfer", "两笔都改成转账", "Jadikan kedua-duanya pemindahan"},
+        {"Moved between your own accounts? {0} from {1} to {2}", "是在自己的账户之间转钱吗？{0}，从 {1} 到 {2}",
+            "Dipindahkan antara akaun anda sendiri? {0} dari {1} ke {2}"},
+        {"#{0} was sent on {1} and #{2} with the same amount arrived in another app.", "#{0} 在 {1} 转出，#{2} 同样的金额进了另一个应用。",
+            "#{0} dihantar pada {1} dan #{2} dengan jumlah yang sama masuk ke aplikasi lain."},
+        {"If it is your own money, it is counted as both spending and income: {0} each.", "如果是你自己的钱，它现在被同时算成支出和收入：各 {0}。",
+            "Jika ini wang anda sendiri, ia dikira sebagai perbelanjaan dan pendapatan: {0} setiap satu."},
+        {"Make both a transfer between your own accounts, or keep them.", "把两笔都改成自己账户之间的转账，或保持不变。",
+            "Jadikan kedua-duanya pemindahan antara akaun sendiri, atau kekalkan."},
     };
 
     private static final String[] MONTHS_MS = {

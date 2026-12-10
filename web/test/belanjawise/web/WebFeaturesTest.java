@@ -3,6 +3,7 @@ package belanjawise.web;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.LocalDate;
 
 import belanjawise.Budget;
 import belanjawise.Category;
@@ -44,6 +45,7 @@ public class WebFeaturesTest {
             editTransaction(dir);
             budgetAlerts();
             importEachReportsEveryNotification(dir);
+            ownTransfersAcrossApps(dir);
             pwaFiles();
             translations();
             helpers();
@@ -200,6 +202,42 @@ public class WebFeaturesTest {
         check("one result per notification", r.length == 2);
         check("first is saved", r[0].transaction != null && r[0].transaction.getAmountSen() == 1250);
         check("second is skipped with a reason", r[1].transaction == null && r[1].error != null);
+    }
+
+    private static void ownTransfersAcrossApps(File dir) {
+        File data = new File(dir, "own");
+        data.mkdirs();
+        WebLedger ledger = new WebLedger(data.getPath(), new File(dir, "no-config.txt").getPath());
+        ledger.register("dina", "secret4", "");
+        WebLedger.Imported[] out = ledger.importEach("dina", "Maybank: You have transferred RM150.00 to DINA BINTI ALI",
+                "2026-12-09", PaymentApp.MAE);
+        check("money to a person is spending at first", "EXPENSE".equals(out[0].transaction.getType()));
+        WebLedger.Imported[] in = ledger.importEach("dina", "Touch 'n Go eWallet: You have received RM150.00 from DINA BINTI ALI",
+                "2026-12-10", PaymentApp.TNG);
+        check("the same amount arriving in another app makes both one own transfer", "TRANSFER".equals(in[0].transaction.getType())
+                && in[0].pairedWith == out[0].transaction.getId()
+                && "TRANSFER".equals(ledger.transactions().findById(out[0].transaction.getId()).getType()));
+        WebLedger.Imported[] later = ledger.importEach("dina", "Maybank: You have transferred RM40.00 to DINA BINTI ALI",
+                "2026-12-11", PaymentApp.MAE);
+        check("the name is remembered as the user's own", "TRANSFER".equals(later[0].transaction.getType()));
+        Transaction back = ledger.convertToExpense("dina", later[0].transaction.getId());
+        WebLedger.Imported[] after = ledger.importEach("dina", "Maybank: You have transferred RM20.00 to DINA BINTI ALI",
+                "2026-12-11", PaymentApp.MAE);
+        check("counting it as spending forgets the name", back != null && "EXPENSE".equals(after[0].transaction.getType()));
+        WebLedger.Imported[] friend = ledger.importEach("dina", "Maybank: You have transferred RM70.00 to ALI BIN ABU",
+                "2026-12-11", PaymentApp.MAE);
+        check("money to a friend stays spending", "EXPENSE".equals(friend[0].transaction.getType()));
+
+        // history saved before: the pair is suggested, one button fixes both
+        Transaction a = ledger.addExpense("dina", "SITI", 9000, "2026-12-01", PaymentApp.MAE, Category.TRANSFER_OUT);
+        Transaction b = ledger.addIncome("dina", "SITI", 9000, "2026-12-01", PaymentApp.GRABPAY, Category.TRANSFER_IN);
+        Finding[] f = new TransferCheckDetector().detect(new UserData("dina", ledger.transactions().forUser("dina"),
+                LocalDate.parse("2026-12-11"), 0, null, null, null), "en");
+        boolean found = false;
+        for (int i = 0; i < f.length; i++) {
+            found |= "own-pair".equals(f[i].kind) && f[i].txIds[0] == a.getId() && f[i].txIds[1] == b.getId();
+        }
+        check("a saved pair is suggested as one own transfer", found);
     }
 
     // ----- PWA -----
