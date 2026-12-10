@@ -54,22 +54,22 @@ Good to know about the free plans:
 
 | Page | What it does |
 |---|---|
-| Home | This month at a glance: spent so far against last month by the same day, **Safe to Spend** (and how much per day), the **forecast** for the month with its likely range, **smart alerts** (the top 3, the rest folded away), the **total of all accounts**, today, this week and money received. |
+| Home | **Safe to Spend** (and how much per day), today's **allowance**, the **total of all accounts**, **smart alerts** (the top 3, the rest folded away), the latest activity and the **forecast** for the month with its likely range. |
 | Money | Every bank account, e-wallet and cash you add, the total, how it is split, the last 30 days, and the latest changes per account. Type the real balance to confirm it; the difference from the estimate is kept in the history. |
-| Insights | **Blind spots**, the **weekly review** (download it as `.txt`), **financial memory**, then the charts: spending per day, by category, per payment app, week by week and subscriptions. |
-| Planning | **Budgets** with when each runs out and a suggested amount, **goals** (put money aside or take it out), and **what-if** for cutting a category. |
-| Add | Forms to add an expense, paste notifications, add income and set budgets |
+| Activity | Any month, newest first, grouped by day: spending, money received and own transfers counted apart, records to check, live search and filters by category and app. The menu on each row changes the category (BelanjaWise learns it), **edits** the payment (date, amount, description, category, app), marks it as **between my own accounts**, or deletes it. |
+| Insights | This month against the last (hover or tap a day), **blind spots**, where the money went, the **weekly review** (download it as `.txt`), advice (loaded after the page), **financial memory**, the payment apps and the monthly report. |
+| Plan | **Budgets** with when each runs out and a suggested amount, the savings target or spending limit, **goals** (put money aside or take it out), **subscriptions**, and a live **what-if** for cutting a category. |
+| Add | Paste notifications (with a preview of what will be saved), or add a cash or missed payment and money received. The same form opens as a sheet from the **Add** button on any page. |
 | Add expense | Chooses the category automatically (learned rule, then Malaysian keyword, then AI). When nothing knows the shop, you confirm the AI's suggestion or pick one yourself. The choice is remembered. |
 | Paste notifications | Paste one or many notifications from TNG, ShopeePay, GrabPay, Boost or a bank, with a blank line between them. Each one is parsed, classified and saved, or skipped with the reason. |
-| Transactions | Any month, newest first. **Edit** a payment (date, amount, description, category, app), change a category (BelanjaWise learns it), mark a payment as **between my own accounts**, or delete it. |
 | Subscriptions | Every service that keeps charging, with its monthly and yearly cost, last and next expected charge, the app it is paid with, and whether it is still charging. Alerts for a **price rise**, a **missed charge** and charges due in the next 3 days. |
-| Report | The monthly report with `#` bars, also saved to `data/reports/`. |
+| Report | Any month on one page: the total against the month before, where it went, category by category against last month, a calendar of the days, which app paid and the budgets. The text version is also saved to `data/reports/`. |
 | Advice | AI advice for the month. With an income, it adds a savings and investing section. Lines with an RM amount that is not in your records are left out; when the AI is unavailable (or every line is left out), it shows the rule-based tips from `AdviceRules`. |
-| Settings | Language, how to install the app on a phone, monthly income, what the AI gets, and **your data**: download all of it as text, or delete your records or your account (your password is asked first). |
+| Settings | Under the avatar. Light, dark or automatic look, language, monthly income, how to install the app on a phone (or automatic import in the Android app), what the AI gets, and **your data**: download all of it as text, or delete your records or your account (your password is asked first). |
 
-**Budget alerts.** Set a monthly limit per category on the Add page. When a category reaches **80%** you get a warning right after adding, importing or editing a payment, and another at **100%**. The dashboard shows every budget as a bar and lists the ones that need attention at the top.
+**Budget alerts.** Set a monthly limit per category on the Plan page. When a category reaches **80%** you get a warning right after adding, importing or editing a payment, and another at **100%**. Plan shows every budget as a meter with today's place in the month, and Home lists the ones that need attention.
 
-**Languages.** Every page is in English, 中文 or Bahasa Melayu. The browser's language is used first; the links at the bottom of every page change it (kept in a cookie for a year). The monthly report and the advice text are still English only.
+**Languages and themes.** Every page is in English, 中文 or Bahasa Melayu. The browser's language is used first; the account menu and the links at the bottom of every page change it (kept in a cookie for a year). The look follows the device's light or dark setting unless Light or Dark is picked in the account menu (also a cookie). The monthly report and the advice text are still English only.
 
 **Install on a phone (PWA).** Android Chrome: menu > *Install app*. iPhone Safari: Share > *Add to Home Screen*. It then opens like an app with its own icon. On Android, sharing text (a receipt or a copied notification) to BelanjaWise opens the paste form with that text. Without internet it shows an offline page; no data is stored on the phone. A website cannot read other apps' notifications by itself: the **Android app** in [`../android`](../android/README.md) shows these same pages and records payment notifications automatically, through `POST /api/notifications`.
 
@@ -77,9 +77,9 @@ Good to know about the free plans:
 
 All of it is in `Insights.java` and tested in `web/test/belanjawise/web/InsightsTest.java`. `SupabaseSyncTest` checks the Supabase sync against a fake server on this computer. Run both with `./web/test.sh` or `./web/test.ps1`.
 
-- **Spending** counts expenses only. Income is shown apart, and **transfers between your own accounts** (bank to e-wallet, reloads, top-ups) count as neither. A pasted notification that says "own account", "reload", "top up" or "transferred to Touch 'n Go eWallet" is saved as a transfer automatically; anything else can be marked on the Transactions page.
+- **Spending** counts expenses only. Income is shown apart, and **transfers between your own accounts** (bank to e-wallet, reloads, top-ups) count as neither. A pasted notification that says "own account", "reload", "top up" or "transferred to Touch 'n Go eWallet" is saved as a transfer automatically; anything else can be marked from its row menu on the Activity page.
 - **Forecast** splits the month into fixed charges (subscriptions and bills still due), one-off big payments (counted once) and everyday spending. Everyday spending is projected from this month's pace, blended with your usual daily spending while the month is young (`w = day / (day + 7)`). The likely range is about 80% sure: `1.28 x the daily spread x sqrt(days left)`.
-- **Safe to Spend** = income (from Settings, or what you received on average in the last 3 months, refunds left out) - savings - spent so far - bills still due this month. Savings are the monthly target you set on Planning (20% of the income when none is set), or what your goals need this month when that is more; money put into a goal is part of it. Per day is that divided by the days left. A user without an income (a student, say) can set a monthly spending limit on Home or Planning instead: Safe to Spend then starts from the limit and keeps no savings. The whole site uses the light look only.
+- **Safe to Spend** = income (from Settings, or what you received on average in the last 3 months, refunds left out) - savings - spent so far - bills still due this month. Savings are the monthly target you set on Plan (20% of the income when none is set), or what your goals need this month when that is more; money put into a goal is part of it. Per day is that divided by the days left. A user without an income (a student, say) can set a monthly spending limit on Home or Plan instead: Safe to Spend then starts from the limit and keeps no savings.
 - **Smart alerts** come from small detectors (`Detector` subclasses). Each finding has a level (alert, warning, info, good), the data it is based on, its impact in RM and one action. "Got it" hides it for good (`reviews.txt`).
 - **Balances** (Money page) = the balance you confirmed + every payment of that app after it. A transfer moves money from one account to the other, card purchases change no balance, and a card bill reduces the bank. They are worked out again on every visit, so editing or deleting a payment fixes them.
 - **Weekly review**: the last 7 days (today included) against the 7 days before.
@@ -104,10 +104,11 @@ All of it is in `Insights.java` and tested in `web/test/belanjawise/web/Insights
 | `web/src/belanjawise/web/UnifiedMoney.java`, `MoneyView.java` | The balance of every account worked out from your payments, and the Money page |
 | `web/src/belanjawise/web/SubscriptionWatch.java`, `WeeklyReview.java`, `Memory.java` | Subscription price rises, missed and coming charges; the weekly review; financial memory |
 | `web/src/belanjawise/web/Grounding.java` | Leaves out AI lines whose RM amounts are not in the facts the AI was given |
-| `web/src/belanjawise/web/HomeCards.java`, `PlanningView.java`, `InsightsView.java`, `PrivacyView.java` | The HTML of the Home cards, the Planning page, the weekly review and memory cards, and the privacy card |
-| `web/src/belanjawise/web/Charts.java` | The charts, drawn on the server as SVG (no JavaScript); hover a bar or slice for its value |
+| `web/src/belanjawise/web/HomeCards.java`, `ActivityView.java`, `PlanningView.java`, `InsightsView.java`, `PrivacyView.java` | The HTML of the Home cards, the Activity list, the Plan page, the weekly review and memory cards, and the privacy card |
+| `web/src/belanjawise/web/Ui.java` | The design system: light and dark colour tokens, the side bar, tab bar, account menu, sheets, page header, chips, empty states, icons and the small script (theme switch, sheets, menus, live filters and what-if, tooltips) |
+| `web/src/belanjawise/web/Charts.java`, `Viz.java` | The charts, drawn on the server as SVG and HTML (they work without JavaScript); hover or tap a point, bar or slice for its value |
 | `web/src/belanjawise/web/SupabaseSync.java` | Downloads the data files from Supabase at startup and uploads the changed ones after every save |
-| `web/src/belanjawise/web/Form.java`, `Html.java` | Form parsing, HTML escaping, the page layout and styles (light mode only) |
+| `web/src/belanjawise/web/Form.java`, `Html.java` | Form parsing, HTML escaping and the page frame (head, side bar or top bar, tab bar, footer) |
 
 Notes:
 

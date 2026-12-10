@@ -35,11 +35,11 @@ Run: `./web/run.ps1` (or `.sh`), open http://localhost:8080. Tests: `./scripts/t
 
 ## Done recently
 
-- The Android app's look: liquid glass, only inside the app (`inApp` from the `BelanjaWiseApp/`
-  User-Agent; CSS in `Glass.java`, all scoped to `body.app`). The website look is unchanged. For a
-  local check of the app look, set the env var `BELANJAWISE_APP_PREVIEW=1`.
-- App home: greeting, month total, **Safe to spend** (income − spent − subscriptions still due this
-  month, per day), quick actions, one AI suggestion, the latest payments.
+- UI redesign: one design system in `Ui.java` (bento cards, light and dark themes that follow the
+  device, a Light/Dark/Auto switch in the account menu kept in the `bw_theme` cookie). Five sections:
+  Home, Money, Activity, Insights, Plan; Settings sits under the avatar. The website and the Android
+  app share the same pages; `inApp` (the `BelanjaWiseApp/` User-Agent, or `BELANJAWISE_APP_PREVIEW=1`)
+  only swaps the install card for automatic import and turns off the service worker.
 - **Budget pace**: a warning when a category uses its budget faster than the month passes (from day 7),
   plus the 80% and over-budget warnings. A mark on each budget bar shows today.
 - App 1.2 released on GitHub Releases (`app-v1.2`).

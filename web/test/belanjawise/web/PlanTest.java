@@ -327,7 +327,15 @@ public class PlanTest {
                     && home.contains("href=\"/money\""));
             String insights = send(base + "/insights", null, cookie)[1];
             check("insights page", insights.contains("id=\"c-spots\"") && insights.contains("id=\"c-days\"")
-                    && insights.contains("id=\"c-subs\""));
+                    && insights.contains("data-lazy=\"/advice/card\""));
+            String card = send(base + "/advice/card", null, cookie)[1];
+            check("advice card is a fragment with tips", card.contains("class=\"tips\"") && !card.contains("<html"));
+            check("planning lists the subscriptions", send(base + "/planning", null, cookie)[1].contains("id=\"c-subs\""));
+            String part = send(base + "/planning?wi=FOOD&cut=20&part=1", null, cookie)[1];
+            check("what-if answer alone for the live form", part.contains("pl-result") && !part.contains("<html"));
+            check("bad what-if part is empty", send(base + "/planning?wi=NOPE&cut=20&part=1", null, cookie)[1].isEmpty());
+            check("theme switch in the account menu", home.contains("data-theme-set=\"dark\"")
+                    && home.contains("data-theme-set=\"system\""));
             check("insights has the weekly review and memory", insights.contains("id=\"c-week\"")
                     && insights.contains("id=\"c-memory\""));
             String[] week = send(base + "/insights/week.txt", null, cookie);

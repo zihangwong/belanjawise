@@ -8,14 +8,17 @@ Malaysia's e-payment ecosystem is booming. Besides e-wallets like Touch 'n Go, b
 
 ## BelanjaWise 2.0
 
-Version 2.0 turns the ledger into a personal finance assistant with four main pages:
+Version 2.0 turns the ledger into a personal finance assistant. Five sections sit in the side bar on a computer and in the bottom tab bar on a phone; Settings, the theme and the language are under the avatar:
 
-| Page | What it answers |
+| Section | What it answers |
 |---|---|
-| **Home** | How much can I still spend? **Safe to Spend** (income minus your savings target, spending so far and bills still due; students without an income set a monthly spending limit instead), the **spending forecast** for the month with a likely range, **smart alerts**, the most urgent first, and the **total of all your accounts**. |
-| **Insights** | What am I not noticing? **Blind spots** (a category far above your usual, small payments that add up, spending spikes, habits getting more expensive), the **weekly review**, your **financial memory** (usual month, most and least expensive months, this time last year) and the charts. |
-| **Transactions** | Every payment from every app, with records to check (possible duplicates, transfers, refunds), search, filters and editing. **Subscriptions** shows every charge that repeats, price rises, missed charges and what is due next. |
-| **Planning** | **Smart budgets** (when each budget runs out at your pace, a suggested amount from your usual months), **goals** you put money aside for, and **what-if**: what cutting a category by 10-50% would save. |
+| **Home** | How much can I still spend? **Safe to Spend** (income minus your savings target, spending so far and bills still due; students without an income set a monthly spending limit instead), today's **daily allowance**, the **total of all your accounts**, the most urgent **smart alerts**, the latest activity and the **spending forecast** for the month with a likely range. |
+| **Money** | Where is my money? Every bank account, e-wallet and cash you add, how the total is split, the estimated last 30 days and every balance check (see below). |
+| **Activity** | Every payment from every app in one compact list, grouped by day, with live search, category and app filters, records to check (possible duplicates, transfers, refunds), importing (paste, or automatic in the Android app) and adding a cash payment. Spending, money received and moves between your own accounts are always counted apart. |
+| **Insights** | What am I not noticing? This month against the last as an interactive trend, **blind spots** (a category far above your usual, small payments that add up, spending spikes, habits getting more expensive), where the money went, the **weekly review**, advice, your **financial memory** and the **monthly report**. |
+| **Plan** | **Smart budgets** (when each budget runs out at your pace, a suggested amount from your usual months), the savings target, **goals** you put money aside for, **subscriptions**, and a live **what-if**: what cutting a category by 10-50% would save. |
+
+**Design.** One design system (`Ui.java`) for every page: a bento grid of cards, one large number per page, thin charts with the value on hover or tap, and sheets for quick actions (adding a payment, the row menu, the account menu). There is a **light** and a **dark** theme, each with its own colours checked for contrast and colour blindness. It follows the device by default and can be set to Light or Dark in the account menu.
 
 **Money** shows the balance of every bank account, e-wallet and cash you add. You type the real balance once. BelanjaWise then follows your payment notifications: spending and refunds change the balance, and a reload from your bank to Touch 'n Go moves money between accounts without changing the total. These balances are marked **Estimated** until you confirm the real amount again. BelanjaWise never logs in to a bank.
 
@@ -32,7 +35,7 @@ Group **kmj8**, WIX1002 Fundamentals of Programming, OCC 10. Lecturer: Nurul bin
 
 | Member | Role | Main work |
 |---|---|---|
-| Wong Zi Hang | Leader | Project lead and foundation (model classes, test runner, scripts). Data layer: `PasswordUtil`, `UserStore`, `TransactionStore`, `BudgetStore`, `RuleStore`, `ProfileStore`, `FileManager`. Multi-app parsing (`NotificationParser`, `ShopeePayParser`, `BankParser`, `NotificationReader`). Web GUI design (`Html`, `Viz`, `Charts`, `I18n`, `Glass`). Report and submission. |
+| Wong Zi Hang | Leader | Project lead and foundation (model classes, test runner, scripts). Data layer: `PasswordUtil`, `UserStore`, `TransactionStore`, `BudgetStore`, `RuleStore`, `ProfileStore`, `FileManager`. Multi-app parsing (`NotificationParser`, `ShopeePayParser`, `BankParser`, `NotificationReader`). Web GUI design (`Html`, `Ui`, `Viz`, `Charts`, `I18n`). Report and submission. |
 | Eng Feng Shun | Member | AI (`AIHelper`, `AIAdvisor`, `AdviceRules`). Web server (`WebServer`, `WebLedger`, `WebMain`, `Sessions`, `SupabaseSync`, `BudgetAlerts`). Online deployment. |
 | Teo Zhi Heng | Member | Menus and user roles (`InputHelper`, `App`, `Main`, `AdminUser`, `MemberUser`) and their tests (`InputHelperTest`, `AppFlowTest`). |
 | Sa Zikang | Member | Smart features (`MerchantClassifier`, `TngNotificationParser`, `ReportGenerator`) and their tests (`ClassifierTest`, `ParserTest`, `ReportTest`). |

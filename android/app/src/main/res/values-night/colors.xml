@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="note">#0F151B</color>
-    <color name="text">#E9EEE9</color>
+    <color name="accent">#BAF76B</color>
+    <color name="note">#101110</color>
+    <color name="text">#F1F3ED</color>
 </resources>

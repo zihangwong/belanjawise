@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Three white bars of rising height: the same picture as the web app's icon. -->
+<!-- Three lime bars of rising height on obsidian: the same picture as the web app's icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M39.94,55.44h3.64a2.50,2.50 0,0 1,2.50,2.50v11.56a2.50,2.50 0,0 1,-2.50,2.50h-3.64a2.50,2.50 0,0 1,-2.50,-2.50v-11.56a2.50,2.50 0,0 1,2.50,-2.50zM52.18,46.80h3.64a2.50,2.50 0,0 1,2.50,2.50v20.20a2.50,2.50 0,0 1,-2.50,2.50h-3.64a2.50,2.50 0,0 1,-2.50,-2.50v-20.20a2.50,2.50 0,0 1,2.50,-2.50zM64.42,37.44h3.64a2.50,2.50 0,0 1,2.50,2.50v29.56a2.50,2.50 0,0 1,-2.50,2.50h-3.64a2.50,2.50 0,0 1,-2.50,-2.50v-29.56a2.50,2.50 0,0 1,2.50,-2.50z" />
+    <path android:fillColor="@color/lime" android:pathData="M39.94,55.44h3.64a2.50,2.50 0,0 1,2.50,2.50v11.56a2.50,2.50 0,0 1,-2.50,2.50h-3.64a2.50,2.50 0,0 1,-2.50,-2.50v-11.56a2.50,2.50 0,0 1,2.50,-2.50zM52.18,46.80h3.64a2.50,2.50 0,0 1,2.50,2.50v20.20a2.50,2.50 0,0 1,-2.50,2.50h-3.64a2.50,2.50 0,0 1,-2.50,-2.50v-20.20a2.50,2.50 0,0 1,2.50,-2.50zM64.42,37.44h3.64a2.50,2.50 0,0 1,2.50,2.50v29.56a2.50,2.50 0,0 1,-2.50,2.50h-3.64a2.50,2.50 0,0 1,-2.50,-2.50v-29.56a2.50,2.50 0,0 1,2.50,-2.50z" />
 </vector>
