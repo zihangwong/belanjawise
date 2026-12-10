@@ -12,7 +12,7 @@ Version 2.0 turns the ledger into a personal finance assistant with four main pa
 
 | Page | What it answers |
 |---|---|
-| **Home** | How much can I still spend? **Safe to Spend** (income minus spending so far, bills still due and goal savings), the **spending forecast** for the month with a likely range, **smart alerts**, the most urgent first, and the **total of all your accounts**. |
+| **Home** | How much can I still spend? **Safe to Spend** (income minus your savings target, spending so far and bills still due), the **spending forecast** for the month with a likely range, **smart alerts**, the most urgent first, and the **total of all your accounts**. |
 | **Insights** | What am I not noticing? **Blind spots** (a category far above your usual, small payments that add up, spending spikes, habits getting more expensive), the **weekly review**, your **financial memory** (usual month, most and least expensive months, this time last year) and the charts. |
 | **Transactions** | Every payment from every app, with records to check (possible duplicates, transfers, refunds), search, filters and editing. **Subscriptions** shows every charge that repeats, price rises, missed charges and what is due next. |
 | **Planning** | **Smart budgets** (when each budget runs out at your pace, a suggested amount from your usual months), **goals** you put money aside for, and **what-if**: what cutting a category by 10-50% would save. |
@@ -121,7 +121,7 @@ All files are in `data/`, UTF-8, one record per line, with fields separated by `
 | `budgets.txt` | `username\|CATEGORY\|limitSen` |
 | `keywords.txt` | `KEYWORD\|CATEGORY` |
 | `merchant_rules.txt` | `username\|MERCHANT_NORM\|CATEGORY` |
-| `profiles.txt` | `username\|monthlyIncomeSen` (optional income) |
+| `profiles.txt` | `username\|monthlyIncomeSen`, or `username\|monthlyIncomeSen\|savingsTargetSen` (optional income and monthly savings target) |
 | `ai_log.txt` | `yyyy-MM-dd HH:mm:ss\|username\|feature\|reply with newlines written as \n` |
 | `goals.txt` | `id\|username\|name\|targetSen\|savedSen\|deadline\|savedMonth\|savedThisMonthSen` |
 | `accounts.txt` | `id\|username\|BANK/EWALLET/CASH\|app\|name\|confirmedSen\|confirmedDate\|confirmedAfterTx` (the balance you last confirmed) |

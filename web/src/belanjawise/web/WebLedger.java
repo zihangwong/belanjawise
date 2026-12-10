@@ -233,8 +233,10 @@ public class WebLedger {
                 .append(I18n.t(lang, "Downloaded")).append(": ").append(now()).append(" (Asia/Kuala_Lumpur)\n")
                 .append(I18n.t(lang, "Your password is not included: BelanjaWise keeps only a salted hash of it.")).append('\n');
         long income = profiles.getIncome(username);
+        long target = profiles.getSavingsTarget(username);
         b.append('\n').append(I18n.t(lang, "Monthly income")).append(": ").append(income > 0 ? Money.format(income) : "-")
-                .append('\n');
+                .append('\n').append(I18n.t(lang, "Monthly savings target")).append(": ")
+                .append(target >= 0 ? Money.format(target) : "-").append('\n');
 
         Transaction[] mine = transactions.forUser(username);
         section(b, lang, "Payments", mine.length, "id | date | type | amount | category | description | app");
@@ -602,7 +604,7 @@ public class WebLedger {
     /** Everything the detectors and planners need about this user, as of today. */
     public synchronized UserData userData(String username) {
         return new UserData(username, transactions.forUser(username), LocalDate.now(), profiles.getIncome(username),
-                budgets.forUser(username), goals.forUser(username), reviews);
+                profiles.getSavingsTarget(username), budgets.forUser(username), goals.forUser(username), reviews);
     }
 
     /** Deletes one of the user's transactions and saves. */
@@ -725,6 +727,12 @@ public class WebLedger {
     /** Sets the monthly income (0 clears it) and saves. */
     public synchronized void setIncome(String username, long incomeSen) {
         profiles.setIncome(username, incomeSen);
+        save();
+    }
+
+    /** Sets the monthly savings target in sen (-1 clears it, so 20% of the income is kept) and saves. */
+    public synchronized void setSavingsTarget(String username, long targetSen) {
+        profiles.setSavingsTarget(username, targetSen);
         save();
     }
 

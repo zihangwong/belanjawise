@@ -33,9 +33,37 @@ final class PlanningView {
     static String page(String lang, UserData d, String whatIfCategory, int whatIfCut) {
         StringBuilder b = new StringBuilder("<h1>").append(esc(t(lang, "Planning"))).append("</h1><p class=\"muted\">")
                 .append(esc(t(lang, "Budgets, savings goals and what-if, worked out from your own spending."))).append("</p>");
+        b.append(savings(lang, d));
         b.append(budgets(lang, d));
         b.append(goals(lang, d));
         b.append(whatIf(lang, d, whatIfCategory, whatIfCut));
+        return b.toString();
+    }
+
+    // ----- savings -----
+
+    /** The monthly savings target: what is kept aside before anything is safe to spend, and the form to change it. */
+    private static String savings(String lang, UserData d) {
+        SafeToSpend s = d.safeToSpend();
+        StringBuilder b = new StringBuilder("<section class=\"card\" id=\"savings\" aria-labelledby=\"ps-h\"><h2 id=\"ps-h\">")
+                .append(esc(t(lang, "Monthly savings"))).append("</h2>");
+        if (s.known()) {
+            String share = s.income > 0 ? t(lang, "{0}% of your income", s.saving * 100 / s.income) : "";
+            b.append("<p class=\"pl-save\"><b>").append(Money.format(s.saving)).append("</b> ").append(esc(t(lang, "a month")))
+                    .append(share.isEmpty() ? "" : " <span class=\"muted\">\u00b7 " + esc(share) + "</span>").append("</p>");
+        }
+        b.append("<p class=\"muted\">").append(esc(t(lang, "Safe to Spend keeps this aside first, every month. Money you put "
+                + "into your goals counts towards it."))).append("</p>");
+        if (SafeToSpend.SAVE_GOALS.equals(s.savingBasis)) {
+            b.append("<p class=\"muted\">").append(esc(t(lang, "Your goals need {0} this month, more than your target of {1}, "
+                    + "so that is what is kept aside.", Money.format(s.goalsMonth), Money.format(s.target)))).append("</p>");
+        }
+        String current = d.savingsTarget >= 0 ? Money.format(d.savingsTarget).substring(2).replace(",", "") : "";
+        b.append("<form method=\"post\" action=\"/savings/target\"><label for=\"sv\">").append(esc(t(lang, "Savings target a "
+                + "month (RM)"))).append("</label><input id=\"sv\" name=\"target\" inputmode=\"decimal\" value=\"")
+                .append(esc(current)).append("\"><p class=\"muted small\">").append(esc(t(lang, "Leave it blank to keep {0}% of "
+                + "your income.", SafeToSpend.DEFAULT_PERCENT))).append("</p><button>").append(esc(t(lang, "Save target")))
+                .append("</button></form></section>");
         return b.toString();
     }
 

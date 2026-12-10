@@ -79,19 +79,20 @@ public final class PlanDetectors {
             if (!s.known() || f.spentSoFar == 0) {
                 return new Finding[0];
             }
-            long committed = f.expected + s.goalsDue;
+            long committed = f.expected + s.saving;
             if (committed > s.income) {
                 return new Finding[] {new Finding("over-income:" + month, kind(), Finding.ALERT,
                         t(lang, "At this pace you will spend more than your income"),
-                        s.goalsDue > 0
-                                ? t(lang, "Expected {0} this month (likely {1} to {2}), plus {3} for your goals, against {4} "
-                                        + "income.", rm(f.expected), rm(f.low), rm(f.high), rm(s.goalsDue), rm(s.income))
+                        s.saving > 0
+                                ? t(lang, "Expected {0} this month (likely {1} to {2}), plus {3} you keep as savings, against "
+                                        + "{4} income.", rm(f.expected), rm(f.low), rm(f.high), rm(s.saving), rm(s.income))
                                 : t(lang, "Expected {0} this month (likely {1} to {2}), against {3} income.", rm(f.expected),
                                         rm(f.low), rm(f.high), rm(s.income)),
                         t(lang, "About {0} more than you have for the month.", rm(committed - s.income)),
                         s.safe > 0 ? t(lang, "Spend at most {0} a day for the next {1} days to stay within it.",
                                 rm(s.perDay), s.daysLeft)
-                                : t(lang, "Spending and bills already use up the month's income: pause what can wait."),
+                                : t(lang, "Savings, spending and bills already use up the month's income: pause what can "
+                                        + "wait."),
                         t(lang, "Plan"), "/planning", committed - s.income, new int[0])};
             }
             if ("tight".equals(s.status()) && s.daysLeft > 3) {

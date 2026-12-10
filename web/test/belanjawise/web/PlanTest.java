@@ -112,15 +112,24 @@ public class PlanTest {
         Forecast f = d.forecast();
         SafeToSpend s = d.safeToSpend();
         check("income from settings", SafeToSpend.FROM_SETTINGS.equals(s.incomeBasis) && s.income == 300000);
-        check("goal needs RM200 a month for 6 months", laptop.monthlyNeeded(TODAY) == 20000 && s.goalsDue == 20000
+        check("goal needs RM200 a month for 6 months", laptop.monthlyNeeded(TODAY) == 20000 && s.goalsMonth == 20000
                 && s.goalNames.length == 1);
+        check("no target set: 20% of the income is kept", s.target == 60000 && s.saving == 60000
+                && SafeToSpend.SAVE_DEFAULT.equals(s.savingBasis));
         check("bills due come from the forecast", s.billsDue == f.fixedDue && s.billNames.length == 1);
-        check("safe = income - spent - bills - goals", s.safe == 300000 - 110000 - f.fixedDue - 20000);
+        check("safe = income - savings - spent - bills", s.safe == 300000 - 60000 - 110000 - f.fixedDue);
         check("per day over 22 days, today included", s.daysLeft == 22 && s.perDay == s.safe / 22);
         check("plenty per day: ok", "ok".equals(s.status()));
 
+        SafeToSpend own = new UserData("amir", mine, TODAY, 300000, 100000, null, new Goal[] {laptop}, null).safeToSpend();
+        check("the user's own target", own.saving == 100000 && SafeToSpend.SAVE_TARGET.equals(own.savingBasis)
+                && own.safe == 300000 - 100000 - 110000 - f.fixedDue);
+        SafeToSpend goalsMore = new UserData("amir", mine, TODAY, 300000, 10000, null, new Goal[] {laptop}, null).safeToSpend();
+        check("goals need more than the target", goalsMore.saving == 20000 && SafeToSpend.SAVE_GOALS.equals(goalsMore.savingBasis));
+        check("a target of 0 keeps nothing", new UserData("amir", mine, TODAY, 300000, 0, null, null, null).safeToSpend().saving == 0);
         laptop.addSaved(20000, "2026-12");
-        check("goal part already put aside this month", data(mine, 300000, null, new Goal[] {laptop}).safeToSpend().goalsDue == 0);
+        check("putting money into a goal does not free money to spend",
+                data(mine, 300000, null, new Goal[] {laptop}).safeToSpend().goalsMonth == 20000);
 
         SafeToSpend tight = data(mine, 150000, null, null).safeToSpend();
         check("tight when less per day than usual", "tight".equals(tight.status()) || "over".equals(tight.status()));
@@ -318,8 +327,14 @@ public class PlanTest {
             String[] week = send(base + "/insights/week.txt", null, cookie);
             check("weekly review download", "200".equals(week[0]) && week[1].contains("Weekly review"));
             check("subscriptions page", "200".equals(send(base + "/subscriptions", null, cookie)[0]));
+            String[] target = send(base + "/savings/target", "target=450", cookie);
+            check("savings target saved", "/planning#savings".equals(target[3]) && ledger.profiles().getSavingsTarget("amir") == 45000);
+            check("planning shows the target", send(base + "/planning", null, cookie)[1].contains("value=\"450.00\""));
+            send(base + "/savings/target", "target=", cookie);
+            check("blank target clears it", ledger.profiles().getSavingsTarget("amir") == -1);
             String planning = send(base + "/planning", null, cookie)[1];
-            check("planning page", planning.contains("id=\"budgets\"") && planning.contains("id=\"goals\"")
+            check("planning page", planning.contains("id=\"savings\"") && planning.contains("id=\"budgets\"")
+                    && planning.contains("id=\"goals\"")
                     && planning.contains("id=\"whatif\""));
 
             String add = send(base + "/add", null, cookie)[1];

@@ -24,7 +24,7 @@ import java.time.format.DateTimeParseException;
  * budgets.txt         username|CATEGORY|limitSen
  * keywords.txt        KEYWORD|CATEGORY
  * merchant_rules.txt  username|MERCHANT_NORM|CATEGORY
- * profiles.txt        username|monthlyIncomeSen
+ * profiles.txt        username|monthlyIncomeSen, or username|monthlyIncomeSen|savingsTargetSen
  * ai_log.txt          yyyy-MM-dd HH:mm:ss|username|feature|reply with newlines written as \n
  * goals.txt           id|username|name|targetSen|savedSen|deadline|savedMonth|savedThisMonthSen
  * accounts.txt        id|username|KIND|app|name|confirmedSen|confirmedDate|confirmedAfterTx
@@ -133,9 +133,22 @@ public class FileManager {
         String[] lines = readLines(PROFILES);
         for (int i = 0; i < lines.length; i++) {
             String[] f = lines[i].split("\\|", -1);
-            long income = f.length == 2 ? parseLongOrZero(f[1]) : 0;
-            if (f.length == 2 && !f[0].isEmpty() && income > 0) {
-                profiles.setIncome(f[0], income);
+            long income = f.length == 2 || f.length == 3 ? parseLongOrZero(f[1]) : 0;
+            long target = Profile.NOT_SET;
+            if (f.length == 3) {
+                try {
+                    target = Long.parseLong(f[2].trim());
+                } catch (NumberFormatException e) {
+                    target = Profile.NOT_SET;
+                }
+            }
+            if ((f.length == 2 || f.length == 3) && !f[0].isEmpty() && (income > 0 || target >= 0)) {
+                if (income > 0) {
+                    profiles.setIncome(f[0], income);
+                }
+                if (target >= 0) {
+                    profiles.setSavingsTarget(f[0], target);
+                }
             } else {
                 skipped++;
             }
@@ -150,7 +163,8 @@ public class FileManager {
         String[] lines = new String[profiles.size()];
         for (int i = 0; i < profiles.size(); i++) {
             Profile p = profiles.get(i);
-            lines[i] = p.getUsername() + "|" + p.getMonthlyIncomeSen();
+            lines[i] = p.getUsername() + "|" + p.getMonthlyIncomeSen()
+                    + (p.getSavingsTargetSen() >= 0 ? "|" + p.getSavingsTargetSen() : "");
         }
         writeLines(PROFILES, lines);
     }

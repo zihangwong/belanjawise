@@ -9,7 +9,11 @@ import belanjawise.Transaction;
 /**
  * How much the user can still spend freely this month, worked out in Java from their own data:
  *
- *   income - spent so far - bills and subscriptions still due - this month's goal savings still to put aside
+ *   income - savings - spent so far - bills and subscriptions still due
+ *
+ * Savings come first: the monthly savings target the user set on Planning (20% of the income when
+ * they set none), or what their goals need this month when that is more. Money put into a goal is
+ * part of the savings, so it never makes more safe to spend.
  *
  * The income is the one set in Settings; without it, the average money received in the last three
  * months (salary, transfers in; refunds are left out), clearly labelled as an estimate. Without
@@ -23,6 +27,15 @@ public class SafeToSpend {
     /** The income is the average received in recent months. */
     public static final String FROM_RECEIVED = "received";
 
+    /** Savings are the target the user set. */
+    public static final String SAVE_TARGET = "target";
+    /** Savings are the default share of the income (no target set). */
+    public static final String SAVE_DEFAULT = "default";
+    /** Savings are what the goals need this month (more than the target). */
+    public static final String SAVE_GOALS = "goals";
+    /** The share of the income kept as savings when the user set no target. */
+    public static final int DEFAULT_PERCENT = 20;
+
     /** "settings", "received", or null when there is no income to start from. */
     public String incomeBasis;
     /** The monthly income used, in sen. */
@@ -33,10 +46,16 @@ public class SafeToSpend {
     public long billsDue;
     /** Their names (up to 5). */
     public String[] billNames = new String[0];
-    /** This month's goal savings still to put aside. */
-    public long goalsDue;
-    /** The goals behind goalsDue (up to 5). */
+    /** The savings target: the one the user set, or DEFAULT_PERCENT of the income. */
+    public long target;
+    /** What the goals need this month (put aside already or not). */
+    public long goalsMonth;
+    /** The goals behind goalsMonth (up to 5). */
     public String[] goalNames = new String[0];
+    /** What is kept aside as savings this month: the larger of target and goalsMonth. */
+    public long saving;
+    /** Where saving comes from: SAVE_TARGET, SAVE_DEFAULT or SAVE_GOALS. */
+    public String savingBasis = SAVE_DEFAULT;
     /** What is left to spend freely (negative when past the income). */
     public long safe;
     /** Days left in the month, today included. */
@@ -81,9 +100,9 @@ public class SafeToSpend {
         int n = 0;
         for (int i = 0; i < d.goals.length; i++) {
             Goal g = d.goals[i];
-            long still = Math.max(0, g.monthlyNeeded(d.today) - g.savedIn(thisMonth));
-            if (still > 0) {
-                s.goalsDue += still;
+            long forGoal = Math.max(g.monthlyNeeded(d.today), g.savedIn(thisMonth));
+            if (forGoal > 0) {
+                s.goalsMonth += forGoal;
                 names[n++] = g.getName();
             }
         }
@@ -93,8 +112,15 @@ public class SafeToSpend {
         }
         s.daysLeft = month.lengthOfMonth() - d.today.getDayOfMonth() + 1;
         s.usualPerDay = f.dailyRate;
+        s.target = d.savingsTarget >= 0 ? d.savingsTarget : s.income * DEFAULT_PERCENT / 100;
+        s.savingBasis = d.savingsTarget >= 0 ? SAVE_TARGET : SAVE_DEFAULT;
+        s.saving = s.target;
+        if (s.goalsMonth > s.target) {
+            s.saving = s.goalsMonth;
+            s.savingBasis = SAVE_GOALS;
+        }
         if (s.known()) {
-            s.safe = s.income - s.spent - s.billsDue - s.goalsDue;
+            s.safe = s.income - s.saving - s.spent - s.billsDue;
             s.perDay = Math.max(0, s.safe) / s.daysLeft;
         }
         return s;

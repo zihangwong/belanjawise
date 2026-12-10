@@ -227,6 +227,8 @@ public class WebServer implements HttpHandler {
             sendBytes(ex, "text/plain; charset=utf-8", week.text(lang).getBytes(StandardCharsets.UTF_8), "no-store");
         } else if (path.equals("/planning")) {
             send(ex, 200, planningPage(user, token, query));
+        } else if (path.equals("/savings/target") && post) {
+            setSavingsTarget(ex, user, token, form);
         } else if (path.equals("/goals/add") && post) {
             addGoal(ex, user, token, form);
         } else if (path.equals("/goals/save") && post) {
@@ -827,6 +829,20 @@ public class WebServer implements HttpHandler {
         String wi = query.get("wi");
         return page(t("Planning"), name, false, sessions.takeFlash(token), PlanningView.page(lang, ledger.userData(name),
                 wi.isEmpty() ? null : wi, query.getInt("cut", 20)));
+    }
+
+    /** Saves the monthly savings target from Planning; blank clears it (20% of the income is kept). */
+    private void setSavingsTarget(HttpExchange ex, User user, String token, Form form) throws IOException {
+        String text = form.get("target").trim();
+        try {
+            long sen = text.isEmpty() ? -1 : WebLedger.parseBalance(text);
+            ledger.setSavingsTarget(user.getUsername(), sen);
+            sessions.flash(token, sen < 0 ? t("Savings target cleared: Safe to Spend keeps {0}% of your income aside.",
+                    SafeToSpend.DEFAULT_PERCENT) : t("Savings target saved: {0} a month.", Money.format(sen)));
+        } catch (InvalidInputException e) {
+            sessions.flash(token, t(e.getMessage()));
+        }
+        redirect(ex, "/planning#savings");
     }
 
     private void addGoal(HttpExchange ex, User user, String token, Form form) throws IOException {
