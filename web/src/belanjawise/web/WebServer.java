@@ -227,6 +227,8 @@ public class WebServer implements HttpHandler {
             sendBytes(ex, "text/plain; charset=utf-8", week.text(lang).getBytes(StandardCharsets.UTF_8), "no-store");
         } else if (path.equals("/planning")) {
             send(ex, 200, planningPage(user, token, query));
+        } else if (path.equals("/spending/limit") && post) {
+            setSpendingLimit(ex, token, user, form);
         } else if (path.equals("/savings/target") && post) {
             setSavingsTarget(ex, user, token, form);
         } else if (path.equals("/goals/add") && post) {
@@ -576,7 +578,7 @@ public class WebServer implements HttpHandler {
         }
         if (inApp) {
             b.append(appHome(name, in, mine, now, income, mtd, forecast, daily, month, safe,
-                    alerts.length > 0 ? alerts[0] : null));
+                    HomeCards.alerts(lang, alerts, 3, true)));
         } else {
             b.append("<section class=\"dash-note\" id=\"c-month\" aria-labelledby=\"m-title\"><div><h1 id=\"m-title\">")
                     .append(esc(t("Spent in {0}", I18n.monthName(lang, month)))).append("</h1><div class=\"rm\"><small>RM</small>")
@@ -594,70 +596,45 @@ public class WebServer implements HttpHandler {
                     .append("</div></section>");
         }
 
-        // 02 smart alerts: what needs attention, most important first
-        String alertLine = alerts.length == 0 ? esc(t("Nothing needs your attention right now."))
-                : alerts.length == 1 ? t("{0} needs your attention.", "<b>" + esc(t("1 thing")) + "</b>")
-                : t("{0} need your attention.", "<b>" + esc(t("{0} things", alerts.length)) + "</b>");
-        b.append("<section class=\"chap\" id=\"c-alerts\"")
-                .append(alerts.length > 0 && alerts[0].level >= Finding.WARN ? " data-tone=\"warn\"" : "").append(">")
-                .append(Chapters.head(2, 3, alertLine)).append(HomeCards.alerts(lang, alerts, 3, inApp)).append("</section>");
+        if (inApp) {
+            return page(t("Home"), name, false, sessions.takeFlash(token), b.toString());
+        }
 
-        // 03 the month: safe to spend, the forecast, all the money, and the month at a glance
+        // 02 the month: safe to spend first, then where the month is heading
         String paceLine;
         if (!safe.known()) {
             paceLine = mtd == 0 ? esc(t("Nothing spent yet this month. Paste a notification to begin."))
                     : t("At this pace, the month ends at {0}.", "<b>" + Money.format(forecast) + "</b>");
         } else if (safe.safe < 0) {
-            paceLine = t("You are {0} past your income this month.", "<b>" + Money.format(-safe.safe) + "</b>");
+            paceLine = t("{0} over for this month.", "<b>" + Money.format(-safe.safe) + "</b>");
         } else {
             paceLine = t("You can still spend {0} this month, about {1} a day.", "<b>" + Money.format(safe.safe) + "</b>",
                     Money.format(safe.perDay));
         }
         b.append("<section class=\"chap\" id=\"c-pace\"").append(safe.known() && safe.safe < 0 ? " data-tone=\"warn\"" : "")
-                .append(">").append(Chapters.head(3, 3, paceLine)).append("<div class=\"home-grid\">");
-        if (!inApp) {
-            b.append(HomeCards.safe(lang, safe, false));
-        }
-        b.append(HomeCards.forecast(lang, fc, safe.known() ? safe.income : 0, inApp))
-                .append(MoneyView.homeCard(lang, ledger.money(name))).append("</div>");
-        b.append("<div class=\"tiles\">");
-        b.append(tile(t("Today"), Money.format(in.spentToday()), delta(in.spentToday(), in.spentYesterday(), "yesterday")));
-        b.append(tile(t("This week"), Money.format(in.thisWeekToDate()),
-                delta(in.thisWeekToDate(), in.lastWeekSamePeriod(), "last week by this day")));
-        b.append(tile(t("Received"), Money.format(in.receivedMonthToDate()),
-                "<span class=\"d\">" + esc(t("this month, refunds included")) + "</span>"));
-        if (safe.known()) {
-            long saved = safe.income - forecast;
-            b.append(tile(t("Expected savings"), Money.format(Math.max(0, saved)),
-                    "<span class=\"d" + (saved < 0 ? " up\">" + esc(t("Forecast is {0} over your income", Money.format(-saved)))
-                            : "\">" + esc(t("{0}% of your {1} income", Charts.percent(saved, safe.income),
-                            Money.format(safe.income)))) + "</span>"));
-        }
-        b.append("</div><p class=\"more-links\"><a href=\"/insights\">").append(esc(t("Spending analytics and blind spots")))
-                .append(" \u2192</a> <a href=\"/planning\">").append(esc(t("Budgets and goals"))).append(" \u2192</a></p>")
-                .append("</section>");
+                .append(">").append(Chapters.head(2, 3, paceLine)).append("<div class=\"home-grid\">")
+                .append(HomeCards.safe(lang, safe, false))
+                .append(HomeCards.forecast(lang, fc, safe.known() && !SafeToSpend.FROM_LIMIT.equals(safe.incomeBasis)
+                        ? safe.income : 0, false)).append("</div>")
+                .append("<p class=\"more-links\"><a href=\"/money\">").append(esc(t("Money"))).append(" →</a> <a href=\"/insights\">")
+                .append(esc(t("Insights"))).append(" →</a> <a href=\"/planning\">").append(esc(t("Planning")))
+                .append(" →</a></p></section>");
 
-        if (inApp) {
-            b.append(phoneAppCard());
-        }
+        // 03 smart alerts: what needs attention, most important first
+        String alertLine = alerts.length == 0 ? esc(t("Nothing needs your attention right now."))
+                : alerts.length == 1 ? t("{0} needs your attention.", "<b>" + esc(t("1 thing")) + "</b>")
+                : t("{0} need your attention.", "<b>" + esc(t("{0} things", alerts.length)) + "</b>");
+        b.append("<section class=\"chap\" id=\"c-alerts\"")
+                .append(alerts.length > 0 && alerts[0].level >= Finding.WARN ? " data-tone=\"warn\"" : "").append(">")
+                .append(Chapters.head(3, 3, alertLine)).append(HomeCards.alerts(lang, alerts, 3, false)).append("</section>");
         if (mtd == 0 && in.lastMonthTotal() == 0) {
-            b.append("<div class=\"card\"><h2>").append(esc(t("Get started"))).append("</h2><ol class=\"steps\">");
-            if (!inApp) {
-                b.append("<li><div><b>").append(esc(t("Paste your own notifications"))).append("</b><span>")
-                    .append(esc(t("From Touch 'n Go, ShopeePay, GrabPay, Boost or your bank. You see what will be saved before you "
-                            + "import."))).append("</span></div><a class=\"button secondary\" href=\"/add#paste\">")
-                    .append(esc(t("Paste"))).append("</a></li>");
-            }
-            b.append("<li").append(income > 0 ? " class=\"done\"" : "").append("><div><b>")
-                    .append(esc(t("Set your monthly income"))).append("</b><span>")
-                    .append(esc(t("Unlocks your savings rate and savings tips."))).append("</span></div>")
-                    .append(income > 0 ? "<span>" + esc(t("Done")) + "</span>" : "<a class=\"button secondary\" href=\"/settings\">"
-                            + esc(t("Set income")) + "</a>")
-                    .append("</li></ol></div>");
+            b.append("<div class=\"card\"><h2>").append(esc(t("Get started"))).append("</h2><ol class=\"steps\"><li><div><b>")
+                    .append(esc(t("Paste your own notifications"))).append("</b></div><a class=\"button secondary\" href=\"/add#paste\">")
+                    .append(esc(t("Paste"))).append("</a></li></ol></div>");
         }
 
-        b.append(Chapters.rail(lang, new String[][] {{"c-month", t("The month")}, {"c-alerts", t("Smart alerts")},
-            {"c-pace", t("Safe to spend")}}));
+        b.append(Chapters.rail(lang, new String[][] {{"c-month", t("The month")}, {"c-pace", t("Safe to spend")},
+            {"c-alerts", t("Smart alerts")}}));
 
         return page(t("Home"), name, false, sessions.takeFlash(token), b.toString());
     }
@@ -676,25 +653,23 @@ public class WebServer implements HttpHandler {
                 : spots.length == 1 ? t("{0} you may not have noticed.", "<b>" + esc(t("1 thing")) + "</b>")
                 : t("{0} you may not have noticed.", "<b>" + esc(t("{0} things", spots.length)) + "</b>");
         b.append("<section class=\"chap\" id=\"c-spots\"").append(spots.length > 0 ? " data-tone=\"warn\"" : "").append(">")
-                .append(Chapters.head(1, 7, spotLine));
+                .append(Chapters.head(1, 6, spotLine));
         if (spots.length == 0) {
             b.append("<p class=\"card muted\">").append(esc(t("BelanjaWise looks for small payments that add up, payments far "
                     + "above your usual, and categories that keep growing. Nothing stands out right now."))).append("</p>");
         } else {
-            b.append("<p class=\"muted small\">").append(esc(t("Blind spots: patterns in your own payments that are easy to "
-                    + "miss. Each one shows the payments behind it."))).append("</p>")
-                    .append(Cards.list(lang, spots, 0, spots.length, "/insights"));
+            b.append(HomeCards.rows(lang, spots, spots.length, "/insights"));
         }
         b.append("</section>");
         WeeklyReview week = WeeklyReview.of(data);
-        b.append("<section class=\"chap\" id=\"c-week\">").append(Chapters.head(2, 7, esc(week.verdict(lang))))
+        b.append("<section class=\"chap\" id=\"c-week\">").append(Chapters.head(2, 6, esc(week.verdict(lang))))
                 .append(InsightsView.weekly(lang, week)).append("</section>");
         Memory memory = Memory.of(data);
         String memoryLine = memory.averageMonths == 0 ? esc(t("Your records so far."))
                 : t("Your usual month: {0}.", "<b>" + Money.format(memory.averageMonth) + "</b>");
-        b.append("<section class=\"chap\" id=\"c-memory\">").append(Chapters.head(3, 7, memoryLine))
+        b.append("<section class=\"chap\" id=\"c-memory\">").append(Chapters.head(3, 6, memoryLine))
                 .append(InsightsView.memory(lang, memory)).append("</section>");
-        b.append(analytics(in, now, 4, 7));
+        b.append(analytics(in, now, 4, 6));
         b.append("<div class=\"card\"><h2>").append(esc(t("More"))).append("</h2><div class=\"actions\">")
                 .append("<a class=\"button secondary\" href=\"/report\">").append(esc(t("Monthly report"))).append("</a>")
                 .append("<a class=\"button secondary\" href=\"/advice\">").append(esc(t("Advice"))).append("</a>")
@@ -702,7 +677,7 @@ public class WebServer implements HttpHandler {
                 .append("</div></div>");
         b.append(Chapters.rail(lang, new String[][] {{"c-spots", t("Blind spots")}, {"c-week", t("Weekly review")},
             {"c-memory", t("Financial memory")}, {"c-days", t("Day by day")}, {"c-where", t("Where it went")},
-            {"c-weeks", t("Week by week")}, {"c-subs", t("Subscriptions")}}));
+            {"c-subs", t("Subscriptions")}}));
         return page(t("Insights"), name, false, sessions.takeFlash(token), b.toString());
     }
 
@@ -778,24 +753,6 @@ public class WebServer implements HttpHandler {
         }
         b.append("</div></div></section>");
 
-        // 05 weeks: weekly comparison
-        int weeks = 8;
-        long thisWeek = in.thisWeekToDate();
-        long lastWeekSoFar = in.lastWeekSamePeriod();
-        String weekLine;
-        if (lastWeekSoFar > 0 && thisWeek != lastWeekSoFar) {
-            long pct = Math.abs((thisWeek - lastWeekSoFar) * 100 / lastWeekSoFar);
-            weekLine = t(thisWeek > lastWeekSoFar ? "This week so far: {0}, {1}% more than last week by this day."
-                    : "This week so far: {0}, {1}% less than last week by this day.", "<b>" + Money.format(thisWeek) + "</b>", pct);
-        } else {
-            weekLine = t("This week so far: {0}.", "<b>" + Money.format(thisWeek) + "</b>");
-        }
-        b.append("<section class=\"chap\" id=\"c-weeks\">").append(Chapters.head(first + 2, of, weekLine));
-        b.append("<div class=\"card section\"><h2>").append(esc(t("Week by week"))).append(" <span class=\"muted\">- ")
-                .append(esc(t("last week {0}", Money.format(in.lastWeekTotal())))).append("</span></h2>")
-                .append("<div class=\"chart-scroll\">").append(Charts.weeklyBars(lang, in.weeklyTotals(weeks),
-                        weekLabels(now, weeks))).append("</div></div></section>");
-
         // subscriptions
         StringBuilder subsCard = new StringBuilder("<div class=\"card section\"><h2>").append(esc(t("Subscriptions")))
                 .append(" <span class=\"muted\">- ").append(esc(t("{0} a month", Money.format(in.activeSubscriptionsMonthly()))))
@@ -815,7 +772,7 @@ public class WebServer implements HttpHandler {
         }
         subsCard.append("<a class=\"button secondary\" href=\"/subscriptions\">").append(esc(t("All subscriptions")))
                 .append("</a></div>");
-        b.append("<section class=\"chap\" id=\"c-subs\">").append(Chapters.head(first + 3, of,
+        b.append("<section class=\"chap\" id=\"c-subs\">").append(Chapters.head(first + 2, of,
                 t("Subscriptions cost {0} a month.", "<b>" + Money.format(in.activeSubscriptionsMonthly()) + "</b>")))
                 .append(subsCard).append("</section>");
         return b.toString();
@@ -829,6 +786,21 @@ public class WebServer implements HttpHandler {
         String wi = query.get("wi");
         return page(t("Planning"), name, false, sessions.takeFlash(token), PlanningView.page(lang, ledger.userData(name),
                 wi.isEmpty() ? null : wi, query.getInt("cut", 20)));
+    }
+
+    /** Saves the monthly spending limit (Home or Planning); blank clears it. */
+    private void setSpendingLimit(HttpExchange ex, String token, User user, Form form) throws IOException {
+        String text = form.get("limit").trim();
+        String back = "/home#safe".equals(form.get("back")) ? "/home#safe" : "/planning#savings";
+        try {
+            long sen = text.isEmpty() ? 0 : WebLedger.parseBalance(text);
+            ledger.setSpendingLimit(user.getUsername(), sen);
+            sessions.flash(token, sen <= 0 ? t("Spending limit cleared.") : t("Spending limit saved: {0} a month.",
+                    Money.format(sen)));
+        } catch (InvalidInputException e) {
+            sessions.flash(token, t(e.getMessage()));
+        }
+        redirect(ex, back);
     }
 
     /** Saves the monthly savings target from Planning; blank clears it (20% of the income is kept). */
@@ -922,15 +894,17 @@ public class WebServer implements HttpHandler {
      * glass card, quick actions, one suggestion from the user's own numbers, and the latest payments.
      */
     private String appHome(String name, Insights in, Transaction[] mine, LocalDate now, long income, long mtd, long forecast,
-                           long[] daily, String month, SafeToSpend safe, Finding top) {
+                           long[] daily, String month, SafeToSpend safe, String alertsHtml) {
         int hour = java.time.LocalTime.now(java.time.ZoneId.of("Asia/Kuala_Lumpur")).getHour();
         String hello = hour < 12 ? "Good morning, {0}" : hour < 18 ? "Good afternoon, {0}" : "Good evening, {0}";
         StringBuilder b = new StringBuilder("<section class=\"g-home\" id=\"c-month\">");
         b.append("<div class=\"g-head\"><div><div class=\"g-brand\">BELANJAWISE<i></i><em>ledger</em></div><h1 class=\"g-hello\">")
-                .append(esc(t(hello, name))).append("</h1><p class=\"muted small\" style=\"margin:0\">")
-                .append(esc(t("Every payment app, one calm ledger."))).append("</p></div>")
+                .append(esc(t(hello, name))).append("</h1></div>")
                 .append("<a class=\"g-round glass liquid\" href=\"/settings\" aria-label=\"").append(esc(t("Settings"))).append("\">")
                 .append(Glass.icon("settings")).append("</a></div>");
+
+        // the main number first: what is still safe to spend this month
+        b.append(HomeCards.safe(lang, safe, true));
 
         // the month on dark glass, with the running total as a small line
         String money = Money.format(mtd).replaceFirst("^RM", "");
@@ -960,8 +934,6 @@ public class WebServer implements HttpHandler {
         b.append("<div class=\"g-fore\"><span>").append(esc(t("Month ends near"))).append("</span><b>")
                 .append(Money.format(forecast)).append("</b></div></div>");
 
-        b.append(HomeCards.safe(lang, safe, true));
-
         // quick actions
         String[][] quick = {{"/money", "Money", "wallet"}, {"/planning#goals", "Goals", "gauge"},
             {"/subscriptions", "Subs", "repeat"}, {"/advice", "Advice", "sparkle"}};
@@ -972,39 +944,7 @@ public class WebServer implements HttpHandler {
         }
         b.append("</nav>");
 
-        // one suggestion, always from the user's own numbers
-        String title;
-        String line;
-        String figure;
-        String href = "/advice";
-        Insights.Habit[] habits = in.risingHabits();
-        if (top != null) {
-            title = top.title;
-            line = top.action;
-            figure = "";
-            href = "#alerts";
-        } else if (income > 0 && forecast > income) {
-            title = t("Slow down to stay within your income");
-            line = t("At this pace the month ends at");
-            figure = Money.format(forecast);
-        } else if (habits.length > 0) {
-            title = t("{0} is above your usual", I18n.category(lang, habits[0].category));
-            line = t("So far this month, usually {0} by now", Money.format(habits[0].usual));
-            figure = Money.format(habits[0].thisMonth);
-        } else if (income > 0 && mtd > 0) {
-            title = t("You are on track this month");
-            line = t("Expected savings by month end");
-            figure = Money.format(Math.max(0, income - forecast));
-        } else {
-            title = t("Set your income to see what is safe to spend");
-            line = t("Takes a few seconds in Settings");
-            figure = "";
-            href = "/settings";
-        }
-        b.append("<a class=\"g-ai glass\" href=\"").append(href).append("\"><span class=\"g-orb\" aria-hidden=\"true\"></span>")
-                .append("<span class=\"txt\"><span class=\"lab\">").append(Glass.icon("sparkle")).append(esc(t("BelanjaWise suggests")))
-                .append("</span><span class=\"ttl\">").append(esc(title)).append("</span><span class=\"ln\">").append(esc(line))
-                .append("</span>").append(figure.isEmpty() ? "" : "<span class=\"fig\">" + figure + "</span>").append("</span></a>");
+        b.append(alertsHtml);
 
         // the latest payments, newest first
         b.append("<div class=\"g-sec\"><h2>").append(esc(t("Just captured"))).append("<span class=\"g-live\">")

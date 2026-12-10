@@ -50,8 +50,7 @@ public final class Html {
                 + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">"
                 + "<meta name=\"description\" content=\"BelanjaWise puts your Touch 'n Go, ShopeePay, GrabPay, Boost and bank "
                 + "payments in one ledger and sorts every payment into a category.\">"
-                + "<meta name=\"theme-color\" content=\"#eef2ee\" media=\"(prefers-color-scheme: light)\">"
-                + "<meta name=\"theme-color\" content=\"#0f151b\" media=\"(prefers-color-scheme: dark)\">"
+                + "<meta name=\"theme-color\" content=\"#eef2ee\">"
                 + "<title>" + esc(title) + " - BelanjaWise</title>"
                 + "<link rel=\"manifest\" href=\"/manifest.webmanifest\">"
                 + "<link rel=\"icon\" href=\"/icon-192.png\" type=\"image/png\">"
@@ -290,7 +289,7 @@ public final class Html {
      * (the colours of the ringgit notes), microprint rules and sharp corners. Mobile first, day and night.
      */
     private static final String CSS = """
-            :root{color-scheme:light dark;
+            :root{color-scheme:light;
             --paper:#e6ece7;--note:#eef2ee;--sheet:#f8faf7;--field:#ffffff;
             --ink:#17202b;--ink-2:#34413b;--muted:#53605a;--rule:#c4cfc7;--rule-2:#9fb0a5;
             --serial:#b3262d;--link:#1f4f94;--focus:#2b5aa8;--on-ink:#f4f7f3;--ink-hover:#2c3c4f;
@@ -298,12 +297,6 @@ public final class Html {
             --good:#1d7a47;--bad:#b3262d;--bad-bg:#f7e3e2;--ok-bg:#e1efe6;--flash:#e3ece6;
             --r:6px;--wide:125%;
             --font:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-            @media (prefers-color-scheme:dark){:root{
-            --paper:#0b1015;--note:#0f151b;--sheet:#151d25;--field:#0f151b;
-            --ink:#e9eee9;--ink-2:#c6cfc9;--muted:#9eaba4;--rule:#2a3540;--rule-2:#43525e;
-            --serial:#ff8a8f;--link:#8cb4f0;--focus:#8cb4f0;--on-ink:#0f151b;--ink-hover:#cdd6cf;
-            --ink-tng:#6e9de8;--ink-shopee:#f0934f;--ink-grab:#4fbf85;--ink-boost:#f06a6f;--ink-mae:#4cb3c6;--ink-cimb:#d08d77;
-            --good:#5fcf8f;--bad:#ff8a8f;--bad-bg:#3a1d20;--ok-bg:#16302a;--flash:#17262a}}
             *{box-sizing:border-box}
             html{-webkit-text-size-adjust:100%}
             body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--font);
@@ -407,7 +400,6 @@ public final class Html {
     private static final String CHART_CSS = """
             :root{--c1:var(--ink-boost);--c2:var(--ink-shopee);--c3:var(--ink-tng);--c4:var(--ink-mae);--c5:var(--ink-grab);
             --c6:var(--ink-cimb);--c7:#6b7a72;--mark:var(--ink-tng);--mark-soft:#a9bddb}
-            @media (prefers-color-scheme:dark){:root{--c7:#93a39b;--mark-soft:#2c4466}}
 
             /* headline numbers: a ruled strip, like the billing block under the note */
             .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:0 0 24px;
@@ -448,7 +440,7 @@ public final class Html {
             .tag.off{background:var(--rule);color:var(--ink-2)}.scroll{overflow-x:auto}
             .head-row{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
             .head-row h1{margin:0}.head-row .actions .button{margin-top:0}
-            :root{--near:#8a5300;--near-bg:#fbefd5}@media (prefers-color-scheme:dark){:root{--near:#f2b84b;--near-bg:#3a2c10}}
+            :root{--near:#8a5300;--near-bg:#fbefd5}
             .tag.near{background:var(--near-bg);color:var(--near)}
             .hbar-fill.bud-ok{background:var(--mark)}.hbar-fill.bud-near{background:var(--near)}
             .hbar-fill.bud-over{background:var(--bad)}
@@ -662,7 +654,6 @@ public final class Html {
             word-break:break-all;padding:8px}
             svg.rosette{transition:transform .7s cubic-bezier(.16,1,.3,1)}
             .note-head .tag-line b{color:var(--ink)}
-            @media (prefers-color-scheme:dark){.face::before{background:radial-gradient(circle 240px at var(--mx) var(--my),rgba(140,180,240,.10),transparent 70%)}}
             @media (hover:none){.note-head .tag-line{display:none}}
 
             /* chart tooltip */

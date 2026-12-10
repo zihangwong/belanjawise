@@ -26,17 +26,21 @@ public class SafeToSpend {
     public static final String FROM_SETTINGS = "settings";
     /** The income is the average received in recent months. */
     public static final String FROM_RECEIVED = "received";
+    /** The month starts from the spending limit the user set (no savings taken out). */
+    public static final String FROM_LIMIT = "limit";
 
     /** Savings are the target the user set. */
     public static final String SAVE_TARGET = "target";
     /** Savings are the default share of the income (no target set). */
     public static final String SAVE_DEFAULT = "default";
+    /** Nothing is kept as savings: the month starts from a spending limit. */
+    public static final String SAVE_NONE = "none";
     /** Savings are what the goals need this month (more than the target). */
     public static final String SAVE_GOALS = "goals";
     /** The share of the income kept as savings when the user set no target. */
     public static final int DEFAULT_PERCENT = 20;
 
-    /** "settings", "received", or null when there is no income to start from. */
+    /** "limit", "settings", "received", or null when there is nothing to start from. */
     public String incomeBasis;
     /** The monthly income used, in sen. */
     public long income;
@@ -82,7 +86,10 @@ public class SafeToSpend {
     public static SafeToSpend of(UserData d, Forecast f) {
         SafeToSpend s = new SafeToSpend();
         YearMonth month = YearMonth.from(d.today);
-        if (d.income > 0) {
+        if (d.spendingLimit > 0) {
+            s.income = d.spendingLimit;
+            s.incomeBasis = FROM_LIMIT;
+        } else if (d.income > 0) {
             s.income = d.income;
             s.incomeBasis = FROM_SETTINGS;
         } else {
@@ -115,7 +122,10 @@ public class SafeToSpend {
         s.target = d.savingsTarget >= 0 ? d.savingsTarget : s.income * DEFAULT_PERCENT / 100;
         s.savingBasis = d.savingsTarget >= 0 ? SAVE_TARGET : SAVE_DEFAULT;
         s.saving = s.target;
-        if (s.goalsMonth > s.target) {
+        if (FROM_LIMIT.equals(s.incomeBasis)) {
+            s.saving = 0;
+            s.savingBasis = SAVE_NONE;
+        } else if (s.goalsMonth > s.target) {
             s.saving = s.goalsMonth;
             s.savingBasis = SAVE_GOALS;
         }

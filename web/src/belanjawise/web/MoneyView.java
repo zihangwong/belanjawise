@@ -344,7 +344,7 @@ final class MoneyView {
     }
 
     private static String howItWorks(String lang, UnifiedMoney m) {
-        return "<section class=\"card mm-how\"><h2>" + esc(t(lang, "How the balances work")) + "</h2><ul>"
+        return "<details class=\"card mm-how\"><summary><h2>" + esc(t(lang, "How the balances work")) + "</h2></summary><ul>"
                 + "<li><b>" + esc(t(lang, "Confirmed")) + "</b> " + esc(t(lang, "is the amount you entered after checking your bank "
                 + "or wallet app.")) + "</li><li><b>" + esc(t(lang, "Estimated")) + "</b> " + esc(t(lang, "adds the payments, "
                 + "money received and refunds from that app's notifications since then.")) + "</li><li>"
@@ -352,7 +352,7 @@ final class MoneyView {
                 + "is counted once.")) + "</li><li>" + esc(t(lang, "Payments with a credit card change no balance until you pay "
                 + "the card bill.")) + "</li><li>" + esc(t(lang, "Deleting a duplicate on the Transactions page fixes the balance "
                 + "too. If an estimate looks wrong, open the account and enter the real balance: the difference is kept in the "
-                + "history.")) + "</li></ul></section>";
+                + "history.")) + "</li></ul></details>";
     }
 
     private static String historyTable(String lang, BalanceChange[] history) {
@@ -424,6 +424,9 @@ final class MoneyView {
             .mm-form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:end;margin-top:8px}
             .mm-form label{display:grid;gap:4px;font-size:14px}
             .mm-steps{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
+            .mm-how summary{cursor:pointer;list-style:none}.mm-how summary::-webkit-details-marker{display:none}
+            .mm-how summary h2{display:inline;margin:0}.mm-how summary::after{content:" +";color:var(--muted)}
+            .mm-how[open] summary::after{content:" −"}.mm-how[open] ul{margin-top:10px}
             .mm-how ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px}
             .mm-hist{width:100%;border-collapse:collapse;font-size:14px}
             .mm-hist th,.mm-hist td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:left}

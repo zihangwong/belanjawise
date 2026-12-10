@@ -82,8 +82,12 @@ public final class PlanDetectors {
             long committed = f.expected + s.saving;
             if (committed > s.income) {
                 return new Finding[] {new Finding("over-income:" + month, kind(), Finding.ALERT,
-                        t(lang, "At this pace you will spend more than your income"),
-                        s.saving > 0
+                        SafeToSpend.FROM_LIMIT.equals(s.incomeBasis) ? t(lang, "At this pace you will go past your limit")
+                                : t(lang, "At this pace you will spend more than your income"),
+                        SafeToSpend.FROM_LIMIT.equals(s.incomeBasis)
+                                ? t(lang, "Expected {0} this month (likely {1} to {2}), against your {3} limit.", rm(f.expected),
+                                        rm(f.low), rm(f.high), rm(s.income))
+                                : s.saving > 0
                                 ? t(lang, "Expected {0} this month (likely {1} to {2}), plus {3} you keep as savings, against "
                                         + "{4} income.", rm(f.expected), rm(f.low), rm(f.high), rm(s.saving), rm(s.income))
                                 : t(lang, "Expected {0} this month (likely {1} to {2}), against {3} income.", rm(f.expected),

@@ -49,15 +49,7 @@ final class InsightsView {
             }
             b.append("</ul>");
         }
-        b.append("<dl class=\"wk-facts\"><div><dt>").append(esc(t(lang, "Payments"))).append("</dt><dd>").append(w.payments)
-                .append("</dd></div><div><dt>").append(esc(t(lang, "Days without spending"))).append("</dt><dd>").append(w.noSpendDays)
-                .append(" / 7</dd></div><div><dt>").append(esc(t(lang, "Received"))).append("</dt><dd>").append(Money.format(w.received))
-                .append("</dd></div>");
-        if (w.biggest != null) {
-            b.append("<div><dt>").append(esc(t(lang, "Biggest payment"))).append("</dt><dd>").append(Money.format(w.biggest.getAmountSen()))
-                    .append(" <small>").append(esc(w.biggest.getDescription())).append("</small></dd></div>");
-        }
-        b.append("</dl><a class=\"button secondary\" href=\"/insights/week.txt\" download>")
+        b.append("<a class=\"button secondary\" href=\"/insights/week.txt\" download>")
                 .append(esc(t(lang, "Download this review (.txt)"))).append("</a></div>");
         return b.toString();
     }

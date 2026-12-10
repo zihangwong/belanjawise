@@ -23,6 +23,8 @@ public class UserData {
     public final long income;
     /** The monthly savings target set on Planning, in sen (Profile.NOT_SET = not set). */
     public final long savingsTarget;
+    /** The monthly spending limit set on Planning, in sen (0 = not set). */
+    public final long spendingLimit;
     /** The user's monthly budgets. */
     public final Budget[] budgets;
     /** The user's savings goals. */
@@ -47,8 +49,18 @@ public class UserData {
      */
     public UserData(String username, Transaction[] mine, LocalDate today, long income, long savingsTarget, Budget[] budgets,
                     Goal[] goals, ReviewStore reviews) {
+        this(username, mine, today, income, savingsTarget, 0, budgets, goals, reviews);
+    }
+
+    /**
+     * @param spendingLimit the monthly spending limit in sen, or 0 when not set
+     * @param reviews       the answered findings, or null when none are stored
+     */
+    public UserData(String username, Transaction[] mine, LocalDate today, long income, long savingsTarget, long spendingLimit,
+                    Budget[] budgets, Goal[] goals, ReviewStore reviews) {
         this.username = username;
         this.savingsTarget = savingsTarget;
+        this.spendingLimit = spendingLimit;
         this.mine = mine == null ? new Transaction[0] : mine;
         this.today = today;
         this.income = income;

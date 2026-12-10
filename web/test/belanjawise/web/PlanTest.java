@@ -126,6 +126,12 @@ public class PlanTest {
                 && own.safe == 300000 - 100000 - 110000 - f.fixedDue);
         SafeToSpend goalsMore = new UserData("amir", mine, TODAY, 300000, 10000, null, new Goal[] {laptop}, null).safeToSpend();
         check("goals need more than the target", goalsMore.saving == 20000 && SafeToSpend.SAVE_GOALS.equals(goalsMore.savingBasis));
+        SafeToSpend limit = new UserData("amir", mine, TODAY, 0, -1, 80000, null, null, null).safeToSpend();
+        check("student limit: no income needed, nothing kept as savings", limit.known()
+                && SafeToSpend.FROM_LIMIT.equals(limit.incomeBasis) && limit.saving == 0
+                && limit.safe == 80000 - 110000 - f.fixedDue);
+        check("the limit wins over the income", new UserData("amir", mine, TODAY, 300000, -1, 200000, null, null, null)
+                .safeToSpend().income == 200000);
         check("a target of 0 keeps nothing", new UserData("amir", mine, TODAY, 300000, 0, null, null, null).safeToSpend().saving == 0);
         laptop.addSaved(20000, "2026-12");
         check("putting money into a goal does not free money to spend",
@@ -316,7 +322,7 @@ public class PlanTest {
             String home = send(base + "/home", null, cookie)[1];
             check("home has the alerts", home.contains("id=\"c-alerts\"") && home.contains("Smart alerts"));
             check("home has safe to spend and the forecast", home.contains("id=\"safe\"") && home.contains("id=\"forecast\""));
-            check("home has the money card", home.contains("mm-home") && home.contains("Add your accounts"));
+            check("home links to money", home.contains("href=\"/money\"") && !home.contains("mm-home"));
             check("home nav has the new pages", home.contains("href=\"/insights\"") && home.contains("href=\"/planning\"")
                     && home.contains("href=\"/money\""));
             String insights = send(base + "/insights", null, cookie)[1];
@@ -332,6 +338,11 @@ public class PlanTest {
             check("planning shows the target", send(base + "/planning", null, cookie)[1].contains("value=\"450.00\""));
             send(base + "/savings/target", "target=", cookie);
             check("blank target clears it", ledger.profiles().getSavingsTarget("amir") == -1);
+            String[] lim = send(base + "/spending/limit", "limit=800&back=%2Fhome%23safe", cookie);
+            check("spending limit saved from home", "/home#safe".equals(lim[3]) && ledger.profiles().getSpendingLimit("amir") == 80000);
+            check("home starts from the limit", send(base + "/home", null, cookie)[1].contains("Your monthly spending limit"));
+            send(base + "/spending/limit", "limit=", cookie);
+            check("blank limit clears it", ledger.profiles().getSpendingLimit("amir") == 0);
             String planning = send(base + "/planning", null, cookie)[1];
             check("planning page", planning.contains("id=\"savings\"") && planning.contains("id=\"budgets\"")
                     && planning.contains("id=\"goals\"")

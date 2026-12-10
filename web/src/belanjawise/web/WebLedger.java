@@ -236,7 +236,9 @@ public class WebLedger {
         long target = profiles.getSavingsTarget(username);
         b.append('\n').append(I18n.t(lang, "Monthly income")).append(": ").append(income > 0 ? Money.format(income) : "-")
                 .append('\n').append(I18n.t(lang, "Monthly savings target")).append(": ")
-                .append(target >= 0 ? Money.format(target) : "-").append('\n');
+                .append(target >= 0 ? Money.format(target) : "-").append('\n').append(I18n.t(lang, "Monthly spending limit"))
+                .append(": ").append(profiles.getSpendingLimit(username) > 0 ? Money.format(profiles.getSpendingLimit(username)) : "-")
+                .append('\n');
 
         Transaction[] mine = transactions.forUser(username);
         section(b, lang, "Payments", mine.length, "id | date | type | amount | category | description | app");
@@ -604,7 +606,8 @@ public class WebLedger {
     /** Everything the detectors and planners need about this user, as of today. */
     public synchronized UserData userData(String username) {
         return new UserData(username, transactions.forUser(username), LocalDate.now(), profiles.getIncome(username),
-                profiles.getSavingsTarget(username), budgets.forUser(username), goals.forUser(username), reviews);
+                profiles.getSavingsTarget(username), profiles.getSpendingLimit(username), budgets.forUser(username),
+                goals.forUser(username), reviews);
     }
 
     /** Deletes one of the user's transactions and saves. */
@@ -727,6 +730,12 @@ public class WebLedger {
     /** Sets the monthly income (0 clears it) and saves. */
     public synchronized void setIncome(String username, long incomeSen) {
         profiles.setIncome(username, incomeSen);
+        save();
+    }
+
+    /** Sets the monthly spending limit in sen (0 clears it) and saves. */
+    public synchronized void setSpendingLimit(String username, long limitSen) {
+        profiles.setSpendingLimit(username, limitSen);
         save();
     }
 

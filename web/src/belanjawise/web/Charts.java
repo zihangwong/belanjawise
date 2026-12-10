@@ -5,7 +5,7 @@ import belanjawise.Money;
 
 /**
  * Charts drawn on the server as inline SVG, so the pages need no JavaScript library. Every mark
- * has a title (hover tooltip). Colors come from CSS variables set in Html (light and dark mode):
+ * has a title (hover tooltip). Colors come from CSS variables set in Html (light mode only):
  * --c1..--c7 are the categorical slots in a fixed order, one per expense category.
  */
 public final class Charts {

@@ -32,6 +32,8 @@ public class FileManagerTest {
         FileManager files = new FileManager(dir.getPath());
         ProfileStore profiles = new ProfileStore();
         profiles.setIncome("ali", 350000);
+        profiles.setSavingsTarget("ali", 50000);
+        profiles.setSpendingLimit("sam", 80000);
         files.saveAll(new UserStore(), new TransactionStore(), new BudgetStore(), new RuleStore(), profiles);
 
         // The old 4-argument save must not wipe profiles.txt.
@@ -42,6 +44,9 @@ public class FileManagerTest {
         int skipped = files.loadAll(new UserStore(), new TransactionStore(), new BudgetStore(), new RuleStore(), loaded);
         Check.equal("profile income reloaded", 350000L, loaded.getIncome("ali"));
         Check.equal("bad profile line skipped", 1, skipped);
+        Check.equal("savings target reloaded", 50000L, loaded.getSavingsTarget("ali"));
+        Check.equal("student limit reloaded without income", 80000L, loaded.getSpendingLimit("sam"));
+        Check.equal("student has no target", -1L, loaded.getSavingsTarget("sam"));
     }
 
     private static void inboxIsReadAsBlocks() throws Exception {
