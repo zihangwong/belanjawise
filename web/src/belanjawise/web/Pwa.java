@@ -15,16 +15,16 @@ import java.util.zip.Deflater;
  */
 public final class Pwa {
 
-    /** Obsidian: the installed app's splash screen and title bar (the pages then follow the light or dark theme). */
-    public static final String THEME_COLOR = "#101110";
+    /** Near-black: the installed app's splash screen and title bar (the pages then follow the light or dark theme). */
+    public static final String THEME_COLOR = "#0A0A0A";
 
-    // the icon: obsidian ground (--obsidian) with electric lime bars (--lime), the design's accent
-    private static final int BRAND_R = 0x10;
-    private static final int BRAND_G = 0x11;
-    private static final int BRAND_B = 0x10;
-    private static final int MARK_R = 0xba;
-    private static final int MARK_G = 0xf7;
-    private static final int MARK_B = 0x6b;
+    // the icon: a white "b" (a stem and a ring) on the orange-red accent, the same drawing as the web mark
+    private static final int BRAND_R = 0xf2;
+    private static final int BRAND_G = 0x44;
+    private static final int BRAND_B = 0x1c;
+    private static final int MARK_R = 0xff;
+    private static final int MARK_G = 0xff;
+    private static final int MARK_B = 0xff;
 
     private static byte[] icon192;
     private static byte[] icon512;
@@ -78,17 +78,11 @@ public final class Pwa {
     }
 
     /**
-     * A square icon: obsidian with three lime rounded bars of rising height (a small bar chart),
+     * A square icon: a white "b" (a stem and a ring) on orange-red,
      * kept inside the middle 60% so it also works as a maskable (cut to a circle) icon.
      */
     static byte[] icon(int size) {
         int[] rgba = new int[size * size];
-        double[][] bars = {
-            // x, y top, width, height as fractions of the icon
-            {0.27, 0.52, 0.12, 0.23},
-            {0.44, 0.40, 0.12, 0.35},
-            {0.61, 0.27, 0.12, 0.48},
-        };
         int samples = 4;
         for (int py = 0; py < size; py++) {
             for (int px = 0; px < size; px++) {
@@ -97,11 +91,11 @@ public final class Pwa {
                     for (int sx = 0; sx < samples; sx++) {
                         double x = (px + (sx + 0.5) / samples) / size;
                         double y = (py + (sy + 0.5) / samples) / size;
-                        for (int b = 0; b < bars.length; b++) {
-                            if (inRoundedRect(x, y, bars[b][0], bars[b][1], bars[b][2], bars[b][3], 0.035)) {
-                                inside++;
-                                break;
-                            }
+                        double dx = x - 0.565;
+                        double dy = y - 0.585;
+                        double d = Math.sqrt(dx * dx + dy * dy);
+                        if (inRoundedRect(x, y, 0.29, 0.25, 0.10, 0.48, 0.05) || (d <= 0.16 + 0.05 && d >= 0.16 - 0.05)) {
+                            inside++;
                         }
                     }
                 }

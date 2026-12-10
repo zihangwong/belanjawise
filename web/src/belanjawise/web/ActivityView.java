@@ -31,8 +31,8 @@ final class ActivityView {
     private static final String[] DAYS = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
 
     /**
-     * One record as a list row: a bubble in its app's colour with the shop's first letter (two arrows
-     * for an own transfer), the shop, the app and category, and the amount: spending plain, money in
+     * One record as a list row: the shop's logo when BelanjaWise knows it (the name then only read out),
+     * otherwise a glyph of its category and the name; the paying app as a small logo, the category, and the amount: spending plain, money in
      * green with a plus, own transfers grey (they are neither).
      *
      * @param withDate  adds "Today", "Yesterday" or the date to the second line
@@ -48,10 +48,16 @@ final class ActivityView {
         String name = tx.getDescription() == null || tx.getDescription().isEmpty() ? app : tx.getDescription();
         StringBuilder b = new StringBuilder("<li class=\"tx\" data-app=\"").append(esc(tx.getSource())).append("\" data-cat=\"")
                 .append(esc(tx.getCategory() == null ? "" : tx.getCategory())).append("\" data-text=\"").append(esc(search))
-                .append("\"><span class=\"av").append(expense || income ? "" : " own").append("\" style=\"--ink:")
-                .append(Html.appInk(tx.getSource())).append("\" aria-hidden=\"true\">")
-                .append(expense || income ? esc(initial(name)) : Ui.icon("swap")).append("</span><div class=\"li-t\"><b>")
-                .append(esc(name)).append("</b><span>").append(esc(app))
+                .append("\">");
+        // a known merchant shows its logo instead of its name (still read out); others a category glyph and the name
+        String logo = Logos.fileFor(name);
+        if (logo != null) {
+            b.append(Logos.mark(logo, "big"));
+        } else {
+            b.append(Logos.glyph(expense ? tx.getCategory() : income ? "INCOME" : "INTERNAL", "big"));
+        }
+        b.append("<div class=\"li-t\"><b").append(logo != null ? " class=\"sr\"" : "").append('>')
+                .append(esc(name)).append("</b><span>").append(Logos.appTag(tx.getSource()))
                 .append(categoryLabel.isEmpty() ? "" : " · " + esc(categoryLabel))
                 .append(withDate ? " · " + esc(when(lang, tx.getDate(), today)) : "").append("</span></div>")
                 .append("<span class=\"amt").append(expense ? "" : income ? " in" : " own").append("\">")
@@ -71,16 +77,6 @@ final class ActivityView {
         } catch (DateTimeParseException e) {
             return date;
         }
-    }
-
-    private static String initial(String name) {
-        for (int i = 0; i < name.length(); i++) {
-            char c = name.charAt(i);
-            if (Character.isLetterOrDigit(c)) {
-                return String.valueOf(Character.toUpperCase(c));
-            }
-        }
-        return "•";
     }
 
     /** The row's menu: category, edit, own transfer or spending, delete. Opens as a sheet on phones. */

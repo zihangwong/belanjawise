@@ -9,8 +9,8 @@ import belanjawise.Category;
  * menus, toasts, skeletons, empty states), the app shell (a side bar on wide screens, bottom tabs on
  * phones, the avatar menu with Settings) and the small script that drives them.
  *
- * Colours: Obsidian #101110, Graphite #1D201D and Electric Lime #BAF76B, orange-red for risk and yellow
- * for a warning. The theme follows the device until the user picks one in the avatar menu; the choice
+ * Colours: near-black and warm paper grounds, white and graphite tiles, orange-red #F2441C as the one accent
+ * (the Safe to spend hero), yellow #FFD12A beside it, green only for money that is left or coming in. The theme follows the device until the user picks one in the avatar menu; the choice
  * is kept in the bw_theme cookie and applied by HEAD_SCRIPT before the page is drawn.
  */
 final class Ui {
@@ -96,12 +96,11 @@ final class Ui {
         return "<svg class=\"gi\" aria-hidden=\"true\" focusable=\"false\"><use href=\"#i-" + name + "\"/></svg>";
     }
 
-    /** The BelanjaWise mark: three rising bars on a lime tile (the same drawing as the app icon). */
+    /** The BelanjaWise mark: a white "b" (a stem and a ring) on an orange-red tile. */
     static String mark() {
-        return "<svg class=\"bw-mark\" viewBox=\"0 0 32 32\" aria-hidden=\"true\" focusable=\"false\"><rect class=\"m-bg\" width=\"32\" "
-                + "height=\"32\" rx=\"9\"/><rect class=\"m-bar\" x=\"8.6\" y=\"16.6\" width=\"3.9\" height=\"7.4\" rx=\"1.3\"/>"
-                + "<rect class=\"m-bar\" x=\"14.05\" y=\"12.8\" width=\"3.9\" height=\"11.2\" rx=\"1.3\"/>"
-                + "<rect class=\"m-bar\" x=\"19.5\" y=\"8.6\" width=\"3.9\" height=\"15.4\" rx=\"1.3\"/></svg>";
+        return "<svg class=\"bw-mark\" viewBox=\"0 0 40 40\" aria-hidden=\"true\" focusable=\"false\"><rect class=\"m-bg\" width=\"40\" "
+                + "height=\"40\" rx=\"12\"/><rect class=\"m-bar\" x=\"11\" y=\"8\" width=\"5\" height=\"24\" rx=\"2.5\"/>"
+                + "<circle class=\"m-ring\" cx=\"23\" cy=\"24\" r=\"8\"/></svg>";
     }
 
     /** The mark and the word mark, linking home. */
@@ -285,47 +284,53 @@ final class Ui {
 
     // ----- styles -----
 
-    /** The light theme's tokens. */
+    /** The light theme's tokens: warm paper, white and obsidian tiles, orange-red as the one accent, yellow beside it. */
     private static final String LIGHT = """
             :root{color-scheme:light;
-            --lime:#BAF76B;--obsidian:#101110;--graphite:#1D201D;
-            --bg:#F2F3EE;--surface:#FFFFFF;--surface-2:#F7F8F4;--surface-3:#ECEEE8;--line:#E2E5DD;--line-2:#CDD2C6;
-            --text:#101110;--text-2:#3E443D;--muted:#666C63;--faint:#A0A59B;
-            --btn:#101110;--btn-ink:#F5F6F1;--btn-hover:#2C302C;
-            --nav-on:#101110;--nav-on-ink:#F5F6F1;--nav-on-ic:#BAF76B;
-            --accent:#BAF76B;--accent-text:#3A690C;--accent-soft:#ECF8DA;
-            --good:#2D7410;--good-bg:#E7F5D5;--warn:#865900;--warn-fill:#F5C84B;--warn-bg:#FCF0CF;
-            --risk:#C2351A;--risk-fill:#FF5A36;--risk-bg:#FDE5DE;
-            --hero-bg:#101110;--hero-ink:#F5F6F1;--hero-2:#A3A99F;--hero-line:rgba(255,255,255,.14);--hero-num:#F5F6F1;
-            --hero-chip:#BAF76B;--hero-chip-ink:#101110;
-            --hero-tight-bg:#101110;--hero-tight-num:#F5C84B;--hero-over-bg:#101110;--hero-over-num:#FF6B4A;
-            --hero-tight-chip:#F5C84B;--hero-tight-chip-ink:#101110;--hero-over-chip:#FF6B4A;--hero-over-chip-ink:#101110;
-            --spark:#101110;--bar:#D3D8CC;--bar-hi:#101110;--grid:#E9ECE5;--axis:#C3C8BC;
-            --c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#6a4ce2;--c5:#008a17;--c6:#ee7fac;--c7:#8A9086;
-            --ink-tng:#2B5AA8;--ink-shopee:#D25E17;--ink-grab:#1E8A50;--ink-boost:#CF333A;--ink-mae:#1C7489;--ink-cimb:#8C3E30;
-            --pop:0 18px 44px rgba(16,17,16,.16),0 2px 8px rgba(16,17,16,.06);--focus:#101110;--scrim:rgba(16,17,16,.42);
-            --r-xl:26px;--r-lg:20px;--r-md:14px;--r-sm:10px;
-            --font:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--side:248px}
+            --lime:#F2441C;--obsidian:#0E0E0E;--graphite:#1E1E1E;--sun:#FFD12A;--paper:#FFFFFF;
+            --bg:#F2F1EE;--surface:#FFFFFF;--surface-2:#F7F6F3;--surface-3:#EBEAE6;--line:#E7E5E0;--line-2:#D5D3CD;
+            --text:#0E0E0E;--text-2:#3A3936;--muted:#6E6C67;--faint:#A8A6A0;
+            --btn:#0E0E0E;--btn-ink:#FFFFFF;--btn-hover:#2A2A2A;
+            --nav-on:transparent;--nav-on-ink:#0E0E0E;--nav-on-ic:#0E0E0E;
+            --accent:#F2441C;--accent-text:#C2330E;--accent-soft:#FDE6DE;
+            --good:#1A8A50;--good-bg:#E2F4E9;--warn:#7E5900;--warn-fill:#FFD12A;--warn-bg:#FFF2C2;
+            --risk:#C2330E;--risk-fill:#F2441C;--risk-bg:#FDE3DA;
+            --hero-bg:#F2441C;--hero-ink:#FFFFFF;--hero-2:rgba(255,255,255,.78);--hero-line:rgba(255,255,255,.24);--hero-num:#FFFFFF;
+            --hero-chip:rgba(255,255,255,.18);--hero-chip-ink:#FFFFFF;
+            --hero-tight-bg:#F2441C;--hero-tight-num:#FFFFFF;--hero-over-bg:#F2441C;--hero-over-num:#FFFFFF;
+            --hero-tight-chip:rgba(255,255,255,.18);--hero-tight-chip-ink:#FFFFFF;--hero-over-chip:#0E0E0E;--hero-over-chip-ink:#FFFFFF;
+            --spark:#0E0E0E;--bar:#DAD8D2;--bar-hi:#0E0E0E;--grid:#ECEBE7;--axis:#C9C7C1;
+            --c1:#F2441C;--c2:#FFC21A;--c3:#2B2B2B;--c4:#9A9893;--c5:#FF9466;--c6:#CFCBC2;--c7:#6E6C67;
+            --ink-tng:#1F5BD8;--ink-shopee:#EE4D2D;--ink-grab:#00A651;--ink-boost:#E41E2B;--ink-mae:#C99A00;--ink-cimb:#8C1D18;
+            --hatch:repeating-linear-gradient(135deg,rgba(14,14,14,.22) 0 1.5px,transparent 1.5px 5px);
+            --lg-bg:transparent;--lg-fit:86%;--lg-fit-w:100%;--lg-fit-full:100%;--lg-mono:none;--lg-gl-bg:transparent;--lg-gl-fit:62%;
+            --appt-w:auto;--appt-h:15px;--appt-r:0;--appt-pad:0;--ring:none;
+            --glass:rgba(255,255,255,.62);--glass-line:rgba(255,255,255,.7);--glass-hi:inset 0 1px 0 rgba(255,255,255,.6);
+            --pop:0 18px 44px rgba(14,14,14,.14),0 2px 8px rgba(14,14,14,.05);--focus:#0E0E0E;--scrim:rgba(14,14,14,.42);
+            --r-xl:32px;--r-lg:26px;--r-md:16px;--r-sm:12px;--gap:22px;
+            --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+            --display:"Manrope","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--side:96px}
             """;
 
-    /** The dark theme's tokens: its own steps, checked against the dark surface. */
+    /** The dark theme's tokens: near-black ground, graphite tiles, the same orange hero, logos on white discs. */
     private static final String DARK = """
             color-scheme:dark;
-            --bg:#101110;--surface:#1D201D;--surface-2:#232723;--surface-3:#2C312C;--line:rgba(255,255,255,.075);--line-2:rgba(255,255,255,.15);
-            --text:#F1F3ED;--text-2:#C3C8BD;--muted:#8E9589;--faint:#5C6359;
-            --btn:#BAF76B;--btn-ink:#101110;--btn-hover:#CBFF85;
-            --nav-on:#BAF76B;--nav-on-ink:#101110;--nav-on-ic:#101110;
-            --accent:#BAF76B;--accent-text:#BAF76B;--accent-soft:rgba(186,247,107,.12);
-            --good:#BAF76B;--good-bg:rgba(186,247,107,.13);--warn:#F5C84B;--warn-fill:#F5C84B;--warn-bg:rgba(245,200,75,.14);
-            --risk:#FF7D60;--risk-fill:#FF6B4A;--risk-bg:rgba(255,107,74,.15);
-            --hero-bg:#BAF76B;--hero-ink:#101110;--hero-2:rgba(16,17,16,.68);--hero-line:rgba(16,17,16,.16);--hero-num:#101110;
-            --hero-chip:#101110;--hero-chip-ink:#BAF76B;
-            --hero-tight-bg:#F5C84B;--hero-tight-num:#101110;--hero-over-bg:#FF6B4A;--hero-over-num:#101110;
-            --hero-tight-chip:#101110;--hero-tight-chip-ink:#F5C84B;--hero-over-chip:#101110;--hero-over-chip-ink:#FF8A6E;
-            --spark:#BAF76B;--bar:#373D37;--bar-hi:#BAF76B;--grid:rgba(255,255,255,.06);--axis:rgba(255,255,255,.18);
-            --c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#9887ef;--c5:#0aac23;--c6:#e24d8b;--c7:#7C8379;
-            --ink-tng:#5D8EEE;--ink-shopee:#F07A3A;--ink-grab:#3DBE7A;--ink-boost:#F25D62;--ink-mae:#3BB1C9;--ink-cimb:#D3735F;
-            --pop:0 20px 48px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.07);--focus:#BAF76B;--scrim:rgba(0,0,0,.62)
+            --bg:#0A0A0A;--surface:#151515;--surface-2:#1A1A1A;--surface-3:#232323;--line:rgba(255,255,255,.07);--line-2:rgba(255,255,255,.14);
+            --text:#F4F4F2;--text-2:#C8C8C4;--muted:#8D8D88;--faint:#5A5A56;
+            --btn:#F4F4F2;--btn-ink:#0A0A0A;--btn-hover:#FFFFFF;
+            --nav-on:transparent;--nav-on-ink:#F4F4F2;--nav-on-ic:#F4F4F2;
+            --accent:#F2441C;--accent-text:#FF7A55;--accent-soft:rgba(242,68,28,.14);
+            --good:#3DD68C;--good-bg:rgba(61,214,140,.13);--warn:#FFD12A;--warn-fill:#FFD12A;--warn-bg:rgba(255,209,42,.13);
+            --risk:#FF6A45;--risk-fill:#F2441C;--risk-bg:rgba(242,68,28,.16);
+            --hero-over-chip:#0E0E0E;--hero-over-chip-ink:#FFFFFF;
+            --spark:#F4F4F2;--bar:#2C2C2C;--bar-hi:#F4F4F2;--grid:rgba(255,255,255,.06);--axis:rgba(255,255,255,.18);
+            --c1:#F2441C;--c2:#FFD12A;--c3:#F4F4F2;--c4:#8D8D88;--c5:#FF9466;--c6:#55554F;--c7:#76766F;
+            --ink-tng:#5D8EEE;--ink-shopee:#FF6A45;--ink-grab:#3DD68C;--ink-boost:#F25D62;--ink-mae:#FFD12A;--ink-cimb:#D3735F;
+            --hatch:repeating-linear-gradient(135deg,rgba(255,255,255,.2) 0 1.5px,transparent 1.5px 5px);
+            --lg-bg:#FFFFFF;--lg-fit:62%;--lg-fit-w:74%;--lg-fit-full:100%;--lg-gl-bg:#232323;--lg-gl-fit:48%;
+            --appt-w:19px;--appt-h:19px;--appt-r:50%;--appt-pad:2.5px;--ring:inset 0 0 0 1px rgba(255,255,255,.06);
+            --glass:rgba(22,22,22,.62);--glass-line:rgba(255,255,255,.1);--glass-hi:inset 0 1px 0 rgba(255,255,255,.08);
+            --pop:0 20px 48px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);--focus:#F4F4F2;--scrim:rgba(0,0,0,.64)
             """;
 
     /** Both themes: the device's choice, overridden by data-theme on the html element. */
@@ -342,7 +347,7 @@ final class Ui {
             a{color:var(--accent-text);text-decoration-thickness:1px;text-underline-offset:3px}
             a:hover{text-decoration-thickness:2px}
             :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-            ::selection{background:var(--lime);color:#101110}
+            ::selection{background:var(--sun);color:#0E0E0E}
             h1,h2,h3{margin:0;color:var(--text);font-weight:700;text-wrap:balance}
             h1{font-size:30px;line-height:1.1;letter-spacing:-.028em}
             h2{font-size:16px;line-height:1.3;font-weight:650;letter-spacing:-.01em}
@@ -406,6 +411,7 @@ final class Ui {
             transform:translateY(-2px) rotate(45deg);margin-left:auto;transition:transform .2s ease-out}
             .disclose[open]>summary::after{transform:translateY(2px) rotate(225deg)}
             .disclose[open]>summary{color:var(--text)}
+            .card>.disclose:only-child{border-top:0;margin:-10px 0}
 
             /* tables */
             table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
@@ -426,7 +432,7 @@ final class Ui {
             .bar:has(details[open]){z-index:80}
             .brand{display:inline-flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:750;font-size:16.5px;letter-spacing:-.02em}
             .brand:hover{text-decoration:none}
-            .bw-mark{width:30px;height:30px;flex:none}.bw-mark .m-bg{fill:#BAF76B}.bw-mark .m-bar{fill:#101110}
+            .bw-mark{width:30px;height:30px;flex:none}.bw-mark .m-bg{fill:#F2441C}.bw-mark .m-bar{fill:#fff}.bw-mark .m-ring{fill:none;stroke:#fff;stroke-width:5}
             main{display:block;max-width:1320px;margin:0 auto;padding:18px 16px calc(108px + env(safe-area-inset-bottom))}
             .tabbar{position:fixed;z-index:50;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
             padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 92%,transparent);
@@ -442,7 +448,7 @@ final class Ui {
             .menu,.ctx{position:relative}
             .menu>summary{display:flex;align-items:center;gap:10px;border-radius:99px;-webkit-tap-highlight-color:transparent}
             .menu>summary .menu-who,.menu>summary>.gi{display:none}
-            .ava{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--lime);color:#101110;
+            .ava{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;
             font-weight:750;font-size:14px;text-transform:uppercase;flex:none}
             .menu[open]>summary::before,.ctx[open]>summary::before{content:"";position:fixed;inset:0;z-index:55;cursor:default}
             .pop{position:absolute;z-index:60;min-width:272px;padding:8px;background:var(--surface);color:var(--text);
@@ -714,7 +720,8 @@ final class Ui {
 
             /* report text, forms and problem pages */
             .report-text{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;overflow:auto;
-            max-height:560px;margin:12px 0 0}
+            max-height:560px;margin:12px 0 0;white-space:pre}
+            @media (max-width:560px){.report-text{font-size:11.5px;padding:12px}}
             .form-actions{margin-top:18px}
             .inline-form .inline{display:flex;gap:8px;align-items:stretch}.inline-form .inline input{flex:1;min-width:0}
             @media (min-width:1181px){.bento>.problem{grid-column:3/span 8}}
@@ -734,7 +741,7 @@ final class Ui {
      */
     static final String HEAD_SCRIPT = "<script>(function(){var m=document.cookie.match(/(?:^|; )bw_theme=(light|dark)/);"
             + "if(m){document.documentElement.setAttribute('data-theme',m[1]);document.querySelectorAll('meta[name=theme-color]')"
-            + ".forEach(function(e){e.removeAttribute('media');e.setAttribute('content',m[1]==='dark'?'#101110':'#F2F3EE')})}})();</script>";
+            + ".forEach(function(e){e.removeAttribute('media');e.setAttribute('content',m[1]==='dark'?'#0A0A0A':'#F2F1EE')})}})();</script>";
 
     /**
      * The page script, small and optional: every page works without it. It shows a busy state on
@@ -754,7 +761,7 @@ final class Ui {
             if(!end)return;var pre=el.hasAttribute('data-prefix')?el.getAttribute('data-prefix'):'RM';function step(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/dur),k=1-Math.pow(1-p,3);el.textContent=p>=1?orig:(neg?'−':'')+pre+money(Math.round(end*k),2);if(p<1)requestAnimationFrame(step)}
             requestAnimationFrame(step)});
             function paintMeta(){var th=root.getAttribute('data-theme');d.querySelectorAll('meta[name=theme-color]').forEach(function(m){
-            if(th){m.removeAttribute('media');m.setAttribute('content',th==='dark'?'#101110':'#F2F3EE')}else{m.setAttribute('media',m.getAttribute('data-media'));m.setAttribute('content',m.getAttribute('data-color'))}})}
+            if(th){m.removeAttribute('media');m.setAttribute('content',th==='dark'?'#0A0A0A':'#F2F1EE')}else{m.setAttribute('media',m.getAttribute('data-media'));m.setAttribute('content',m.getAttribute('data-color'))}})}
             var themeBtns=d.querySelectorAll('[data-theme-set]');
             function mark(v){themeBtns.forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-theme-set')===v?'true':'false')})}
             mark(root.getAttribute('data-theme')||'system');

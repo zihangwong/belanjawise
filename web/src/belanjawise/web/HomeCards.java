@@ -27,9 +27,10 @@ final class HomeCards {
      * Safe to spend, the page's focus: the number, a bar of where the month's money goes (spent, bills
      * still due, savings, left) and the sum behind it line by line, folded away.
      *
-     * @param cls extra classes for the card (its place on the grid)
+     * @param spentToday what went out today, for the meter against today's allowance
+     * @param cls        extra classes for the card (its place on the grid)
      */
-    static String safe(String lang, SafeToSpend s, String cls) {
+    static String safe(String lang, SafeToSpend s, long spentToday, String cls) {
         StringBuilder b = new StringBuilder("<section class=\"card hero ").append(cls)
                 .append(s.known() ? " st-" + s.status() : "").append("\" id=\"safe\" aria-labelledby=\"sts-h\">")
                 .append("<div class=\"hero-top\"><h2 id=\"sts-h\">").append(esc(t(lang, "Safe to spend"))).append("</h2>");
@@ -42,11 +43,14 @@ final class HomeCards {
         }
         String status = s.status();
         b.append("<span class=\"hero-chip\">").append(esc("over".equals(status) ? t(lang, "Over")
-                : "tight".equals(status) ? t(lang, "Tight") : t(lang, "On track"))).append("</span></div>");
-        String digits = Money.format(Math.abs(s.safe)).replaceFirst("^RM", "");
-        b.append("<p class=\"hero-num\">").append(s.safe < 0 ? "−" : "").append("<small>RM</small><span")
-                .append(s.safe > 0 ? " data-count=\"" + s.safe + "\" data-prefix=\"\"" : "").append('>').append(digits)
-                .append("</span></p><p class=\"hero-line\">");
+                : "tight".equals(status) ? t(lang, "Tight") : t(lang, "On track"))).append("</span><span class=\"grow\"></span>");
+        if (s.perDay > 0) {
+            b.append("<div class=\"today\"><span>").append(esc(t(lang, "Spent today: {0}", Money.format(spentToday))))
+                    .append(" / <b>").append(Money.format(s.perDay)).append("</b></span><i role=\"img\" aria-label=\"")
+                    .append(esc(t(lang, "Spent today: {0}", Money.format(spentToday)) + " / " + Money.format(s.perDay)))
+                    .append("\"><u style=\"width:").append(Charts.pct(Math.min(spentToday, s.perDay), s.perDay)).append("\"></u></i></div>");
+        }
+        b.append("</div><p class=\"hero-num\">").append(Skin.fig(s.safe, "xl")).append("</p><p class=\"hero-line\">");
         if (s.safe < 0) {
             b.append(esc(t(lang, "{0} over for this month.", Money.format(-s.safe))));
         } else if (s.daysLeft <= 1) {
@@ -161,9 +165,36 @@ final class HomeCards {
                 .append("</section>").toString();
     }
 
+    /**
+     * Spent this month, the white tile beside the hero: the month so far against last month by the same
+     * day, and a small bar for every day so far (the dashed line is the daily allowance, or the usual day).
+     */
+    static String spent(String lang, SafeToSpend s, Insights in, LocalDate today, String cls) {
+        long[] daily = in.dailyThisMonth();
+        long now = in.monthToDate();
+        long before = in.lastMonthSameDay();
+        long line = s.known() ? Math.max(0, s.perDay) : in.averagePerDay();
+        String aria = t(lang, "Spending per day") + ". " + (s.known() ? t(lang, "The dashed line is today's allowance.")
+                : t(lang, "The dashed line is your average day."));
+        StringBuilder b = new StringBuilder("<section class=\"card kpi paper ").append(cls).append("\" id=\"allowance\">")
+                .append("<div class=\"kpi-h\"><h2 class=\"k\">").append(esc(t(lang, "Spent this month"))).append("</h2>")
+                .append(Ui.icon("calendar")).append("</div><p class=\"v\">").append(Skin.fig(now, "l")).append("</p><p class=\"d\">");
+        if (before > 0) {
+            long pct = Math.round((now - before) * 100.0 / before);
+            String last = I18n.dayMonth(lang, today.minusMonths(1).getMonthValue(),
+                    Math.min(today.getDayOfMonth(), today.minusMonths(1).lengthOfMonth()));
+            b.append("<span class=\"").append(pct > 0 ? "up" : "down").append("\">").append(pct > 0 ? "▲ " : pct < 0 ? "▼ " : "")
+                    .append(Math.abs(pct)).append("%</span> ").append(esc(t(lang, "vs {0} by {1}", Money.format(before), last)));
+        } else {
+            b.append(esc(t(lang, "{0} a day on average", Money.format(in.averagePerDay()))));
+        }
+        return b.append("</p>").append(Charts.miniBars(lang, daily, Math.min(today.getDayOfMonth(), daily.length), line, aria))
+                .append("</section>").toString();
+    }
+
     /** The total in every account the user added, with its 30-day line, or how to start. */
     static String total(String lang, UnifiedMoney m, String cls) {
-        StringBuilder b = new StringBuilder("<section class=\"card kpi ").append(cls).append("\" id=\"total\"><div class=\"kpi-h\">")
+        StringBuilder b = new StringBuilder("<section class=\"card kpi sun ").append(cls).append("\" id=\"total\"><div class=\"kpi-h\">")
                 .append("<h2 class=\"k\">").append(esc(t(lang, "Total money"))).append("</h2>");
         if (m.accounts.length == 0) {
             return b.append(Ui.icon("wallet")).append("</div><p class=\"v muted\">RM—</p><p class=\"d\">")
@@ -172,7 +203,7 @@ final class HomeCards {
                     .append("</a></section>").toString();
         }
         b.append(m.anyEstimated ? Ui.chip("est", t(lang, "Estimated")) : Ui.chip("ok", t(lang, "Confirmed")))
-                .append("</div><p class=\"v\">").append(MoneyView.signed(m.total)).append("</p><p class=\"d\">")
+                .append("</div><p class=\"v\">").append(Skin.fig(m.total, "l")).append("</p><p class=\"d\">")
                 .append(esc(m.accounts.length == 1 ? t(lang, "In 1 account") : t(lang, "In {0} accounts", m.accounts.length)))
                 .append(" · <a href=\"/money\">").append(esc(t(lang, "Money"))).append("</a></p>");
         if (m.trend.length >= 2) {
@@ -248,7 +279,7 @@ final class HomeCards {
                     + "this month."), "")).append("</section>").toString();
         }
         b.append("<p class=\"k\">").append(esc(t(lang, "This month will likely end near"))).append("</p><p class=\"fc-big\">")
-                .append(Money.format(f.expected)).append("</p><p class=\"fc-range\">")
+                .append(Skin.fig(f.expected, "m")).append("</p><p class=\"fc-range\">")
                 .append(esc(t(lang, "Likely between {0} and {1}", Money.format(f.low), Money.format(f.high)))).append("</p>");
 
         // one scale for spent, the likely range and the income
@@ -325,7 +356,7 @@ final class HomeCards {
 
     /** Styles for the Home cards. */
     static final String CSS = """
-            /* the hero: one number, inverse colours (obsidian on light, lime on dark) */
+            /* the hero: one number, inverse colours (orange-red, with a soft sheen) */
             .hero{display:flex;flex-direction:column;background:var(--hero-bg);color:var(--hero-ink);border:0;padding:24px 26px 22px;min-height:100%}
             .hero.st-tight{background:var(--hero-tight-bg)}.hero.st-over{background:var(--hero-over-bg)}
             .hero a{color:inherit}

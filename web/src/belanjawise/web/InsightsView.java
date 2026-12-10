@@ -138,9 +138,11 @@ final class InsightsView {
             border-top:1px solid var(--line)}
             .wk-moves li:first-child{border-top:0}
             .wk-moves li>span:first-child{display:flex;align-items:center;gap:8px}
-            .wk-moves i{width:10px;height:10px;border-radius:3px;background:var(--k)}
+            .wk-moves i{flex:none;width:10px;height:10px;border-radius:3px;background:var(--k)}
             .wk-moves b{font-variant-numeric:tabular-nums;font-weight:650}.wk-moves b.up{color:var(--risk)}.wk-moves b.down{color:var(--good)}
             .wk-dl .gi{width:18px;height:18px}
+            @media (max-width:560px){.wk-moves li{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}
+            .wk-moves li>span.muted{grid-column:1/-1;grid-row:2;font-size:13px;padding-left:18px}.wk-moves li>b{grid-column:2;grid-row:1}}
             .mem ul{list-style:none;padding:0;margin:0;display:grid}
             .mem li{display:grid;grid-template-columns:minmax(8em,13em) minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding:10px 0}
             .mem li:first-child{border-top:0;padding-top:0}

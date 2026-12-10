@@ -34,16 +34,16 @@ public final class Html {
         return out.toString();
     }
 
-    /** The head: meta tags, the theme colours, the installable-app links, the Archivo font and the styles. */
+    /** The head: meta tags, the theme colours, the installable-app links, the Inter and Manrope fonts and the styles. */
     private static String head(String lang, String title) {
         return "<!doctype html><html lang=\"" + I18n.htmlLang(lang) + "\"><head><meta charset=\"utf-8\">"
                 + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">"
                 + "<meta name=\"color-scheme\" content=\"light dark\">"
                 + "<meta name=\"description\" content=\"BelanjaWise puts your Touch 'n Go, ShopeePay, GrabPay, Boost and bank "
                 + "payments in one ledger and sorts every payment into a category.\">"
-                + "<meta name=\"theme-color\" content=\"#F2F3EE\" media=\"(prefers-color-scheme: light)\" data-color=\"#F2F3EE\" "
+                + "<meta name=\"theme-color\" content=\"#F2F1EE\" media=\"(prefers-color-scheme: light)\" data-color=\"#F2F1EE\" "
                 + "data-media=\"(prefers-color-scheme: light)\">"
-                + "<meta name=\"theme-color\" content=\"#101110\" media=\"(prefers-color-scheme: dark)\" data-color=\"#101110\" "
+                + "<meta name=\"theme-color\" content=\"#0A0A0A\" media=\"(prefers-color-scheme: dark)\" data-color=\"#0A0A0A\" "
                 + "data-media=\"(prefers-color-scheme: dark)\">"
                 + Ui.HEAD_SCRIPT
                 + "<title>" + esc(title) + " - BelanjaWise</title>"
@@ -54,7 +54,7 @@ public final class Html {
                 + "<meta name=\"apple-mobile-web-app-title\" content=\"BelanjaWise\">"
                 + "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">"
                 + "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>"
-                + "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap\">"
+                + "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=Manrope:wght@200..700&display=swap\">"
                 + STYLE;
     }
 
@@ -63,7 +63,7 @@ public final class Html {
      * pass the class file's 64 KB limit for a single string.
      */
     private static final String STYLE = String.join("", "<style>", Ui.CSS, Charts.CSS, Viz.CSS, Cards.CSS, HomeCards.CSS,
-            ActivityView.CSS, MoneyView.CSS, PlanningView.CSS, InsightsView.CSS, PrivacyView.CSS, "</style></head>");
+            ActivityView.CSS, MoneyView.CSS, PlanningView.CSS, InsightsView.CSS, PrivacyView.CSS, Logos.CSS, Skin.CSS, "</style></head>");
 
     /**
      * A whole page, in the user's language: the side bar (wide screens) or top bar and bottom tabs
