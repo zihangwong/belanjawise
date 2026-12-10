@@ -37,7 +37,7 @@ public final class Html {
     /** The member menu: path and label. */
     private static final String[][] NAV = {
         {"/home", "Home"}, {"/money", "Money"}, {"/insights", "Insights"}, {"/transactions", "Transactions"},
-        {"/planning", "Planning"}, {"/add", "Add"}, {"/settings", "Settings"}
+        {"/planning", "Planning"}, {"/settings", "Settings"}
     };
 
     /** The repeated microprint line printed along the edges of the note, like on a ringgit note. */
@@ -98,9 +98,6 @@ public final class Html {
                 html.append("<a href=\"/admin\" aria-current=\"page\">").append(esc(I18n.t(lang, "Admin"))).append("</a>");
             } else {
                 for (int i = 0; i < NAV.length; i++) {
-                    if (inApp && "/add".equals(NAV[i][0])) {
-                        continue;
-                    }
                     String label = I18n.t(lang, NAV[i][1]);
                     html.append("<a href=\"").append(NAV[i][0]).append('"');
                     if (title.startsWith(label)) {
@@ -378,6 +375,13 @@ public final class Html {
             .button.secondary:hover,button.secondary:hover{background:var(--note)}
             button.danger{background:transparent;color:var(--bad);border:1.5px solid var(--bad)}
             button.danger:hover{background:var(--bad-bg)}
+            details.manual summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;
+            list-style:none}
+            details.manual summary::-webkit-details-marker{display:none}
+            details.manual summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;
+            border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:auto;transition:transform .15s}
+            details.manual[open] summary::after{transform:rotate(225deg)}
+            .tx-manual{display:flex;flex-wrap:wrap;gap:18px;margin:0 0 14px;font-size:14px}
             .actions{display:flex;flex-wrap:wrap;gap:10px}.actions .button,.actions button{margin-top:0}
             .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media (max-width:520px){.row{grid-template-columns:1fr}}
 

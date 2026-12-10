@@ -1052,6 +1052,13 @@ public final class I18n {
             "1 rekod dipadam. Log masuk anda dikekalkan, jadi anda boleh mula semula."},
         {"Deleted {0} records. Your login is kept, so you can start again.", "已删除 {0} 条记录。你的登录账号仍保留，可以重新开始。",
             "{0} rekod dipadam. Log masuk anda dikekalkan, jadi anda boleh mula semula."},
+        // 2.0: minimal Add page
+        {"Add a cash payment", "补记现金付款", "Tambah bayaran tunai"},
+        {"Add payments", "添加付款", "Tambah bayaran"},
+        {"Add a cash or missed payment", "补记现金或漏掉的付款", "Tambah bayaran tunai atau yang tertinggal"},
+        {"Payments from your apps are saved from their notifications. Use this only for cash, or a payment whose notification never came.", "应用里的付款会根据通知自动保存。这里只用来补记现金，或没有收到通知的付款。",
+            "Bayaran daripada aplikasi anda disimpan daripada notifikasinya. Gunakan ini hanya untuk tunai, atau bayaran yang notifikasinya tidak sampai."},
+        {"Money received", "收到的钱", "Wang diterima"},
     };
 
     private static final String[] MONTHS_MS = {

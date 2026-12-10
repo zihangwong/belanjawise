@@ -322,6 +322,13 @@ public class PlanTest {
             check("planning page", planning.contains("id=\"budgets\"") && planning.contains("id=\"goals\"")
                     && planning.contains("id=\"whatif\""));
 
+            String add = send(base + "/add", null, cookie)[1];
+            check("add page: paste first, hand-typed form folded, no budgets", add.indexOf("id=\"paste\"") >= 0
+                    && add.indexOf("id=\"paste\"") < add.indexOf("id=\"manual\"") && add.contains("<details class=\"card manual\"")
+                    && !add.contains("action=\"/budget\""));
+            check("no Add in the main nav", !home.contains("<a href=\"/add\""));
+            String[] badExpense = send(base + "/expense", "description=&amount=abc", cookie);
+            check("a bad hand-typed payment comes back to the open form", "/add#manual".equals(badExpense[3]));
             String[] budget = send(base + "/budget", "category=FOOD&limit=100&back=%2Fplanning", cookie);
             check("budget from Planning comes back to Planning", "/planning#budgets".equals(budget[3]));
             check("budget saved", send(base + "/planning", null, cookie)[1].contains("of the budget"));

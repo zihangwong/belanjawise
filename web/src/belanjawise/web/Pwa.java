@@ -41,8 +41,7 @@ public final class Pwa {
                 + "{\"src\":\"/icon-512.png\",\"sizes\":\"512x512\",\"type\":\"image/png\",\"purpose\":\"maskable\"}],"
                 + "\"share_target\":{\"action\":\"/share\",\"method\":\"GET\","
                 + "\"params\":{\"title\":\"title\",\"text\":\"text\",\"url\":\"url\"}},"
-                + "\"shortcuts\":[{\"name\":\"" + jsonText(I18n.t(lang, "Paste notifications")) + "\",\"url\":\"/add#paste\"},"
-                + "{\"name\":\"" + jsonText(I18n.t(lang, "Add expense")) + "\",\"url\":\"/add\"}]}";
+                + "\"shortcuts\":[{\"name\":\"" + jsonText(I18n.t(lang, "Paste notifications")) + "\",\"url\":\"/add#paste\"}]}";
     }
 
     /**
