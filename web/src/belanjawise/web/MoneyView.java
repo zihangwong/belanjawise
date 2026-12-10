@@ -271,6 +271,9 @@ final class MoneyView {
             b.append(esc(t(lang, "You confirmed this balance on {0}.", confirmedOn)));
         }
         b.append("</p>");
+        if (PaymentApp.MANUAL.equals(a.getApp())) {
+            b.append("<p class=\"small\"><a href=\"/add#manual\">+ ").append(esc(t(lang, "Add a cash payment"))).append("</a></p>");
+        }
         if (v.recent.length > 0) {
             b.append("<details class=\"mm-more\"><summary>").append(esc(t(lang, "What changed"))).append("</summary><ul class=\"mm-changes\">");
             for (int i = 0; i < v.recent.length; i++) {

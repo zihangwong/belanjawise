@@ -397,15 +397,16 @@ public class WebServer implements HttpHandler {
     private String addPage(User user, String token, String shared) {
         String name = user.getUsername();
         StringBuilder b = new StringBuilder();
-        b.append("<h1>").append(esc(t("Add"))).append("</h1>");
-
+        b.append("<h1>").append(esc(t("Add payments"))).append("</h1>");
         if (inApp && shared == null) {
             b.append(phoneAppCard());
         }
         b.append(pasteCard(shared));
 
-        // add expense
-        b.append("<div class=\"card\"><h2>").append(esc(t("Add an expense"))).append("</h2>")
+        // by hand: only for cash, or a payment whose notification never came
+        b.append("<details class=\"card manual\" id=\"manual\"><summary>").append(esc(t("Add a cash or missed payment")))
+                .append("</summary><p class=\"muted\">").append(esc(t("Payments from your apps are saved from their "
+                        + "notifications. Use this only for cash, or a payment whose notification never came."))).append("</p>")
                 .append("<form method=\"post\" action=\"/expense\">")
                 .append("<label for=\"d\">").append(esc(t("Merchant or description"))).append("</label>")
                 .append("<input id=\"d\" name=\"description\" required placeholder=\"")
@@ -417,12 +418,7 @@ public class WebServer implements HttpHandler {
                 .append("<label for=\"s\">").append(esc(t("Paid with"))).append("</label>")
                 .append(Html.appSelect("source", null).replace("<select ", "<select id=\"s\" "))
                 .append("<button>").append(esc(t("Add expense"))).append("</button></form>")
-                .append("<p class=\"muted\">").append(esc(t("The category is chosen automatically: your own earlier "
-                        + "choices first, then Malaysian keywords, then AI. If none of them knows the shop, you pick it.")))
-                .append("</p></div>");
-
-        // add income
-        b.append("<div class=\"card\"><h2>").append(esc(t("Add income"))).append("</h2>")
+                .append("<h3>").append(esc(t("Money received"))).append("</h3>")
                 .append("<form method=\"post\" action=\"/income\">")
                 .append("<label for=\"id\">").append(esc(t("Description"))).append("</label>")
                 .append("<input id=\"id\" name=\"description\" required placeholder=\"").append(esc(t("e.g. Part-time job")))
@@ -432,32 +428,9 @@ public class WebServer implements HttpHandler {
                 .append(Html.categorySelect(lang, "category", Category.INCOME, Category.OTHER_INCOME)
                         .replace("<select ", "<select id=\"ic\" "))
                 .append("</div></div><input type=\"hidden\" name=\"date\" value=\"").append(today()).append("\">")
-                .append("<button class=\"secondary\">").append(esc(t("Add income"))).append("</button></form></div>");
-
-        // budgets
-        BudgetAlerts.Status[] budgets = BudgetAlerts.forMonth(ledger.budgets().forUser(name),
-                ledger.transactions().forUser(name), thisMonth());
-        b.append("<div class=\"card\" id=\"budgets\"><h2>").append(esc(t("Monthly budgets"))).append("</h2>");
-        int shown = 0;
-        for (int i = 0; i < budgets.length; i++) {
-            if (budgets[i].limit > 0) {
-                b.append(budgetBar(budgets[i]));
-                shown++;
-            }
-        }
-        if (shown == 0) {
-            b.append("<p class=\"muted\">").append(esc(t("No budgets yet. You get a warning when a category spends faster "
-                    + "than the month goes, when it reaches 80%, and when it goes over."))).append("</p>");
-        }
-        b.append("<form method=\"post\" action=\"/budget\"><div class=\"row\"><div><label for=\"bc\">")
-                .append(esc(t("Category"))).append("</label>")
-                .append(Html.categorySelect(lang, "category", Category.EXPENSE, null).replace("<select ", "<select id=\"bc\" "))
-                .append("</div><div><label for=\"bl\">").append(esc(t("Limit (RM)"))).append("</label>")
-                .append("<input id=\"bl\" name=\"limit\" inputmode=\"decimal\" required></div></div>")
-                .append("<p class=\"muted small\">").append(esc(t("Enter 0 to remove a budget."))).append("</p>")
-                .append("<button class=\"secondary\">").append(esc(t("Save budget"))).append("</button></form></div>");
-
-        return page(t("Add"), name, false, sessions.takeFlash(token), b.toString());
+                .append("<button class=\"secondary\">").append(esc(t("Add income"))).append("</button></form></details>")
+                .append("<script>if(location.hash==='#manual'){document.getElementById('manual').open=true;}</script>");
+        return page(t("Add payments"), name, false, sessions.takeFlash(token), b.toString());
     }
 
     private String pasteCard(String shared) {
@@ -610,8 +583,7 @@ public class WebServer implements HttpHandler {
                     .append("<span class=\"d\">").append(esc(appsUsed == 0 ? t("No payments yet this month")
                             : appsUsed == 1 ? t("across 1 app") : t("across {0} apps", appsUsed))).append("</span>")
                     .append(inApp ? "" : "<div class=\"actions\"><a class=\"button\" href=\"/add#paste\">"
-                            + esc(t("Paste notifications")) + "</a><a class=\"button secondary\" href=\"/add\">"
-                            + esc(t("Add expense")) + "</a></div>")
+                            + esc(t("Paste notifications")) + "</a></div>")
                     .append("</div>")
                     .append("<div class=\"art-mini\">").append(Note.rosette(false, weights)).append("</div>")
                     .append("<div class=\"apps-key\">")
@@ -975,7 +947,7 @@ public class WebServer implements HttpHandler {
         b.append(HomeCards.safe(lang, safe, true));
 
         // quick actions
-        String[][] quick = {{"/add", "Add", "plus"}, {"/money", "Money", "wallet"}, {"/planning#goals", "Goals", "gauge"},
+        String[][] quick = {{"/money", "Money", "wallet"}, {"/planning#goals", "Goals", "gauge"},
             {"/subscriptions", "Subs", "repeat"}, {"/advice", "Advice", "sparkle"}};
         b.append("<nav class=\"g-qa glass\" aria-label=\"").append(esc(t("Quick actions"))).append("\">");
         for (int i = 0; i < quick.length; i++) {
@@ -1138,13 +1110,6 @@ public class WebServer implements HttpHandler {
 
     // ----- budgets -----
 
-    /** A budget as a labelled progress bar; near and over also say so in words, not only in color. */
-    private String budgetBar(BudgetAlerts.Status s) {
-        // same meter as the report: amber at 80%, red past the limit, and the words say so too
-        return Viz.meter(lang, I18n.category(lang, s.category), s.used, s.limit, t("of the budget"), s.monthPercent,
-                s.forecast, BudgetAlerts.PACE.equals(s.level));
-    }
-
     /** The warning text for a category on pace to go over, at 80% or past its budget. */
     private String budgetAlertText(BudgetAlerts.Status s) {
         String category = I18n.category(lang, s.category);
@@ -1273,7 +1238,7 @@ public class WebServer implements HttpHandler {
         String source = PaymentApp.isKnown(form.get("source")) ? form.get("source") : PaymentApp.MANUAL;
         if (problem != null) {
             sessions.flash(token, t(problem));
-            redirect(ex, "/add");
+            redirect(ex, "/add#manual");
             return;
         }
 
@@ -1302,7 +1267,7 @@ public class WebServer implements HttpHandler {
                 + Html.categorySelect(lang, "category", Category.EXPENSE, suggestion).replace("<select ", "<select id=\"c\" ")
                 + "<p class=\"muted\">" + esc(t("BelanjaWise remembers your choice for this shop next time.")) + "</p>"
                 + "<div class=\"actions\"><button>" + esc(t("Save expense")) + "</button>"
-                + "<a class=\"button secondary\" style=\"margin-top:12px\" href=\"/add\">" + esc(t("Cancel"))
+                + "<a class=\"button secondary\" style=\"margin-top:12px\" href=\"/add#manual\">" + esc(t("Cancel"))
                 + "</a></div></form></div>";
         send(ex, 200, page(t("Which category?"), user.getUsername(), false, null, body));
     }
@@ -1315,12 +1280,12 @@ public class WebServer implements HttpHandler {
             amount = Money.parseSen(form.get("amount"));
         } catch (InvalidInputException e) {
             sessions.flash(token, t(e.getMessage()));
-            redirect(ex, "/add");
+            redirect(ex, "/add#manual");
             return;
         }
         if (!Category.isExpenseCategory(category) || date == null || form.get("description").trim().isEmpty()) {
             sessions.flash(token, t("Please choose a category."));
-            redirect(ex, "/add");
+            redirect(ex, "/add#manual");
             return;
         }
         String source = PaymentApp.isKnown(form.get("source")) ? form.get("source") : PaymentApp.MANUAL;
@@ -1485,10 +1450,8 @@ public class WebServer implements HttpHandler {
                 .append(esc(I18n.monthName(lang, month))).append("</span><a class=\"button secondary\" href=\"/transactions?month=")
                 .append(ym.plusMonths(1)).append("\">").append(esc(I18n.monthName(lang, ym.plusMonths(1).toString())))
                 .append(" &gt;</a></div>");
-        if (inApp) {
-            b.append("<div class=\"actions\"><a class=\"button secondary\" href=\"/add\">")
-                    .append(esc(t("Add manually"))).append("</a></div>");
-        }
+        b.append("<p class=\"tx-manual\">").append(inApp ? "" : "<a href=\"/add#paste\">" + esc(t("Paste notifications"))
+                + "</a>").append("<a href=\"/add#manual\">+ ").append(esc(t("Add a cash or missed payment"))).append("</a></p>");
         b.append(Cards.review(lang, Findings.review(ledger.userData(user.getUsername()), lang), month, ""));
         if (rows.length == 0) {
             b.append("<div class=\"card\"><p class=\"muted\">").append(esc(t("No transactions in this month.")));
@@ -1895,7 +1858,7 @@ public class WebServer implements HttpHandler {
                 .append(Chapters.head(5, 5, budgets.length == 0 ? esc(t("No budgets set."))
                         : over == 0 ? esc(t("Every budget held.")) : t("{0} budgets went over.", "<b>" + over + "</b>")))
                 .append("<div class=\"card\"><h2>").append(esc(t("Budgets"))).append("</h2>")
-                .append(budgets.length == 0 ? "<p class=\"muted\">" + esc(t("No budgets yet.")) + " <a href=\"/add#budgets\">"
+                .append(budgets.length == 0 ? "<p class=\"muted\">" + esc(t("No budgets yet.")) + " <a href=\"/planning#budgets\">"
                         + esc(t("Set one and it shows here as a meter.")) + "</a></p>" : Viz.meters(lang, bc, bs, bl))
                 .append("</div></section>");
 
@@ -2009,7 +1972,7 @@ public class WebServer implements HttpHandler {
         } catch (InvalidInputException e) {
             sessions.flash(token, t(e.getMessage()));
         }
-        redirect(ex, "/planning".equals(form.get("back")) ? "/planning#budgets" : "/add#budgets");
+        redirect(ex, "/planning#budgets");
     }
 
     private String settingsPage(User user, String token) {

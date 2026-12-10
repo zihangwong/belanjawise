@@ -57,7 +57,7 @@ final class Glass {
         for (int i = 0; i < TABS.length; i++) {
             boolean on = path.equals(TABS[i][0]) || (i == 0 && ("/".equals(path) || "/money".equals(path)))
                     || (i == 1 && ("/advice".equals(path) || "/report".equals(path) || "/subscriptions".equals(path)))
-                    || (i == 3 && "/add".equals(path));
+                    || (i == 2 && "/add".equals(path));
             String label = I18n.t(lang, TABS[i][1]);
             if (i == 2) {
                 b.append("<a class=\"g-ledger\" href=\"").append(TABS[i][0]).append("\" aria-label=\"").append(Html.esc(label))
