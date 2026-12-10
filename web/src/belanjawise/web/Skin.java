@@ -212,16 +212,9 @@ final class Skin {
             .skey i{width:8px;height:8px}
             .hero-how{margin-top:6px}.hero .disclose>summary{min-height:32px;font-size:12.5px}
             .kpi .v{margin:10px 0 6px}.kpi .fig.l{font-size:42px}
-            .bento>.hero.r2{grid-column:span 1;grid-row:span 2;padding:16px 14px 6px}
+            .bento>.hero.r2{grid-column:span 2;grid-row:auto}
             .bento>#total,.bento>#allowance{grid-column:span 1;padding:16px 14px;border-radius:22px}
-            .hero .fig.xl{font-size:36px}
-            .hero-top{flex-direction:column;align-items:flex-start;gap:6px}
-            .hero-top .today{flex-basis:auto;margin:2px 0 0}.hero-top .grow{display:none}
-            .hero-line{font-size:12px;line-height:1.4}
-            .skey{flex-direction:column;gap:3px}
-            .skey li{font-size:11px}
-            .hero .disclose>summary{font-size:11.5px}
-            #total .chip,#total .kpi-h .gi,#allowance .kpi-h .gi{display:none}
+                                    #total .chip,#total .kpi-h .gi,#allowance .kpi-h .gi{display:none}
             #total .k,#allowance .k{font-size:12px}
             .bento>#total .fig.l,.bento>#allowance .fig.l{font-size:28px}
             #total .v,#allowance .v{margin:8px 0 4px}
