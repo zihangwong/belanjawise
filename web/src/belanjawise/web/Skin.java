@@ -94,7 +94,7 @@ final class Skin {
             .foot{color:var(--faint)}
             @media (min-width:1024px){
             .shell{grid-template-columns:var(--side) minmax(0,1fr)}
-            .side{align-items:center;padding:22px 0 18px;gap:8px;border-right:1px solid var(--line);
+            .side{z-index:45;align-items:center;padding:22px 0 18px;gap:8px;border-right:1px solid var(--line);
             background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
             .side .brand{padding:0 0 22px}.side .brand span{display:none}
             .side nav{gap:4px;justify-items:center}
