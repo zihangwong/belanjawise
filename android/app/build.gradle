@@ -20,8 +20,8 @@ android {
         applicationId 'my.belanjawise.app'
         minSdk 26
         targetSdk 36
-        versionCode 6
-        versionName '1.5'
+        versionCode 7
+        versionName '1.6'
         buildConfigField 'String', 'SERVER_URL', "\"${serverUrl}\""
         // plain http only for a server on this computer while developing
         manifestPlaceholders = [cleartext: serverUrl.startsWith('http://') ? 'true' : 'false']
