@@ -124,13 +124,14 @@ final class Ui {
                         .append(icon(NAV[i][2])).append("<span>").append(esc(t(lang, NAV[i][1]))).append("</span></a>");
             }
         }
-        return b.append("</nav><div class=\"side-foot\">").append(menu(lang, here, username, isAdmin, "s")).append("</div></aside>")
+        return b.append("</nav><div class=\"side-foot\">").append(themeToggle(lang)).append(menu(lang, here, username, isAdmin, "s")).append("</div></aside>")
                 .toString();
     }
 
     /** The top bar on phones: brand and the avatar. */
     static String bar(String lang, String here, String username, boolean isAdmin) {
-        return "<header class=\"bar\">" + brand() + menu(lang, here, username, isAdmin, "b") + "</header>";
+        return "<header class=\"bar\">" + brand() + "<div class=\"bar-r\">" + themeToggle(lang) + menu(lang, here, username, isAdmin, "b")
+                + "</div></header>";
     }
 
     /** The bottom tabs on phones. */
@@ -170,6 +171,12 @@ final class Ui {
                 .append("<hr><form method=\"post\" action=\"/logout\"><button class=\"mi\" role=\"menuitem\">").append(icon("logout"))
                 .append(esc(t(lang, "Log out"))).append("</button></form></div></details>");
         return b.toString();
+    }
+
+    /** A small light/dark switch for a corner of the bar (a moon on light pages, a sun on dark ones). */
+    static String themeToggle(String lang) {
+        return "<button type=\"button\" class=\"icon-btn theme-tg\" data-theme-toggle aria-label=\"" + esc(t(lang, "Appearance"))
+                + "\">" + icon("moon") + icon("sun") + "</button>";
     }
 
     /** System, light or dark: three buttons the script answers (without it the device's theme is used). */
@@ -305,7 +312,7 @@ final class Ui {
             --hatch:repeating-linear-gradient(135deg,rgba(14,14,14,.22) 0 1.5px,transparent 1.5px 5px);
             --lg-bg:transparent;--lg-fit:86%;--lg-fit-w:100%;--lg-fit-full:100%;--lg-mono:none;--lg-gl-bg:transparent;--lg-gl-fit:62%;
             --appt-w:auto;--appt-h:15px;--appt-r:0;--appt-pad:0;--ring:none;
-            --glass:rgba(255,255,255,.62);--glass-line:rgba(255,255,255,.7);--glass-hi:inset 0 1px 0 rgba(255,255,255,.6);
+            --glass:rgba(255,255,255,.52);--glass-line:rgba(255,255,255,.75);--glass-hi:inset 0 1px 0 rgba(255,255,255,.8);
             --pop:0 18px 44px rgba(14,14,14,.14),0 2px 8px rgba(14,14,14,.05);--focus:#0E0E0E;--scrim:rgba(14,14,14,.42);
             --r-xl:32px;--r-lg:26px;--r-md:16px;--r-sm:12px;--gap:22px;
             --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -329,7 +336,7 @@ final class Ui {
             --hatch:repeating-linear-gradient(135deg,rgba(255,255,255,.2) 0 1.5px,transparent 1.5px 5px);
             --lg-bg:#FFFFFF;--lg-fit:62%;--lg-fit-w:74%;--lg-fit-full:100%;--lg-gl-bg:#232323;--lg-gl-fit:48%;
             --appt-w:19px;--appt-h:19px;--appt-r:50%;--appt-pad:2.5px;--ring:inset 0 0 0 1px rgba(255,255,255,.06);
-            --glass:rgba(22,22,22,.62);--glass-line:rgba(255,255,255,.1);--glass-hi:inset 0 1px 0 rgba(255,255,255,.08);
+            --glass:rgba(24,24,24,.52);--glass-line:rgba(255,255,255,.12);--glass-hi:inset 0 1px 0 rgba(255,255,255,.12);
             --pop:0 20px 48px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);--focus:#F4F4F2;--scrim:rgba(0,0,0,.64)
             """;
 
@@ -736,11 +743,11 @@ final class Ui {
     static final String CSS = String.join("", TOKENS, BASE, SHELL, PARTS, AUTH, PAGES);
 
     /**
-     * Runs in the head before anything is drawn: applies a theme the user picked (the bw_theme cookie)
-     * and gives the browser bar the matching colour.
+     * Runs in the head before anything is drawn: applies the theme the user picked (the bw_theme cookie;
+     * light when there is none, the device's when it says system) and gives the browser bar the matching colour.
      */
-    static final String HEAD_SCRIPT = "<script>(function(){var m=document.cookie.match(/(?:^|; )bw_theme=(light|dark)/);"
-            + "if(m){document.documentElement.setAttribute('data-theme',m[1]);document.querySelectorAll('meta[name=theme-color]')"
+    static final String HEAD_SCRIPT = "<script>(function(){var m=document.cookie.match(/(?:^|; )bw_theme=(light|dark|system)/);"
+            + "if(!m)m=[0,'light'];if(m[1]!=='system'){document.documentElement.setAttribute('data-theme',m[1]);document.querySelectorAll('meta[name=theme-color]')"
             + ".forEach(function(e){e.removeAttribute('media');e.setAttribute('content',m[1]==='dark'?'#0A0A0A':'#F2F1EE')})}})();</script>";
 
     /**
@@ -767,7 +774,9 @@ final class Ui {
             mark(root.getAttribute('data-theme')||'system');
             themeBtns.forEach(function(b){b.addEventListener('click',function(){var v=b.getAttribute('data-theme-set');
             if(v==='light'||v==='dark'){root.setAttribute('data-theme',v);d.cookie='bw_theme='+v+'; Path=/; Max-Age=31536000; SameSite=Lax'}
-            else{root.removeAttribute('data-theme');d.cookie='bw_theme=; Path=/; Max-Age=0; SameSite=Lax'}mark(v);paintMeta()})});
+            else{root.removeAttribute('data-theme');d.cookie='bw_theme=system; Path=/; Max-Age=31536000; SameSite=Lax'}mark(v);paintMeta()})});
+            d.querySelectorAll('[data-theme-toggle]').forEach(function(b){b.addEventListener('click',function(){var dark=root.getAttribute('data-theme')==='dark'||(!root.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme: dark)').matches),v=dark?'light':'dark';
+            root.setAttribute('data-theme',v);d.cookie='bw_theme='+v+'; Path=/; Max-Age=31536000; SameSite=Lax';mark(v);paintMeta()})});
             var menus=[].slice.call(d.querySelectorAll('details.menu,details.ctx'));
             menus.forEach(function(m){m.addEventListener('toggle',function(){if(m.open)menus.forEach(function(o){if(o!==m&&o.open)o.open=false})})});
             d.addEventListener('click',function(e){menus.forEach(function(m){if(m.open&&!m.contains(e.target))m.open=false})});
