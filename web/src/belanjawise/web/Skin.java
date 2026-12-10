@@ -197,19 +197,20 @@ final class Skin {
             .fc-income.good{color:var(--good)}
             .fc-big{font-size:clamp(34px,3.2vw,44px);margin:12px 0 6px}
             @media (max-width:719px){
-            .hero{padding:20px 20px 14px;border-radius:26px;min-height:0}
+            .hero{padding:16px 18px 8px;border-radius:24px;min-height:0}
             .hero-top{gap:8px}
             .today{min-width:0;width:100%;flex-basis:100%;margin:4px 0 0;grid-template-columns:minmax(0,1fr);gap:6px;text-align:left}
             .bento>.hero{min-width:0;max-width:100%}
             .ph{flex-wrap:nowrap;align-items:center}.ph h1{font-size:26px}.ph-a .button{min-height:40px;padding:0 14px}
-            .hero-num{padding-top:14px;margin:0 0 6px}
-            .hero .fig.xl{font-size:60px}
-            .hero-line{font-size:14px}
-            .hero-foot{padding-top:16px}
-            .sbar{height:10px}
-            .skey{gap:4px 14px;font-size:12px;margin-top:10px}
+            .hero-num{padding-top:8px;margin:0 0 2px}
+            .hero .fig.xl{font-size:48px}
+            .hero-top h2{font-size:13px}.hero-chip{height:24px;font-size:11.5px}.today span{font-size:11.5px}.today i{height:4px}
+            .hero-line{font-size:13px}
+            .hero-foot{padding-top:12px}
+            .sbar{height:8px}
+            .skey{gap:2px 12px;font-size:11.5px;margin-top:8px}
             .skey i{width:8px;height:8px}
-            .hero-how{margin-top:8px}.hero .disclose>summary{min-height:36px;font-size:13px}
+            .hero-how{margin-top:6px}.hero .disclose>summary{min-height:32px;font-size:12.5px}
             .kpi .v{margin:10px 0 6px}.kpi .fig.l{font-size:42px}
             .kpi .spark{height:44px}.kpi .mini-bars{height:48px}
             }
