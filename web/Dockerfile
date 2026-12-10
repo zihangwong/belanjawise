@@ -7,6 +7,8 @@ WORKDIR /app
 COPY src ./src
 COPY web/src ./web/src
 RUN mkdir -p classes && javac --release 17 -encoding UTF-8 -d classes $(find src web/src -name '*.java')
+# the merchant and app logos are served from the class path
+RUN mkdir -p classes/belanjawise/web/logos && cp web/src/belanjawise/web/logos/*.png web/src/belanjawise/web/logos/*.svg classes/belanjawise/web/logos/
 
 FROM eclipse-temurin:17-jre
 WORKDIR /app

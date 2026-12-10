@@ -101,6 +101,16 @@ final class MoneyView {
         return t(lang, MoneyAccount.BANK.equals(kind) ? "Bank account" : MoneyAccount.EWALLET.equals(kind) ? "E-wallet" : "Cash");
     }
 
+    /** An account's mark: its app's logo, or a glyph for cash, a bank or a wallet without one. */
+    static String accountLogo(MoneyAccount a) {
+        String file = Logos.appFile(a.getApp());
+        if (file == null) {
+            file = Logos.fileFor(a.getName());
+        }
+        return file != null ? Logos.mark(file, "big") : Logos.glyph(MoneyAccount.CASH.equals(a.getKind()) ? "CASH"
+                : MoneyAccount.BANK.equals(a.getKind()) ? "BANK" : "WALLET", "big");
+    }
+
     /** The colour of an account in the charts. */
     static String ink(MoneyAccount a) {
         return MoneyAccount.CASH.equals(a.getKind()) ? "var(--good)" : Html.appInk(a.getApp());
@@ -156,10 +166,7 @@ final class MoneyView {
                 .append("<div class=\"hero-top\"><h2 id=\"mm-t\">").append(esc(t(lang, "Total money"))).append("</h2>")
                 .append("<span class=\"hero-chip\">").append(esc(t(lang, m.anyEstimated ? "Estimated" : "Confirmed")))
                 .append("</span></div>");
-        String digits = Money.format(Math.abs(m.total)).replaceFirst("^RM", "");
-        b.append("<p class=\"hero-num\">").append(m.total < 0 ? "\u2212" : "").append("<small>RM</small><span")
-                .append(m.total > 0 ? " data-count=\"" + m.total + "\" data-prefix=\"\"" : "").append('>').append(digits)
-                .append("</span></p><p class=\"hero-line\">");
+        b.append("<p class=\"hero-num\">").append(Skin.fig(m.total, "xl")).append("</p><p class=\"hero-line\">");
         if (m.anyEstimated) {
             b.append(esc(changes == 1 ? t(lang, "Your confirmed balances plus 1 payment notification since.")
                     : t(lang, "Your confirmed balances plus {0} payment notifications since.", changes)));
@@ -226,9 +233,8 @@ final class MoneyView {
     private static String accountCard(String lang, UnifiedMoney.AccountView v) {
         MoneyAccount a = v.account;
         String confirmedOn = dayMonth(lang, a.getConfirmedDate());
-        StringBuilder b = new StringBuilder("<article class=\"card mm-acc s4\"><div class=\"mm-row\"><span class=\"av\" style=\"--ink:")
-                .append(ink(a)).append("\" aria-hidden=\"true\">").append(Ui.icon(MoneyAccount.CASH.equals(a.getKind()) ? "wallet"
-                        : MoneyAccount.BANK.equals(a.getKind()) ? "shield" : "phone")).append("</span><div class=\"mm-name\"><h3>").append(esc(a.getName())).append("</h3><span class=\"muted small\">")
+        StringBuilder b = new StringBuilder("<article class=\"card mm-acc s4\"><div class=\"mm-row\">")
+                .append(accountLogo(a)).append("<div class=\"mm-name\"><h3>").append(esc(a.getName())).append("</h3><span class=\"muted small\">")
                 .append(esc(kindLabel(lang, a.getKind())));
         if (!a.getApp().isEmpty() && !PaymentApp.MANUAL.equals(a.getApp())) {
             b.append(" · ").append(esc(PaymentApp.label(a.getApp())));
@@ -237,7 +243,7 @@ final class MoneyView {
         } else {
             b.append(" · ").append(esc(t(lang, "no notifications")));
         }
-        b.append("</span></div>").append(chip(lang, v.estimated)).append("</div><p class=\"mm-bal\">").append(signed(v.balance))
+        b.append("</span></div>").append(chip(lang, v.estimated)).append("</div><p class=\"mm-bal\">").append(Skin.fig(v.balance, "m"))
                 .append("</p>");
         b.append("<p class=\"muted small mm-why\">");
         if (v.estimated) {

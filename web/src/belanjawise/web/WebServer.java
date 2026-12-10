@@ -133,6 +133,15 @@ public class WebServer implements HttpHandler {
         } else if (path.equals("/icon-512.png")) {
             sendBytes(ex, "image/png", Pwa.icon512(), "public, max-age=604800");
             return;
+        } else if (path.startsWith("/logos/")) {
+            String file = path.substring("/logos/".length());
+            byte[] logo = Logos.bytes(file);
+            if (logo == null) {
+                send(ex, 404, "Not found");
+            } else {
+                sendBytes(ex, Logos.type(file), logo, "public, max-age=604800");
+            }
+            return;
         } else if (path.equals("/offline")) {
             send(ex, 200, page(t("Offline"), null, false, null, problemPage("globe", t("You are offline"),
                     t("BelanjaWise needs the internet to load your data. Try again when you are connected."), "/home", t("Try again"))));
@@ -549,9 +558,9 @@ public class WebServer implements HttpHandler {
         if (mine.length == 0) {
             b.append(HomeCards.start(lang, "s12"));
         }
-        b.append(HomeCards.safe(lang, safe, "s8 r2"))
-                .append(HomeCards.allowance(lang, safe, in, now, "s4 mini"))
-                .append(HomeCards.total(lang, ledger.money(name), "s4 mini"))
+        b.append(HomeCards.safe(lang, safe, in.spentToday(), "s7 r2"))
+                .append(HomeCards.total(lang, ledger.money(name), "s5"))
+                .append(HomeCards.spent(lang, safe, in, now, "s5"))
                 .append(HomeCards.alerts(lang, alerts, 3, "s5"))
                 .append(HomeCards.recent(lang, newestFirst(mine), now, 6, "s7 r2"))
                 .append(HomeCards.forecast(lang, fc, safe.known() && !SafeToSpend.FROM_LIMIT.equals(safe.incomeBasis)
@@ -721,7 +730,7 @@ public class WebServer implements HttpHandler {
                 .append("<div class=\"card-h\"><h2 id=\"td-h\">").append(esc(t("This month against the last"))).append("</h2>")
                 .append("<ul class=\"tr-key\"><li><i></i>").append(esc(t("This month"))).append("</li><li><i class=\"cmp\"></i>")
                 .append(esc(t("Last month"))).append("</li></ul></div><div class=\"kpi-row\"><div><p class=\"k\">")
-                .append(esc(t("Spent so far"))).append("</p><p class=\"big-num\">").append(Money.format(mtd)).append("</p>")
+                .append(esc(t("Spent so far"))).append("</p><p class=\"big-num\">").append(Skin.fig(mtd, "l")).append("</p>")
                 .append(delta(mtd, sameDay, "last month by this day")).append("</div><div><p class=\"k\">")
                 .append(esc(t("Per day"))).append("</p><p class=\"mid-num\">").append(Money.format(in.averagePerDay()))
                 .append("</p></div><div><p class=\"k\">").append(esc(t("Last month"))).append("</p><p class=\"mid-num\">")
@@ -1748,7 +1757,7 @@ public class WebServer implements HttpHandler {
         String report = ledger.reports().systemReport(month);
         ledger.files().saveReport("system_" + month + ".txt", report);
         b.append("<div class=\"bento\"><section class=\"card s8\"><div class=\"card-h\"><h2>").append(esc(t("System report")))
-                .append("</h2>").append(Ui.icon("file")).append("</div><pre>").append(esc(report)).append("</pre></section>");
+                .append("</h2>").append(Ui.icon("file")).append("</div><pre class=\"report-text\">").append(esc(report)).append("</pre></section>");
         User[] users = ledger.allUsers();
         b.append("<section class=\"card s4\"><div class=\"card-h\"><h2>").append(esc(t("Users"))).append(" <span class=\"count\">")
                 .append(users.length).append("</span></h2></div><ul class=\"lst\">");

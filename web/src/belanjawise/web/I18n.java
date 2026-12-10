@@ -193,6 +193,7 @@ public final class I18n {
 
         // dashboard
         {"Spent this month", "本月支出", "Dibelanjakan bulan ini"},
+        {"vs {0} by {1}", "上月截至 {1} 为 {0}", "berbanding {0} sehingga {1}"},
         {"last month by this day", "上个月同期", "bulan lepas pada hari yang sama"},
         {"Forecast for this month", "本月预计支出", "Ramalan bulan ini"},
         {"all of last month", "上个月全月", "seluruh bulan lepas"},

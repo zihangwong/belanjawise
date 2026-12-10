@@ -247,8 +247,7 @@ final class PlanningView {
         Viz.sortByText(order, dates);
         for (int k = 0; k < order.length && k < 4; k++) {
             Insights.Subscription s = subs[order[k]];
-            b.append("<li><span class=\"av\" style=\"--ink:").append(Html.appInk(s.app)).append("\" aria-hidden=\"true\">")
-                    .append(Ui.icon("repeat")).append("</span><div class=\"li-t\"><b>").append(esc(s.displayName))
+            b.append("<li>").append(Logos.merchant(s.displayName, "REPEAT", "big")).append("<div class=\"li-t\"><b>").append(esc(s.displayName))
                     .append("</b><span>").append(esc(t(lang, "Next charge around {0}", nextDay(lang, s.nextExpected))))
                     .append("</span></div><span class=\"amt\">").append(Money.format(s.monthlyCost)).append("</span></li>");
         }
