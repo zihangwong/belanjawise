@@ -228,6 +228,9 @@ final class Skin {
             #total .v,#allowance .v{margin:8px 0 4px}
             #total .d,#allowance .d{font-size:11px;line-height:1.35}
             #total .spark{height:30px;margin-top:8px}
+            .hero-line,.skey b,#total .d,#allowance .d .vs,.hero-how{display:none}
+            .skey{gap:2px 14px}
+            .hero-foot{padding-bottom:10px}
             #allowance .mini-bars{height:30px;padding-top:0;margin-top:8px}
 
             .kpi .spark{height:44px}.kpi .mini-bars{height:48px}

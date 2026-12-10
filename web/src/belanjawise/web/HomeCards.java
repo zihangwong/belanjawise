@@ -184,7 +184,8 @@ final class HomeCards {
             String last = I18n.dayMonth(lang, today.minusMonths(1).getMonthValue(),
                     Math.min(today.getDayOfMonth(), today.minusMonths(1).lengthOfMonth()));
             b.append("<span class=\"").append(pct > 0 ? "up" : "down").append("\">").append(pct > 0 ? "▲ " : pct < 0 ? "▼ " : "")
-                    .append(Math.abs(pct)).append("%</span> ").append(esc(t(lang, "vs {0} by {1}", Money.format(before), last)));
+                    .append(Math.abs(pct)).append("%</span> <span class=\"vs\">").append(esc(t(lang, "vs {0} by {1}", Money.format(before), last)))
+                    .append("</span>");
         } else {
             b.append(esc(t(lang, "{0} a day on average", Money.format(in.averagePerDay()))));
         }
